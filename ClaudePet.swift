@@ -15,7 +15,7 @@ let mascotCols = 18
 let mascotRows = 15
 let mascotLeft = 17
 let groundRow = 27
-let pixel: CGFloat = 3
+var pixel = CGFloat(Settings.size)
 
 let palette: [Character: NSColor] = [
   "O": NSColor(srgbRed: 0.851, green: 0.467, blue: 0.341, alpha: 1),
@@ -251,7 +251,8 @@ final class Pet {
   static let chuteMinFallSpeed: CGFloat = 8
   static let walkSpeed: CGFloat = 1.2
   static let skateSpeed: CGFloat = 4
-  static let activityPause = 600...1500
+  static let runSpeed: CGFloat = 8
+  static let moves = ["Dance", "Wave", "Jump", "Jetpack", "Parachute", "Nap"]
   static let lookRadius: CGFloat = 300
   static let strokeDistance: CGFloat = 160
   static let shakesToDizzy = 5
@@ -259,8 +260,8 @@ final class Pet {
 
   let window: NSWindow
   let view = PetView()
-  let width = CGFloat(mascotCols) * pixel
-  let height = CGFloat(mascotRows) * pixel
+  var width: CGFloat { CGFloat(mascotCols) * pixel }
+  var height: CGFloat { CGFloat(mascotRows) * pixel }
 
   var x: CGFloat
   var y: CGFloat
@@ -284,6 +285,9 @@ final class Pet {
   var nextActivity = 300
   var queue: [Activity] = []
   let progress: Progress
+  var runTarget: CGFloat?
+  var runTicks = 0
+  var onClick: (() -> Bool)?
   var mood: Mood?
   var moodTicks = 0
   var isSpeaking = false
@@ -342,6 +346,7 @@ final class Pet {
     gear = .none
     vx = 0
     vy = 0
+    runTarget = nil
     shakes = 0
     danceTicks = 0
     grabOffset = NSPoint(x: point.x - x, y: point.y - y)
@@ -362,6 +367,7 @@ final class Pet {
 
   func click(count: Int) {
     dragging = false
+    if onClick?() == true { return }
     if count >= 2 { dance() } else { jump() }
   }
 
@@ -421,8 +427,28 @@ final class Pet {
 
   func stopActivity() {
     activity = nil
-    nextActivity = ticks + Int.random(in: Pet.activityPause)
+    scheduleActivity()
   }
+
+  func scheduleActivity() { nextActivity = ticks + Int.random(in: Settings.playfulness.pause) }
+
+  func resize() {
+    pixel = CGFloat(Settings.size)
+    window.setContentSize(
+      NSSize(width: CGFloat(canvasCols) * pixel, height: CGFloat(canvasRows) * pixel))
+    view.needsDisplay = true
+    moveWindow()
+  }
+
+  func run(to point: CGFloat) {
+    wake()
+    stopActivity()
+    danceTicks = 0
+    waveTicks = 0
+    runTarget = point
+    runTicks = 300
+  }
+
 
   private func startRandomActivity() {
     if queue.isEmpty { queue = Activity.allCases.filter(progress.isUnlocked).shuffled() }
@@ -636,6 +662,22 @@ final class Pet {
       return Scene(rightArm: (waveTicks / 8) % 2 == 0 ? .up : .side, eyes: .happy)
     }
 
+    if let target = runTarget {
+      let bounds = area
+      let goal = max(bounds.minX, min(bounds.maxX - width, target - width / 2))
+      let distance = goal - x
+      runTicks -= 1
+      if abs(distance) < 2 || runTicks <= 0 {
+        runTarget = nil
+      } else {
+        dir = distance > 0 ? 1 : -1
+        x += dir * min(Pet.runSpeed, abs(distance))
+        if ticks % 5 == 0 { emit(dustArt, dir > 0 ? 8 : 26, 26, -dir * 0.3, -0.1, 10) }
+        return Scene(
+          leftArm: .up, rightArm: .up, legs: (ticks / 2) % 2 == 0 ? .stepA : .stepB,
+          shade: dir > 0 ? -1 : 1)
+      }
+    }
     if let activity { return stepActivity(activity) }
     if let mood {
       moodTicks += 1
@@ -755,146 +797,52 @@ func writePreview(to path: String) {
   do { try png.write(to: URL(fileURLWithPath: path)) } catch { exit(1) }
 }
 
-// MARK: - App
-
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
-  let pet = Pet(progress: Progress(store: .standard))
-  var timer: Timer?
-  var statusItem: NSStatusItem?
-  lazy var chat = Chat(pet: pet)
-  var hotKey: HotKey?
-
-  func applicationDidFinishLaunching(_ notification: Notification) {
-    pet.window.orderFrontRegardless()
-    let anyInput = CGEventType(rawValue: ~0)!
-    let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [pet, chat] _ in
-      pet.tick(
-        cursor: NSEvent.mouseLocation,
-        idleSeconds: CGEventSource.secondsSinceLastEventType(
-          .combinedSessionState, eventType: anyInput))
-      chat.tick()
-    }
-    RunLoop.main.add(timer, forMode: .common)
-    self.timer = timer
-
-    hotKey = HotKey { [chat] in chat.toggle() }
-
-    let menu = NSMenu()
-    menu.delegate = self
-
-    let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    item.button?.title = "🐾"
-    item.menu = menu
-    statusItem = item
-  }
-
-  func menuNeedsUpdate(_ menu: NSMenu) {
-    menu.removeAllItems()
-    add(
-      hotKey == nil ? "Chat (\(HotKey.label) is taken)" : "Chat  \(HotKey.label)",
-      #selector(openChat), to: menu)
-    if chat.isBusy { add("Stop thinking", #selector(stopChat), to: menu) }
-    add("Open notes folder", #selector(openNotes), to: menu)
-    add("Forget conversation", #selector(forgetChat), to: menu)
-    menu.addItem(.separator())
-    for activity in Activity.allCases {
-      let unlocked = pet.progress.isUnlocked(activity)
-      let title =
-        unlocked
-        ? activity.rawValue
-        : "🔒 \(activity.rawValue) (in \(pet.progress.minutesLeft(activity)) min)"
-      let item = NSMenuItem(
-        title: title, action: unlocked ? #selector(startActivity(_:)) : nil, keyEquivalent: "")
-      item.target = self
-      item.representedObject = activity.rawValue
-      menu.addItem(item)
-    }
-    if !Activity.allCases.allSatisfy(pet.progress.isUnlocked) {
-      add("Unlock everything now", #selector(unlockAll), to: menu)
-    }
-    menu.addItem(.separator())
-    add("Dance", #selector(dance), to: menu)
-    add("Wave", #selector(wave), to: menu)
-    add("Jetpack", #selector(launch), to: menu)
-    add("Parachute", #selector(parachute), to: menu)
-    add("Nap", #selector(nap), to: menu)
-    menu.addItem(.separator())
-    menu.addItem(
-      NSMenuItem(
-        title: "Quit Claude Pet", action: #selector(NSApplication.terminate(_:)),
-        keyEquivalent: "q"))
-  }
-
-  private func add(_ title: String, _ action: Selector, to menu: NSMenu) {
-    let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
-    item.target = self
-    menu.addItem(item)
-  }
-
-  @objc func startActivity(_ sender: NSMenuItem) {
-    guard let name = sender.representedObject as? String, let activity = Activity(rawValue: name)
-    else { return }
-    pet.start(activity)
-  }
-
-  @objc func openChat() { if !chat.isOpen { chat.toggle() } }
-  @objc func stopChat() { chat.stop() }
-  @objc func openNotes() {
-    try? FileManager.default.createDirectory(at: Notes.folder, withIntermediateDirectories: true)
-    NSWorkspace.shared.open(Notes.folder)
-  }
-  @objc func forgetChat() { chat.forget() }
-  @objc func unlockAll() { pet.progress.unlockAll() }
-  @objc func dance() { pet.dance() }
-  @objc func wave() { pet.wave() }
-  @objc func launch() { pet.launch() }
-  @objc func parachute() { pet.parachute() }
-  @objc func nap() { pet.nap() }
+func writeChatPreview(to path: String) {
+  let environment = ProcessInfo.processInfo.environment
+  let chat = Chat(pet: Pet(progress: Progress(store: nil)), store: Store(file: nil))
+  chat.show(environment["REPLY"] ?? "Привіт! Я тут клацаю клешнями по твоєму Dock.")
+  if let draft = environment["DRAFT"] { chat.input.stringValue = draft }
+  if let note = environment["NOTE"] { chat.noteURL = URL(fileURLWithPath: note) }
+  chat.reveal()
+  let view = chat.bubble
+  let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
+  view.cacheDisplay(in: view.bounds, to: bitmap)
+  try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
 }
 
-@main
-enum Main {
-  @MainActor static let delegate = AppDelegate()
-
-  @MainActor static func main() {
-    let app = NSApplication.shared
-    app.setActivationPolicy(.accessory)
-    if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--preview" {
-      writePreview(to: CommandLine.arguments[2])
-      return
-    }
-    if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--ask" {
-      let actions = Pet(progress: Progress(store: nil)).actionNames
-      let brain = Brain()
-      brain.ask(CommandLine.arguments[2], actions: actions, progress: { print($0) }) { result in
-        switch result {
-        case .success(let reply):
-          print("mood: \(reply.mood), action: \(reply.action ?? "none")\n\(reply.text)")
-          if let note = reply.note { print("note: \(Notes.safeName(note.name)).md\n\(note.body)") }
-        case .failure(let error): print(error.message)
+func writeIcon(to folder: String) {
+  let canvas = render(Scene())
+  for size in [16, 32, 128, 256, 512] {
+    for scale in [1, 2] {
+      let side = size * scale
+      let bitmap = NSBitmapImageRep(
+        bitmapDataPlanes: nil, pixelsWide: side, pixelsHigh: side, bitsPerSample: 8,
+        samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+        bytesPerRow: 0, bitsPerPixel: 0)!
+      NSGraphicsContext.saveGraphicsState()
+      NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+      let full = CGFloat(side)
+      let plate = NSRect(x: 0, y: 0, width: full, height: full).insetBy(
+        dx: full * 0.1, dy: full * 0.1)
+      palette["C"]!.setFill()
+      NSBezierPath(roundedRect: plate, xRadius: full * 0.18, yRadius: full * 0.18).fill()
+      let cell = max(0.5, (full * 0.64 / CGFloat(mascotCols) * 2).rounded(.down) / 2)
+      let left = (full - cell * CGFloat(mascotCols)) / 2
+      let bottom = (full - cell * 12) / 2
+      for row in (groundRow - 12)..<groundRow {
+        for col in 0..<mascotCols {
+          guard let color = palette[canvas.cells[row][mascotLeft + col]] else { continue }
+          color.setFill()
+          NSRect(
+            x: left + CGFloat(col) * cell, y: bottom + CGFloat(groundRow - 1 - row) * cell,
+            width: cell, height: cell
+          ).fill()
         }
-        exit(0)
       }
-      RunLoop.main.run()
-    }
-    if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--preview-chat" {
-      let chat = Chat(pet: Pet(progress: Progress(store: nil)))
-      chat.show(
-        ProcessInfo.processInfo.environment["REPLY"]
-          ?? "Привіт! Я тут клацаю клешнями по твоєму Dock. Хочеш, покажу фокус на скейті?")
-      if let draft = ProcessInfo.processInfo.environment["DRAFT"] { chat.input.stringValue = draft }
-      if let note = ProcessInfo.processInfo.environment["NOTE"] {
-        chat.noteURL = URL(fileURLWithPath: note)
-      }
-      chat.reveal()
-      let view = chat.bubble
-      let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
-      view.cacheDisplay(in: view.bounds, to: bitmap)
+      NSGraphicsContext.restoreGraphicsState()
+      let name = "icon_\(size)x\(size)\(scale == 2 ? "@2x" : "").png"
       try? bitmap.representation(using: .png, properties: [:])?
-        .write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
-      return
+        .write(to: URL(fileURLWithPath: folder).appendingPathComponent(name))
     }
-    app.delegate = delegate
-    app.run()
   }
 }

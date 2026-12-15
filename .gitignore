@@ -1,3 +1,5 @@
+/build/
 /ClaudePet
 .DS_Store
-preview.png
+*.png
+__pycache__/

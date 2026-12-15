@@ -7,32 +7,30 @@ Plain Swift, no libraries. Chat is optional and is the only part that uses the n
 
 - macOS with Xcode Command Line Tools (`xcode-select --install`), which provide `swiftc`.
 
-## Build
+## Install
 
 ```sh
 cd ~/ClaudePet
-./build.sh
+./install.sh
 ```
 
-This compiles `ClaudePet.swift` (pet, physics, menu), `Activities.swift` (activities),
-`Moods.swift` (emotions) and `Chat.swift` (chat) into the `ClaudePet` binary in the same folder.
-Rebuild after every change to the source.
+This builds `Claude Pet.app`, puts it in `~/Applications`, adds the Claude Code hooks (see below) and starts
+the pet. Run it again after every change to the source. `./build.sh` only builds, into `build/`.
 
-## Run
+Start it later like any app: Spotlight → "Claude Pet". It has no Dock icon: look for 🐾 in the menu bar.
+Quit: 🐾 → **Quit Claude Pet**.
 
-```sh
-~/ClaudePet/ClaudePet &
-```
-
-The pet has no Dock icon. Look for the 🐾 icon in the menu bar.
-
-## Quit
-
-Menu bar 🐾 → **Quit Claude Pet**, or:
-
-```sh
-pkill -x ClaudePet
-```
+| File                 | What is inside                                     |
+| -------------------- | -------------------------------------------------- |
+| `App.swift`          | Start, menu, command line options                  |
+| `ClaudePet.swift`    | Drawing, physics, behaviour                        |
+| `Activities.swift`   | Activities                                         |
+| `Moods.swift`        | Emotions                                           |
+| `Chat.swift`         | Chat, speech bubble, notes                         |
+| `Store.swift`        | Settings, memory, reminders, pomodoro              |
+| `ClaudeEvents.swift` | News from Claude Code                              |
+| `CallWatcher.swift`  | Detects calls                                      |
+| `hooks.py`           | Adds or removes hooks in `~/.claude/settings.json` |
 
 ## Controls
 
@@ -53,7 +51,7 @@ The 🐾 menu can also start Dance, Wave, Jetpack, Parachute and Nap directly. C
 
 ## Activities
 
-Every 20-50 seconds the pet picks something to do. Pick one yourself in the 🐾 menu.
+Every 20-50 seconds (see Settings) the pet picks something to do. Pick one yourself in the 🐾 menu.
 Grabbing or clicking the pet interrupts it.
 
 | Available after | Activities                                 |
@@ -82,41 +80,72 @@ Esc or ⌥Space closes. The input grows with long messages.
 - Needs Claude Code, signed in: `curl -fsSL https://claude.ai/install.sh | bash`, then run `claude`.
 - Runs `claude -p` with the Haiku model, so messages count towards your Claude plan limits.
 - Claude gets your messages and the last 10 exchanges. It can search the web and read web pages,
-  nothing else: no files, no commands, no screen.
+  and read its own notes. Nothing else: no other files, no commands, no screen.
 - **Research:** "research X and save it". The bubble shows what it is searching and reading. You can close
   the bubble meanwhile: it comes back with the answer. 🐾 → Stop thinking cancels. Limit: 5 minutes.
 - Links in answers open in the browser. Hover to see the full address.
-- **Notes** are saved as `.md` files in `~/PetNotes`. The pet only adds new files there: it never
-  overwrites, and cannot read or delete them. Click the link in the bubble or 🐾 → Open notes folder.
+- **Notes** are saved as `.md` files in `~/PetNotes`. The pet adds new files there and reads them
+  when you ask about them. It never changes or deletes them. While it reads notes, web access is off. Click the link in the bubble or 🐾 → Open notes folder.
 - The conversation is kept in memory only. 🐾 → Forget conversation clears it.
 - The bubble closes by itself after 2 minutes without activity.
 
-Test the answers from a terminal: `./ClaudePet --ask "How are you?"`
+Test the answers from a terminal (add `STATE=file.json` to try memory and reminders):
+`"build/Claude Pet.app/Contents/MacOS/ClaudePet" --ask "How are you?"`
+
+## Claude Code news
+
+The pet tells you when Claude Code finished a task that took 20 seconds or more, or waits for your permission.
+If you are already in VS Code or a terminal, a finished task is only a jump, without a bubble.
+
+Four hooks in `~/.claude/settings.json` (UserPromptSubmit, Stop, PermissionRequest, Notification) write the
+event name, project folder name, session ID and time to a file that the pet reads and deletes. Prompts and
+answers are not stored. `python3 hooks.py remove` removes the hooks. A backup is made before each change.
+
+## Reminders, pomodoro, memory
+
+- "Remind me in 20 minutes to call", "remind me tomorrow at 10:00 about the report". The bubble stays until you
+  close it (click the pet). Reminders survive a restart. If the pet was not running, it tells you at the next start.
+- 🐾 → Start pomodoro, or ask in chat: 25 minutes of focus, 5 of break, repeated until you stop it.
+- The pet remembers facts you tell it, like your name or city (up to 40). 🐾 → Memory shows them: click to
+  forget. They are stored on this Mac and sent to Claude with your chat messages.
+
+## Do not disturb
+
+- 🐾 → Do not disturb hides the pet for an hour or until you turn it off.
+- During calls it hides by itself: when the camera is on, or an app uses the microphone for 6 seconds.
+  VS Code and Apple system services are ignored, except FaceTime.
+- News and reminders wait and appear afterwards.
+- It cannot detect screen sharing without a camera or microphone. Hide it by hand then.
+
+## Settings
+
+🐾 → Settings: size, chat shortcut, playfulness, Claude Code news, hiding in calls, sounds, start at login.
 
 ## Customize
 
-Rebuild with `./build.sh` afterwards.
+Run `./install.sh` afterwards.
 
-- `pixel`: size of one sprite pixel in points (default 3).
 - `palette`: colors. `render(_:)`: the mascot, jetpack and parachute. `heartArt`, `noteArt`, ...: effects.
 - `Activity` in `Activities.swift`: order, durations, `minutesPerUnlock`.
-- `Brain` in `Chat.swift`: model, personality prompt, memory length. `HotKey`: the shortcut.
+- `Playfulness` in `Store.swift`: pauses between activities. `Shortcut`: available shortcuts.
+- `Brain` in `Chat.swift`: model, personality prompt, conversation length.
 - `Mood` in `Moods.swift`: emotions.
 - Constants at the top of `Pet`: gravity, speeds, thresholds, `sleepAfterSeconds`.
 
 Check the artwork without running the pet (renders the poses into one image):
 
 ```sh
-./ClaudePet --preview preview.png
+"build/Claude Pet.app/Contents/MacOS/ClaudePet" --preview preview.png
 ```
-
-## Start at login (optional)
-
-System Settings → General → Login Items → **+** → pick `~/ClaudePet/ClaudePet`.
 
 ## Uninstall
 
-Quit the pet, then `rm -rf ~/ClaudePet` and `defaults delete ClaudePet`.
+```sh
+./install.sh --uninstall
+```
+
+Removes the hooks and the login item, and moves the app to Trash. Your data stays in `~/PetNotes`,
+`~/Library/Application Support/ClaudePet` and the `ClaudePet` preferences (`defaults delete ClaudePet`).
 
 ## Notes
 

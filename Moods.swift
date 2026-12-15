@@ -1,10 +1,10 @@
 import Cocoa
 
 enum Mood: String, CaseIterable {
-  case listening, thinking, researching
+  case listening, thinking, researching, reminding
   case neutral, happy, laugh, love, sad, angry, surprised, confused, cool, shy, proud, sleepy
 
-  static let replies = allCases.filter { ![.listening, .thinking, .researching].contains($0) }
+  static let replies = allCases.filter { ![.listening, .thinking, .researching, .reminding].contains($0) }
 }
 
 private let exclamationArt = ["RR", "RR", "RR", "..", "RR"]
@@ -35,6 +35,11 @@ func moodScene(_ mood: Mood, t: Int, speaking: Bool) -> Scene {
     scene.legs = .short
     scene.lookX = (t / 6) % 8 < 2 || (t / 6) % 8 > 5 ? -1 : 0
     scene.lookY = 0
+  case .reminding:
+    scene.leftArm = .up
+    scene.rightArm = .up
+    scene.legs = beat ? .stepA : .stepB
+    scene.lift = beat ? 1 : 0
   case .neutral:
     if speaking {
       scene.leftArm = (t / 16) % 3 == 0 ? .up : .side
@@ -117,6 +122,11 @@ func drawMood(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
     canvas.fill((glass + 7)...(left + 17), (row + 1)...(row + 3), "O")
     canvas.fill((glass + 5)...(glass + 7), (row + 2)...(row + 2), "W")
     canvas.stamp([".DDD.", "DZZCD", "DZZZD", "DZZZD", ".DDD."], glass, row)
+  case .reminding:
+    canvas.fill(left...(left + 17), (top - 11)...(top - 4), "W")
+    canvas.fill((left + 1)...(left + 16), (top - 10)...(top - 5), "C")
+    canvas.fill((left + 8)...(left + 9), (top - 10)...(top - 7), "R")
+    canvas.fill((left + 8)...(left + 9), (top - 5)...(top - 5), "R")
   case .surprised: canvas.stamp(exclamationArt, left + 8, top - 7)
   case .confused: canvas.stamp(questionArt, left + 7 + (t / 20) % 2, top - 7)
   case .sad: canvas.stamp(cloudArt, left + 3, top - 8)
