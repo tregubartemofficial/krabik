@@ -30,6 +30,11 @@ Quit: 🐾 → **Quit Claude Pet**.
 | `Store.swift`        | Settings, memory, reminders, pomodoro              |
 | `ClaudeEvents.swift` | News from Claude Code                              |
 | `CallWatcher.swift`  | Detects calls                                      |
+| `Permissions.swift`  | What can be allowed from the bubble                |
+| `GitHub.swift`       | CI and review requests                             |
+| `Clipboard.swift`    | Actions for copied text                            |
+| `Health.swift`       | Water, exercise                                    |
+| `HealthForm.swift`   | Window with your data                              |
 | `hooks.py`           | Adds or removes hooks in `~/.claude/settings.json` |
 
 ## Controls
@@ -94,14 +99,56 @@ Test the answers from a terminal (add `STATE=file.json` to try memory and remind
 
 ## Claude Code news
 
-The pet tells you when Claude Code finished a task that took 20 seconds or more, or waits for your permission.
-**Go to chat** brings up the right VS Code window and opens that chat. VS Code may ask once whether the
-Claude Code extension can open the link. For terminal sessions the button only brings up the app.
+The pet tells you when Claude Code finished a task that took 20 seconds or more, or waits for you.
 If you are already in VS Code or a terminal, a finished task is only a jump, without a bubble.
 
-Four hooks in `~/.claude/settings.json` (UserPromptSubmit, Stop, PermissionRequest, Notification) write the
-event name, project folder, app, session ID and time to a file that the pet reads and deletes. Prompts and
-answers are not stored. The project path, app and session ID are used for the button below. `python3 hooks.py remove` removes the hooks. A backup is made before each change.
+- **Go to chat** brings up the right VS Code window and opens that chat. VS Code may ask once whether the
+  Claude Code extension can open the link. For terminal sessions the button only brings up the app.
+- **Allow / Deny** appear for VS Code chats when the action is on a short safe list **and** fits in the bubble
+  completely. The prompt in VS Code stays open too: the first answer counts. The buttons wake up after a
+  moment, so a stray click does nothing. Everything else only gets **Go to chat**.
+- Safe list (`Permissions.swift`): lint, typecheck, test, build and format scripts of pnpm; git status, diff,
+  log, show; ls; small edits inside the project; reading a file; web search and https pages. Never: names that
+  look like secrets, `.git`, `.github`, `.claude`, `.husky`, `package.json`, shell scripts, pipes or redirects.
+- 🐾 → Claude Code lists the chats of the last 12 hours: ❗ waiting, ⏳ working, ✅ done. Click to open.
+
+Six hooks in `~/.claude/settings.json` (UserPromptSubmit, PostToolUse, Stop, SessionEnd, Notification,
+PermissionRequest) tell the pet what happens. They pass the event, project folder, app, session ID, transcript
+path and, for a permission, the requested action. The pet deletes each event after reading it. It reads chat
+titles from the transcripts when you open the menu. Nothing of this leaves the Mac. `python3 hooks.py remove`
+removes the hooks. A backup is made before each change.
+
+## GitHub
+
+Every 90 seconds the pet checks the watched repositories through `gh`, which must be signed in. It tells you when:
+
+- a workflow fails on `dev`, `prod`, `main` or `master`, or a run started by you fails on any branch;
+- that workflow is green again;
+- someone requests your review, in any repository.
+
+🐾 → GitHub shows the latest runs and reviews. To watch a repository, copy its link, then choose
+Watched repositories → Add from copied link.
+
+## Copied text
+
+Copy text in any app and press **⌃⌥C**: Translate, Explain, Shorten or Polish. **Copy** puts the result on the
+clipboard. Translate goes from Ukrainian to English, and from other languages to Ukrainian (change it with
+`defaults write ClaudePet homeLanguage Spanish`). The text goes to Claude only after you pick an action. Text
+that a password manager marks as secret is refused.
+
+## Water and exercise
+
+🐾 → Health → Set up: weight, activity, glass size, your day, exercise level and what to go easy on.
+
+- **Water:** the goal is 30 ml per kg plus extra for training, or your own number. A reminder comes at most once an
+  hour, only during your day, only when you are at the Mac and behind schedule.
+- **Exercise:** after 45-120 minutes at the Mac the pet suggests a short exercise. It waits while a pomodoro focus
+  runs. Five minutes away from the Mac count as a break.
+- In chat: "I drank 300 ml", "I did the squats". The menu shows today's numbers and the streak.
+- The data stays in `~/Library/Application Support/ClaudePet/health.json`. Chat messages include only today's
+  water, goal, glass size and number of breaks, not your weight.
+
+The goal is a rough estimate, not medical advice.
 
 ## Reminders, pomodoro, memory
 
@@ -121,7 +168,7 @@ answers are not stored. The project path, app and session ID are used for the bu
 
 ## Settings
 
-🐾 → Settings: size, chat shortcut, playfulness, Claude Code news, hiding in calls, sounds, start at login.
+🐾 → Settings: size, shortcuts, playfulness, Claude Code news, Allow and Deny in the bubble, GitHub, hiding in calls, sounds, start at login.
 
 ## Customize
 

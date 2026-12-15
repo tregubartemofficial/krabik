@@ -799,15 +799,30 @@ func writePreview(to path: String) {
 
 func writeChatPreview(to path: String) {
   let environment = ProcessInfo.processInfo.environment
-  let chat = Chat(pet: Pet(progress: Progress(store: nil)), store: Store(file: nil))
+  let chat = Chat(pet: Pet(progress: Progress(store: nil)), store: Store(file: nil),
+    health: Health(file: nil))
   chat.show(environment["REPLY"] ?? "Привіт! Я тут клацаю клешнями по твоєму Dock.")
   if let draft = environment["DRAFT"] { chat.input.stringValue = draft }
   if let note = environment["NOTE"] { chat.noteURL = URL(fileURLWithPath: note) }
   if let news = environment["NEWS"] {
-    chat.showNews(news, action: environment["GO"].map { Chat.Choice(title: $0) {} })
+    let titles = (environment["BUTTONS"] ?? "Dismiss").components(separatedBy: ",")
+    chat.showNews(
+      Chat.News(
+        text: news, isPlain: true,
+        choices: titles.enumerated().map { Chat.Choice(title: $1, isPrimary: $0 == 0) }))
   }
   chat.reveal()
   let view = chat.bubble
+  let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
+  view.cacheDisplay(in: view.bounds, to: bitmap)
+  try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+}
+
+func writeFormPreview(to path: String) {
+  var profile = HealthProfile()
+  profile.weight = 75
+  let view = HealthForm(profile) { _ in }.content
+  view.layoutSubtreeIfNeeded()
   let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
   view.cacheDisplay(in: view.bounds, to: bitmap)
   try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))

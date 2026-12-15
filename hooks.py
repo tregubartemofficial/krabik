@@ -9,18 +9,28 @@ import time
 SETTINGS = os.environ.get("CLAUDE_SETTINGS", os.path.expanduser("~/.claude/settings.json"))
 BINARY = "$HOME/Applications/Claude Pet.app/Contents/MacOS/ClaudePet"
 COMMAND = f'[ -x "{BINARY}" ] && "{BINARY}" --hook || true'
+MARK = "Claude Pet.app/Contents/MacOS/ClaudePet"
 EVENTS = {
-    "UserPromptSubmit": None,
-    "Stop": None,
-    "PermissionRequest": "*",
-    "Notification": "permission_prompt|elicitation_dialog",
+    "UserPromptSubmit": {},
+    "PostToolUse": {"matcher": "*"},
+    "Stop": {},
+    "SessionEnd": {},
+    "Notification": {"matcher": "permission_prompt|elicitation_dialog|idle_prompt"},
+    "PermissionRequest": {"matcher": "*", "waits": True},
 }
+
+
+def hook_for(options):
+    hook = {"type": "command", "command": COMMAND, "timeout": 110 if options.get("waits") else 5}
+    if not options.get("waits"):
+        hook["async"] = True
+    return hook
 
 
 def without_pet(groups):
     kept = []
     for group in groups:
-        hooks = [h for h in group.get("hooks", []) if h.get("command") != COMMAND]
+        hooks = [h for h in group.get("hooks", []) if MARK not in h.get("command", "")]
         if hooks or not group.get("hooks"):
             kept.append({**group, "hooks": hooks} if "hooks" in group else group)
     return kept
@@ -33,11 +43,11 @@ def main(action):
             settings = json.load(file)
     before = json.dumps(settings)
     hooks = settings.get("hooks", {})
-    for event, matcher in EVENTS.items():
+    for event, options in EVENTS.items():
         groups = without_pet(hooks.get(event, []))
         if action == "install":
-            group = {"matcher": matcher} if matcher else {}
-            group["hooks"] = [{"type": "command", "command": COMMAND, "timeout": 5}]
+            group = {"matcher": options["matcher"]} if "matcher" in options else {}
+            group["hooks"] = [hook_for(options)]
             groups.append(group)
         if groups:
             hooks[event] = groups

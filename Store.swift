@@ -16,6 +16,14 @@ struct Shortcut {
   ]
 }
 
+extension Shortcut {
+  static let clipboard = [
+    Shortcut(label: "⌃⌥C", key: kVK_ANSI_C, modifiers: controlKey | optionKey),
+    Shortcut(label: "⌃⌥V", key: kVK_ANSI_V, modifiers: controlKey | optionKey),
+    Shortcut(label: "⇧⌥C", key: kVK_ANSI_C, modifiers: shiftKey | optionKey),
+  ]
+}
+
 enum Playfulness: String, CaseIterable {
   case calm = "Calm"
   case normal = "Normal"
@@ -46,6 +54,26 @@ enum Settings {
       return Shortcut.all.first { $0.label == label } ?? Shortcut.all[0]
     }
     set { defaults.set(newValue.label, forKey: "shortcut") }
+  }
+  static var clipboardShortcut: Shortcut {
+    get {
+      let label = defaults.string(forKey: "clipboardShortcut")
+      return Shortcut.clipboard.first { $0.label == label } ?? Shortcut.clipboard[0]
+    }
+    set { defaults.set(newValue.label, forKey: "clipboardShortcut") }
+  }
+  static var homeLanguage: String { defaults.string(forKey: "homeLanguage") ?? "Ukrainian" }
+  static var repositories: [String] {
+    get { defaults.stringArray(forKey: "repositories") ?? [] }
+    set { defaults.set(newValue, forKey: "repositories") }
+  }
+  static var answerInBubble: Bool {
+    get { flag("answerInBubble") }
+    set { defaults.set(newValue, forKey: "answerInBubble") }
+  }
+  static var watchGitHub: Bool {
+    get { flag("watchGitHub") }
+    set { defaults.set(newValue, forKey: "watchGitHub") }
   }
   static var playfulness: Playfulness {
     get { defaults.string(forKey: "playfulness").flatMap(Playfulness.init) ?? .normal }

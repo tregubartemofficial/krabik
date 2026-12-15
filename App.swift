@@ -24,13 +24,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   ]
 
   let store = Store(file: Store.folder.appendingPathComponent("state.json"))
+  let health = Health(file: Store.folder.appendingPathComponent("health.json"))
   let pomodoro = Pomodoro()
   let events = ClaudeEvents()
+  let gitHub = GitHub()
   let pet = Pet(progress: Progress(store: Settings.defaults))
-  lazy var chat = Chat(pet: pet, store: store)
+  lazy var chat = Chat(pet: pet, store: store, health: health)
   var timer: Timer?
   var statusItem: NSStatusItem?
   var hotKey: HotKey?
+  var clipboardKey: HotKey?
+  var healthForm: HealthForm?
   var hiddenUntil: Date?
   var callSeconds = 0
   var ticks = 0
@@ -58,7 +62,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     RunLoop.main.add(timer, forMode: .common)
     self.timer = timer
-    registerShortcut()
+    registerShortcuts()
+    updateListening()
 
     let menu = NSMenu()
     menu.delegate = self
@@ -68,9 +73,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     updateStatus()
   }
 
-  private func registerShortcut() {
+  func applicationWillTerminate(_ notification: Notification) { events.setListening(false) }
+
+  private func registerShortcuts() {
     hotKey = nil
-    hotKey = HotKey(Settings.shortcut) { [weak self] in self?.chat.toggle() }
+    clipboardKey = nil
+    hotKey = HotKey(Settings.shortcut, number: 1) { [weak self] in self?.chat.toggle() }
+    clipboardKey = HotKey(Settings.clipboardShortcut, number: 2) { [weak self] in
+      self?.offerClipboard()
+    }
+  }
+
+  private func updateListening() {
+    events.setListening(Settings.watchClaude && Settings.answerInBubble)
+  }
+
+  private func offerClipboard() {
+    switch Clipboard.read() {
+    case .problem(let text): chat.ask(Chat.News(text: text, mood: .confused))
+    case .text(let text):
+      let start = text.count > 160 ? text.prefix(160) + "..." : text[...]
+      let choices = ClipboardAction.allCases.map { action in
+        Chat.Choice(title: action.rawValue, isPrimary: action == .translate, keepsOpen: true) {
+          [chat] in chat.transform(text, action)
+        }
+      }
+      chat.ask(Chat.News(text: String(start), isPlain: true, choices: choices))
+    }
   }
 
   // MARK: Every second
@@ -89,38 +118,127 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     for reminder in store.takeDue(now: Date()) {
-      chat.announce("Reminder: \(reminder.text)", mood: .reminding, sticky: true)
+      chat.announce(Chat.News(text: "Reminder: \(reminder.text)", isSticky: true))
     }
     switch pomodoro.advance() {
-    case .rest: chat.announce("25 minutes done! Take a 5 minute break.", mood: .reminding)
-    case .focus: chat.announce("Break is over. Back to focus for 25 minutes!", mood: .reminding)
+    case .rest: chat.announce(Chat.News(text: "25 minutes done! Take a 5 minute break."))
+    case .focus: 
+      chat.announce(Chat.News(text: "Break is over. Back to focus for 25 minutes!"))
     case nil: break
     }
+    if seconds % 10 == 0 { checkHealth() }
     for news in events.poll() where Settings.watchClaude { react(to: news) }
+    if Settings.watchGitHub && seconds % GitHub.interval == 5 {
+      gitHub.poll(Settings.repositories) { [weak self] alerts in
+        alerts.forEach { self?.react(to: $0) }
+      }
+    }
     updateStatus()
+  }
+
+  private func checkHealth() {
+    let idle = CGEventSource.secondsSinceLastEventType(
+      .combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
+    guard !isQuiet, !chat.isOpen else { return }
+    if ticks > 30 * 20 && idle < 60 && health.takeInvitation() {
+      let setUp = Chat.Choice(title: "Set up") { [weak self] in self?.showHealthForm() }
+      chat.announce(
+        Chat.News(
+          text: "I can remind you to drink water and move. Tell me a little about yourself?",
+          mood: .drinking, isSticky: true,
+          choices: [setUp, Chat.Choice(title: "Not now", isPrimary: false)]))
+      return
+    }
+    let exercise = health.breakReminder(
+      seconds: 10, idle: idle, isFocused: pomodoro.phase == .focus)
+    if let exercise { return offerExercise(exercise) }
+    if idle < 120, let text = health.waterReminder(), let glass = health.profile?.glass {
+      let drink = Chat.Choice(title: "+\(glass) ml") { [weak self] in self?.drink(glass) }
+      chat.announce(
+        Chat.News(
+          text: text, mood: .drinking,
+          choices: [drink, Chat.Choice(title: "Later", isPrimary: false)]))
+    }
+  }
+
+  private func offerExercise(_ text: String) {
+    let done = Chat.Choice(title: "Done!") { [weak self] in
+      self?.health.finishBreak()
+      self?.pet.loveTicks = 60
+    }
+    chat.announce(
+      Chat.News(
+        text: text, mood: .exercising, isSticky: true,
+        choices: [done, Chat.Choice(title: "Skip", isPrimary: false)]))
+  }
+
+  private func drink(_ amount: Int) {
+    pet.loveTicks = 60
+    guard health.drink(amount), let goal = health.profile?.goal else { return }
+    let days = health.streak()
+    let streak = days > 1 ? " That's \(days) days in a row!" : ""
+    chat.announce(
+      Chat.News(text: "You reached \(goal) ml of water today!\(streak)", mood: .proud))
+  }
+
+  private func showHealthForm() {
+    healthForm = HealthForm(health.profile ?? HealthProfile()) { [health] in health.setProfile($0) }
+    healthForm?.show()
   }
 
   private func react(to news: ClaudeEvents.News) {
     switch news {
-    case .needsYou(let event):
-      chat.announce(
-        "Claude Code is waiting for you in \(event.project).", mood: .reminding,
-        action: goAction(event))
+    case .needsYou(let event): askPermission(event)
     case .finished(let event):
       let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
       if AppDelegate.workApps.contains(front) {
         if !isQuiet && !chat.isOpen && pet.activity == nil { pet.jump() }
       } else {
         chat.announce(
-          "Claude Code finished in \(event.project)!", mood: .happy, action: goAction(event))
+          Chat.News(
+            text: "Claude Code finished in \(event.project)!", mood: .happy,
+            choices: goChoices(event)))
       }
     }
   }
 
-  private func goAction(_ event: ClaudeEvent) -> Chat.Choice? {
-    guard event.app != nil else { return nil }
+  private func askPermission(_ event: ClaudeEvent) {
+    let intro = "Claude Code is waiting for you in \(event.project)."
+    guard let request = event.request else {
+      return chat.announce(Chat.News(text: intro, choices: goChoices(event)))
+    }
+    let text = "\(intro)\n\n\(request.detail)"
+    guard let id = event.answerID, request.canAllow else {
+      return chat.announce(Chat.News(text: text, isPlain: true, choices: goChoices(event)))
+    }
+    let choices = [
+      Chat.Choice(title: "Allow") { PermissionAnswer.allow.send(to: id) },
+      Chat.Choice(title: "Deny", isPrimary: false) { PermissionAnswer.deny.send(to: id) },
+      Chat.Choice(title: "Chat", isPrimary: false) {
+        PermissionAnswer.skip.send(to: id)
+        ClaudeWindow.show(event)
+      },
+    ]
+    chat.announce(
+      Chat.News(
+        text: text, isSticky: true, isPlain: true, isGuarded: true, choices: choices,
+        isStale: { !event.isHookWaiting }))
+  }
+
+  private func react(to alert: GitHubAlert) {
+    let open = alert.link.map { link in
+      Chat.Choice(title: "Open") { NSWorkspace.shared.open(link) }
+    }
+    chat.announce(
+      Chat.News(
+        text: alert.text, mood: alert.isGood ? .happy : .reminding, isPlain: true,
+        choices: [open, .dismiss].compactMap { $0 }))
+  }
+
+  private func goChoices(_ event: ClaudeEvent) -> [Chat.Choice] {
+    guard event.app != nil else { return [.dismiss] }
     let title = ClaudeWindow.chatLink(event) == nil ? "Go to window" : "Go to chat"
-    return Chat.Choice(title: title) { ClaudeWindow.show(event) }
+    return [Chat.Choice(title: title) { ClaudeWindow.show(event) }, .dismiss]
   }
 
   private func updateStatus() {
@@ -150,8 +268,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
       ActionItem(hotKey == nil ? "Chat (\(label) is taken)" : "Chat  \(label)") { [chat] in
         if !chat.isOpen { chat.toggle() }
       })
+    let clipboard = Settings.clipboardShortcut.label
+    menu.addItem(
+      ActionItem(
+        clipboardKey == nil ? "Copied text (\(clipboard) is taken)" : "Copied text  \(clipboard)"
+      ) { [weak self] in self?.offerClipboard() })
     if chat.isBusy { menu.addItem(ActionItem("Stop thinking") { [chat] in chat.stop() }) }
     menu.addItem(submenu("Do something", activityItems()))
+    menu.addItem(.separator())
+    let waiting = events.list.filter { $0.state == .waiting }.count
+    menu.addItem(
+      submenu(
+        waiting > 0 ? "Claude Code (\(waiting) waiting)" : "Claude Code", sessionItems()))
+    let reviews = gitHub.reviews.count
+    menu.addItem(
+      submenu(reviews > 0 ? "GitHub (\(reviews) to review)" : "GitHub", gitHubItems()))
     menu.addItem(.separator())
 
     if let phase = pomodoro.phase {
@@ -163,6 +294,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     } else {
       menu.addItem(ActionItem("Start pomodoro 25/5") { [weak self] in self?.startPomodoro() })
     }
+    let water = health.profile.map { " (💧 \(health.today().water) of \($0.goal) ml)" } ?? ""
+    menu.addItem(submenu("Health\(water)", healthItems()))
     menu.addItem(submenu("Reminders (\(store.reminders.count))", reminderItems()))
     menu.addItem(submenu("Memory (\(store.facts.count))", memoryItems()))
     menu.addItem(ActionItem("Open notes folder") { Notes.openFolder() })
@@ -214,6 +347,78 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     return items
   }
 
+  private func healthItems() -> [NSMenuItem] {
+    let form = ActionItem(health.profile == nil ? "Set up..." : "My data...") { [weak self] in
+      self?.showHealthForm()
+    }
+    guard let profile = health.profile else { return [form] }
+    let day = health.today()
+    var items: [NSMenuItem] = [
+      ActionItem("Drink \(profile.glass) ml") { [weak self] in self?.drink(profile.glass) }
+    ]
+    if let last = day.drinks.last {
+      items.append(ActionItem("Undo last \(last) ml") { [health] in health.undoDrink() })
+    }
+    items += [
+      ActionItem("Exercise now") { [weak self] in
+        guard let self else { return }
+        self.offerExercise("Let's do \(self.health.exerciseText())!")
+      },
+      .separator(), caption("Exercise breaks today: \(day.breaks)"),
+      caption("Water goal streak: \(health.streak()) days"), .separator(), form,
+    ]
+    return items
+  }
+
+  private func sessionItems() -> [NSMenuItem] {
+    let sessions = events.list.prefix(15)
+    guard !sessions.isEmpty else { return [caption("Chats appear here after their next message")] }
+    let signs: [ClaudeSession.State: String] = [.waiting: "❗", .working: "⏳", .done: "✅"]
+    return sessions.map { session in
+      ActionItem("\(signs[session.state]!) \(session.last.project): \(session.title)") {
+        ClaudeWindow.show(session.last)
+      }
+    }
+  }
+
+  private func gitHubItems() -> [NSMenuItem] {
+    func linkItem(_ title: String, _ address: String) -> NSMenuItem {
+      guard let url = GitHub.link(address) else { return caption(title) }
+      return ActionItem(title) { NSWorkspace.shared.open(url) }
+    }
+    var items = gitHub.problem.map { [caption($0)] } ?? []
+    items += gitHub.reviews.map {
+      linkItem("👀 \($0.repository) #\($0.number): \($0.title.prefix(50))", $0.html_url)
+    }
+    if !gitHub.reviews.isEmpty { items.append(.separator()) }
+    for repository in Settings.repositories {
+      let name = repository.components(separatedBy: "/").last ?? repository
+      for run in gitHub.latest[repository] ?? [] {
+        let sign =
+          run.status != "completed"
+          ? "⏳" : run.isFailure ? "❌" : run.conclusion == "success" ? "✅" : "➖"
+        items.append(linkItem("\(sign) \(name): \(run.line)", run.html_url))
+      }
+    }
+    if items.last?.isSeparatorItem == false { items.append(.separator()) }
+    let watched = Settings.repositories.map { repository in
+      ActionItem(repository, checked: true) {
+        Settings.repositories.removeAll { $0 == repository }
+      }
+    }
+    let add = ActionItem("Add from copied link") { [weak self] in self?.addRepository() }
+    items.append(submenu("Watched repositories", watched + [.separator(), add]))
+    return items
+  }
+
+  private func addRepository() {
+    guard case .text(let text) = Clipboard.read(), let name = GitHub.repository(from: text) else {
+      return chat.ask(Chat.News(text: "Copy a GitHub repository link first.", mood: .confused))
+    }
+    if !Settings.repositories.contains(name) { Settings.repositories.append(name) }
+    chat.ask(Chat.News(text: "Now I watch \(name).", mood: .happy))
+  }
+
   private func reminderItems() -> [NSMenuItem] {
     guard !store.reminders.isEmpty else { return [caption("Ask in chat: remind me in 20 min...")] }
     return [caption("Click to cancel")]
@@ -245,7 +450,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
       ActionItem(shortcut.label, checked: Settings.shortcut.label == shortcut.label) {
         [weak self] in
         Settings.shortcut = shortcut
-        self?.registerShortcut()
+        self?.registerShortcuts()
+      }
+    }
+    let clipboardShortcuts = Shortcut.clipboard.map { shortcut in
+      ActionItem(
+        shortcut.label, checked: Settings.clipboardShortcut.label == shortcut.label
+      ) { [weak self] in
+        Settings.clipboardShortcut = shortcut
+        self?.registerShortcuts()
       }
     }
     let moods = Playfulness.allCases.map { level in
@@ -256,10 +469,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     return [
       submenu("Size", sizes), submenu("Chat shortcut", shortcuts),
+      submenu("Copied text shortcut", clipboardShortcuts),
       submenu("Playfulness", moods), .separator(),
-      ActionItem("React to Claude Code", checked: Settings.watchClaude) {
+      ActionItem("React to Claude Code", checked: Settings.watchClaude) { [weak self] in
         Settings.watchClaude.toggle()
+        self?.updateListening()
       },
+      ActionItem("Allow and Deny in the bubble", checked: Settings.answerInBubble) { [weak self] in
+        Settings.answerInBubble.toggle()
+        self?.updateListening()
+      },
+      ActionItem("Watch GitHub", checked: Settings.watchGitHub) { Settings.watchGitHub.toggle() },
       ActionItem("Hide during calls", checked: Settings.hideInCalls) {
         Settings.hideInCalls.toggle()
       },
@@ -288,7 +508,7 @@ enum Main {
   @MainActor static func main() {
     let arguments = Array(CommandLine.arguments.dropFirst())
     if arguments.first == "--hook" {
-      ClaudeEvents.recordFromHook(FileHandle.standardInput.readDataToEndOfFile())
+      ClaudeEvents.runHook(FileHandle.standardInput.readDataToEndOfFile())
       return
     }
     let app = NSApplication.shared
@@ -306,27 +526,58 @@ enum Main {
     case "--preview": writePreview(to: value)
     case "--preview-chat": writeChatPreview(to: value)
     case "--icon": writeIcon(to: value)
+    case "--preview-form": writeFormPreview(to: value)
     case "--login":
       LoginItem.set(value != "off")
       print("Start at login: \(LoginItem.isOn ? "on" : "off")")
     case "--calls":
       print("camera: \(CallWatcher.isCameraRunning()), microphone: \(CallWatcher.microphoneApps())")
     case "--ask": ask(value)
+    case "--transform": transform(value)
+    case "--github": checkGitHub(value)
     default: print("Unknown option \(command)")
     }
   }
 
+  @MainActor private static func transform(_ text: String) {
+    let name = ProcessInfo.processInfo.environment["ACTION"] ?? ""
+    Brain().transform(text, ClipboardAction(rawValue: name) ?? .translate) { result in
+      switch result {
+      case .success(let reply): print(reply.text)
+      case .failure(let error): print(error.message)
+      }
+      exit(0)
+    }
+    RunLoop.main.run()
+  }
+
+  @MainActor private static func checkGitHub(_ repository: String) {
+    let gitHub = GitHub()
+    gitHub.poll([repository]) { _ in
+      for run in gitHub.latest[repository] ?? [] { print(run.line, run.conclusion ?? run.status) }
+      print("reviews:", gitHub.reviews.count, "problem:", gitHub.problem ?? "none")
+      exit(0)
+    }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 30) {
+      print(gitHub.problem ?? "timed out")
+      exit(1)
+    }
+    RunLoop.main.run()
+  }
+
   @MainActor private static func ask(_ message: String) {
     let store = Store(file: ProcessInfo.processInfo.environment["STATE"].map(URL.init(fileURLWithPath:)))
+    let health = Health(file: nil)
+    if ProcessInfo.processInfo.environment["HEALTH"] != nil { health.setProfile(HealthProfile()) }
     let context = Context(
       actions: Pet(progress: Progress(store: nil)).actionNames, facts: store.facts,
-      reminders: store.reminders, notes: Notes.list())
+      reminders: store.reminders, notes: Notes.list(), health: health.chatSummary)
     Brain().ask(message, context: context, progress: { print($0) }) { result in
       switch result {
       case .success(let reply):
         print("mood: \(reply.mood), action: \(reply.action ?? "none")\n\(reply.text)")
         if let note = reply.note { print("note: \(Notes.safeName(note.name)).md\n\(note.body)") }
-        print("changes:", reply.apply(to: store))
+        print("changes:", reply.apply(to: store, health: health))
         print("facts: \(store.facts)\nreminders: \(store.reminders)")
       case .failure(let error): print(error.message)
       }

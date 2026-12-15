@@ -1,10 +1,10 @@
 import Cocoa
 
 enum Mood: String, CaseIterable {
-  case listening, thinking, researching, reminding
+  case listening, thinking, researching, reminding, drinking, exercising
   case neutral, happy, laugh, love, sad, angry, surprised, confused, cool, shy, proud, sleepy
 
-  static let replies = allCases.filter { ![.listening, .thinking, .researching, .reminding].contains($0) }
+  static let replies = allCases.filter { ![.listening, .thinking, .researching, .reminding, .drinking, .exercising].contains($0) }
 }
 
 private let exclamationArt = ["RR", "RR", "RR", "..", "RR"]
@@ -40,6 +40,17 @@ func moodScene(_ mood: Mood, t: Int, speaking: Bool) -> Scene {
     scene.rightArm = .up
     scene.legs = beat ? .stepA : .stepB
     scene.lift = beat ? 1 : 0
+  case .drinking:
+    scene.rightArm = (t / 30) % 2 == 0 ? .side : .hidden
+    scene.eyes = (t / 30) % 2 == 0 ? .open : .happy
+    scene.lookX = 1
+  case .exercising:
+    let up = (t / 10) % 2 == 0
+    scene.leftArm = up ? .up : .side
+    scene.rightArm = up ? .up : .side
+    scene.legs = up ? .stand : .short
+    scene.lift = up ? 2 : 0
+    scene.eyes = .happy
   case .neutral:
     if speaking {
       scene.leftArm = (t / 16) % 3 == 0 ? .up : .side
@@ -127,6 +138,13 @@ func drawMood(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
     canvas.fill((left + 1)...(left + 16), (top - 10)...(top - 5), "C")
     canvas.fill((left + 8)...(left + 9), (top - 10)...(top - 7), "R")
     canvas.fill((left + 8)...(left + 9), (top - 5)...(top - 5), "R")
+  case .drinking:
+    let isSipping = (t / 30) % 2 == 1
+    let glass = ["M...M", "MZZZM", "MZCZM", "MZZZM", "MZZZM", "MMMMM"]
+    canvas.stamp(glass, isSipping ? left + 7 : left + 18, isSipping ? top + 3 : top)
+  case .exercising:
+    canvas.fill(left + 3...left + 14, top...top, "H")
+    canvas.fill(left + 3...left + 14, (top + 1)...(top + 1), "C")
   case .surprised: canvas.stamp(exclamationArt, left + 8, top - 7)
   case .confused: canvas.stamp(questionArt, left + 7 + (t / 20) % 2, top - 7)
   case .sad: canvas.stamp(cloudArt, left + 3, top - 8)
@@ -147,6 +165,8 @@ extension Pet {
     case .sad:
       if t % 5 == 0 { emit(["Z", "Z"], CGFloat.random(in: 13...22), 13, 0, 0.6, 5) }
       if t % 30 == 0 { emit(["Z", "Z"], 14, 21, 0, 0.3, 14) }
+    case .exercising where t % 12 == 0:
+      emit(["Z"], t % 24 == 0 ? 10 : 24, 16, t % 24 == 0 ? -0.2 : 0.2, 0.2, 16)
     case .angry where t % 10 == 0:
       emit(puffArt, t % 20 == 0 ? 6 : 25, 12, t % 20 == 0 ? -0.3 : 0.3, -0.3, 18)
     case .cool where t % 25 == 0, .proud where t % 18 == 0:

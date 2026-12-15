@@ -8,6 +8,12 @@ struct ClaudeEvent: Codable {
   var folder: String? = nil
   var app: String? = nil
   var isEditorChat: Bool? = nil
+  var transcript: String? = nil
+  var request: PermissionInfo? = nil
+  var answerID: String? = nil
+  var hookProcess: Int32? = nil
+
+  var isHookWaiting: Bool { hookProcess.map { kill($0, 0) == 0 } ?? false }
 }
 
 enum ClaudeWindow {
@@ -65,6 +71,29 @@ enum ClaudeWindow {
   }
 }
 
+struct ClaudeSession: Codable {
+  enum State: String, Codable { case waiting, working, done }
+  var state: State
+  var last: ClaudeEvent
+
+  var title: String {
+    guard let path = last.transcript, let handle = FileHandle(forReadingAtPath: path)
+    else { return "Chat" }
+    defer { try? handle.close() }
+    let size = (try? handle.seekToEnd()) ?? 0
+    try? handle.seek(toOffset: size > 400_000 ? size - 400_000 : 0)
+    let data = (try? handle.readToEnd()) ?? Data()
+    for line in data.split(separator: 0x0A).reversed() where line.count < 2000 {
+      guard let json = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
+        let type = json["type"] as? String, type == "ai-title" || type == "custom-title",
+        let title = json["customTitle"] as? String ?? json["aiTitle"] as? String
+      else { continue }
+      return String(title.prefix(60))
+    }
+    return "Chat"
+  }
+}
+
 final class ClaudeEvents {
   enum News {
     case finished(ClaudeEvent)
@@ -72,33 +101,93 @@ final class ClaudeEvents {
   }
 
   static let folder = Store.folder.appendingPathComponent("events", isDirectory: true)
+  static let waitingFolder = Store.folder.appendingPathComponent("waiting", isDirectory: true)
+  static let aliveFile = Store.folder.appendingPathComponent("alive")
+  static let sessionsFile = Store.folder.appendingPathComponent("sessions.json")
   static let longTask: Double = 20
   static let staleAfter: Double = 60
+  static let forgetAfter: Double = 12 * 3600
   static let maxWaiting = 100
 
+  private(set) var sessions: [String: ClaudeSession] = [:]
   private var started: [String: Double] = [:]
   private var lastAsk: [String: Double] = [:]
 
-  static func recordFromHook(_ input: Data, folder: URL = ClaudeEvents.folder) {
+  // MARK: In the hook process
+
+  static func runHook(_ input: Data) {
     guard let json = try? JSONSerialization.jsonObject(with: input) as? [String: Any],
       let name = json["hook_event_name"] as? String,
-      let waiting = try? FileManager.default.contentsOfDirectory(atPath: folder.path),
-      waiting.count < maxWaiting
+      let session = json["session_id"] as? String, UUID(uuidString: session) != nil
     else { return }
+    let marker = waitingFolder.appendingPathComponent(session)
+    if name == "PostToolUse" {
+      guard FileManager.default.fileExists(atPath: marker.path) else { return }
+    }
+    try? FileManager.default.removeItem(at: marker)
+    if name == "PermissionRequest" {
+      FileManager.default.createFile(atPath: marker.path, contents: nil)
+    }
+
     let environment = ProcessInfo.processInfo.environment
     let path = environment["CLAUDE_PROJECT_DIR"] ?? json["cwd"] as? String ?? ""
-    let event = ClaudeEvent(
-      event: name, project: (path as NSString).lastPathComponent,
-      session: json["session_id"] as? String ?? "", time: Date().timeIntervalSince1970,
-      folder: path, app: environment["__CFBundleIdentifier"],
-      isEditorChat: environment["CLAUDE_CODE_ENTRYPOINT"] == "claude-vscode")
-    let file = folder.appendingPathComponent("\(event.time)-\(getpid()).json")
-    try? JSONEncoder().encode(event).write(to: file, options: .atomic)
+    var event = ClaudeEvent(
+      event: name, project: (path as NSString).lastPathComponent, session: session,
+      time: Date().timeIntervalSince1970, folder: path, app: environment["__CFBundleIdentifier"],
+      isEditorChat: environment["CLAUDE_CODE_ENTRYPOINT"] == "claude-vscode",
+      transcript: json["transcript_path"] as? String)
+    if name == "Notification", json["notification_type"] as? String == "idle_prompt" {
+      event = event.renamed("Idle")
+    }
+    if name == "PermissionRequest" {
+      let request = Permissions.assess(
+        tool: json["tool_name"] as? String ?? "", input: json["tool_input"] as? [String: Any] ?? [:],
+        project: path)
+      event.request = request
+      if request.canAllow && event.isEditorChat == true && isPetListening() {
+        event.answerID = UUID().uuidString
+        event.hookProcess = getpid()
+      }
+    }
+    guard record(event), let id = event.answerID else { return }
+    if let output = PermissionAnswer.wait(for: id)?.hookOutput { print(output) }
   }
 
+  private static func record(_ event: ClaudeEvent) -> Bool {
+    guard let waiting = try? FileManager.default.contentsOfDirectory(atPath: folder.path),
+      waiting.count < maxWaiting
+    else { return false }
+    let file = folder.appendingPathComponent("\(event.time)-\(getpid()).json")
+    return (try? JSONEncoder().encode(event).write(to: file, options: .atomic)) != nil
+  }
+
+  private static func isPetListening() -> Bool {
+    guard let text = try? String(contentsOf: aliveFile, encoding: .utf8), let id = Int32(text)
+    else { return false }
+    return kill(id, 0) == 0
+  }
+
+  // MARK: In the pet
+
   func prepare() {
-    try? FileManager.default.createDirectory(
-      at: ClaudeEvents.folder, withIntermediateDirectories: true)
+    for folder in [ClaudeEvents.folder, ClaudeEvents.waitingFolder, PermissionAnswer.folder] {
+      try? FileManager.default.createDirectory(
+        at: folder, withIntermediateDirectories: true,
+        attributes: [.posixPermissions: 0o700])
+    }
+    if let data = try? Data(contentsOf: ClaudeEvents.sessionsFile),
+      let saved = try? JSONDecoder().decode([String: ClaudeSession].self, from: data)
+    {
+      sessions = saved
+    }
+  }
+
+  func setListening(_ on: Bool) {
+    if on {
+      try? Data(String(getpid()).utf8).write(to: ClaudeEvents.aliveFile, options: .atomic)
+    } else {
+      try? FileManager.default.removeItem(at: ClaudeEvents.aliveFile)
+    }
   }
 
   func poll(folder: URL = ClaudeEvents.folder) -> [News] {
@@ -111,7 +200,44 @@ final class ClaudeEvents {
         try? JSONDecoder().decode(ClaudeEvent.self, from: $0)
       }
     }
-    return events.sorted { $0.time < $1.time }.compactMap(digest)
+    guard !events.isEmpty else { return [] }
+    let news = events.sorted { $0.time < $1.time }.compactMap { event in
+      track(event)
+      return digest(event)
+    }
+    if folder == ClaudeEvents.folder {
+      try? JSONEncoder().encode(sessions).write(to: ClaudeEvents.sessionsFile, options: .atomic)
+    }
+    return news
+  }
+
+  var list: [ClaudeSession] {
+    let now = Date().timeIntervalSince1970
+    let order: [ClaudeSession.State] = [.waiting, .working, .done]
+    return sessions.values.filter { now - $0.last.time < ClaudeEvents.forgetAfter }.sorted {
+      let left = order.firstIndex(of: $0.state)!
+      let right = order.firstIndex(of: $1.state)!
+      return left == right ? $0.last.time > $1.last.time : left < right
+    }
+  }
+
+  private func track(_ event: ClaudeEvent) {
+    var last = event
+    last.request = nil
+    last.answerID = nil
+    last.hookProcess = nil
+    let state: ClaudeSession.State
+    switch event.event {
+    case "SessionEnd":
+      sessions[event.session] = nil
+      return
+    case "UserPromptSubmit", "PostToolUse": state = .working
+    case "PermissionRequest", "Notification": state = .waiting
+    default: state = .done
+    }
+    sessions[event.session] = ClaudeSession(state: state, last: last)
+    let now = Date().timeIntervalSince1970
+    sessions = sessions.filter { now - $0.value.last.time < ClaudeEvents.forgetAfter }
   }
 
   private func digest(_ event: ClaudeEvent) -> News? {
@@ -126,9 +252,18 @@ final class ClaudeEvents {
         ? .finished(event) : nil
     case "PermissionRequest", "Notification":
       defer { lastAsk[event.session] = event.time }
-      return isFresh && event.time - (lastAsk[event.session] ?? 0) > 10
-        ? .needsYou(event) : nil
+      let isRepeat =
+        event.event == "Notification" && event.time - (lastAsk[event.session] ?? 0) < 15
+      return isFresh && !isRepeat ? .needsYou(event) : nil
     default: return nil
     }
+  }
+}
+
+extension ClaudeEvent {
+  fileprivate func renamed(_ name: String) -> ClaudeEvent {
+    ClaudeEvent(
+      event: name, project: project, session: session, time: time, folder: folder, app: app,
+      isEditorChat: isEditorChat, transcript: transcript)
   }
 }
