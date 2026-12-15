@@ -13,19 +13,42 @@ enum Activity: String, CaseIterable {
   case campfire = "Campfire"
   case fishing = "Fishing"
   case cake = "Birthday cake"
+  case read = "Read a book"
+  case paint = "Paint a picture"
+  case water = "Water a plant"
+  case telescope = "Look at the stars"
+  case cook = "Cook noodles"
+  case meditate = "Meditate"
+  case headphones = "Headphone disco"
+  case rubik = "Rubik's cube"
+  case chess = "Play chess"
+  case magic = "Magic trick"
+  case photo = "Take a photo"
+  case origami = "Fold origami"
+  case knit = "Knit a scarf"
+  case picnic = "Picnic"
+  case hammock = "Hammock"
+  case kite = "Fly a kite"
+  case treasure = "Treasure hunt"
+  case flower = "Plant a flower"
+  case sandcastle = "Sandcastle"
+  case dj = "DJ set"
+  case robot = "Build a robot"
 
   static let freeCount = 4
   static let minutesPerUnlock = 10
 
+  /// The first twelve unlock every 10 minutes, the newer ones every 5.
   var unlockMinutes: Int {
     let index = Activity.allCases.firstIndex(of: self)!
-    return max(0, index - Activity.freeCount + 1) * Activity.minutesPerUnlock
+    if index <= 11 { return max(0, index - Activity.freeCount + 1) * Activity.minutesPerUnlock }
+    return 80 + (index - 11) * 5
   }
 
   var duration: Int {
     switch self {
     case .hookah: return 540
-    case .fishing, .cake: return 360
+    case .fishing, .cake, .knit, .sandcastle, .treasure, .rubik, .magic: return 360
     default: return 300
     }
   }
@@ -62,7 +85,7 @@ let cakeArt = [
   ".HHHHHHHHH.", ".WWWWWWWWW.", "MMMMMMMMMMM",
 ]
 
-private func arc(_ u: Double) -> Double { 4 * u * (1 - u) }
+func arc(_ u: Double) -> Double { 4 * u * (1 - u) }
 
 func ollieHeight(_ t: Int) -> Int {
   let phase = t % 90
@@ -82,12 +105,42 @@ private let fishCycle = 150
 private func caught(_ t: Int) -> Bool { t % fishCycle > 100 }
 private let candlesOutAt = 150
 
-func activityScene(_ activity: Activity, t: Int, dir: CGFloat) -> Scene {
+/// A choice that stays the same for one seed and one cycle of an activity.
+func pick(_ seed: Int, _ cycle: Int, _ count: Int) -> Int { scramble(seed, cycle) % count }
+
+enum Trick { case ollie, flip, fall }
+func skateTrick(_ seed: Int, _ t: Int) -> Trick {
+  [Trick.ollie, .flip, .fall][pick(seed, t / 90, 3)]
+}
+func skateFallen(_ seed: Int, _ t: Int) -> Bool {
+  skateTrick(seed, t) == .fall && (64..<90).contains(t % 90)
+}
+
+enum Juggle { case normal, drop, three }
+func juggle(_ seed: Int, _ t: Int) -> Juggle {
+  [Juggle.normal, .drop, .three, .normal][pick(seed, t / 104, 4)]
+}
+
+enum Sip { case tasty, burn, spill }
+func sip(_ seed: Int, _ t: Int) -> Sip { [Sip.tasty, .burn, .spill][pick(seed, t / 90, 3)] }
+
+enum Catch { case fish, boot, treasure, can, huge }
+func fishCatch(_ seed: Int, _ t: Int) -> Catch {
+  let r = pick(seed, t / fishCycle, 100)
+  return r < 35 ? .fish : r < 52 ? .boot : r < 68 ? .treasure : r < 84 ? .can : .huge
+}
+
+private let finaleLength = 100
+func finale(_ activity: Activity, _ t: Int) -> Int { t - (activity.duration - finaleLength) }
+
+func activityScene(_ activity: Activity, t: Int, dir: CGFloat, seed: Int = 0) -> Scene {
   var scene = Scene(prop: activity, t: t)
+  scene.variant = seed
   let beat = (t / 10) % 2 == 0
+  let f = finale(activity, t)
   switch activity {
   case .skate:
-    let height = ollieHeight(t)
+    let height = ollieHeight(t) + (skateTrick(seed, t) == .flip ? ollieHeight(t) / 3 : 0)
     scene.lift = 5 + height
     scene.shade = dir > 0 ? -1 : 1
     scene.lookX = dir > 0 ? 1 : -1
@@ -96,16 +149,68 @@ func activityScene(_ activity: Activity, t: Int, dir: CGFloat) -> Scene {
       scene.rightArm = .up
       scene.eyes = .happy
     }
+    if skateTrick(seed, t) == .fall && t % 90 >= 60 {
+      let k = t % 90
+      scene.lift = k < 64 ? scene.lift : 0
+      if k < 64 {
+        scene.eyes = .wide
+        scene.leftArm = .up
+        scene.rightArm = .up
+      } else if k < 90 {
+        scene.legs = .tucked
+        scene.eyes = k < 82 ? .dizzy : .blink
+        scene.leftArm = .up
+        scene.rightArm = .side
+        scene.shade = 0
+      }
+    }
   case .ball:
     let phase = t % 26
+    let kind = juggle(seed, t)
+    let round = t % 104
     scene.shade = -1
     scene.lookX = 1
     scene.lookY = (6..<20).contains(phase) ? -1 : 0
     scene.legs = phase < 5 || phase > 22 ? .kick : .stand
+    if kind == .drop && round >= 52 {
+      scene.lookY = round < 70 ? 1 : 0
+      scene.legs = .stand
+      if round >= 78 {
+        scene.leftArm = .up
+        scene.rightArm = .up
+        scene.eyes = .closed
+      }
+    }
+    if kind == .three && round >= 30 {
+      scene.eyes = round < 44 ? .wide : .happy
+      scene.leftArm = beat ? .up : .side
+    }
   case .coffee:
-    if t % 90 >= 50 {
-      scene.rightArm = .hidden
-      scene.eyes = .closed
+    let phase = t % 90
+    switch sip(seed, t) {
+    case .tasty:
+      if phase >= 50 {
+        scene.rightArm = .hidden
+        scene.eyes = .closed
+      }
+    case .burn:
+      if phase >= 50 && phase < 60 {
+        scene.rightArm = .hidden
+        scene.eyes = .closed
+      } else if phase >= 60 {
+        scene.eyes = .wide
+        scene.mouthOpen = true
+        scene.leftArm = (t / 3) % 2 == 0 ? .up : .side
+        scene.shift = (t / 2) % 2
+      }
+    case .spill:
+      if phase >= 50 && phase < 62 { scene.eyes = .wide; scene.rightArm = .up }
+      if phase >= 62 {
+        scene.legs = .short
+        scene.lookY = 1
+        scene.rightArm = (t / 5) % 2 == 0 ? .side : .hidden
+        scene.leftArm = .hidden
+      }
     }
   case .hookah:
     scene.lookX = 1
@@ -119,26 +224,84 @@ func activityScene(_ activity: Activity, t: Int, dir: CGFloat) -> Scene {
   case .laptop:
     scene.legs = .short
     scene.lookX = (t / 15) % 3 - 1
-    if t > activity.duration - 60 {
-      scene.leftArm = .up
-      scene.rightArm = .up
-      scene.eyes = .happy
+    if f >= 0 {
+      switch pick(seed, 0, 4) {
+      case 0:
+        scene.leftArm = .up
+        scene.rightArm = .up
+        scene.eyes = .happy
+      case 1:
+        scene.eyes = f > 10 ? .sad : .wide
+        scene.leftArm = f > 30 ? .up : .side
+        scene.rightArm = f > 30 ? .up : .side
+      case 2:
+        scene.legs = .short
+        scene.eyes = f < 40 ? .wide : .closed
+        scene.leftArm = .up
+        scene.rightArm = .up
+        scene.shift = f < 40 ? (f / 2) % 2 : 0
+      default:
+        if f < 14 {
+          scene.lookX = 0
+        } else if f < 70 {
+          scene.shift = -2
+          scene.eyes = f < 30 ? .wide : .dizzy
+          scene.leftArm = .up
+          scene.rightArm = .up
+          scene.legs = .tucked
+          scene.body = "D"
+        } else {
+          scene.eyes = .closed
+          scene.body = "D"
+        }
+      }
     }
   case .guitar:
     scene.shift = beat ? 0 : 1
     scene.legs = beat ? .stepA : .stepB
     scene.eyes = .happy
+    if f >= 0 {
+      switch pick(seed, 0, 3) {
+      case 1:
+        scene.shift = (t / 3) % 2 * 2
+        scene.lift = lift(t % 12, from: 0, length: 12, height: 2)
+        scene.eyes = .squeeze
+        scene.legs = .stepA
+      case 2:
+        if f >= 40 {
+          scene.eyes = f < 70 ? .wide : .sad
+          scene.leftArm = f < 70 ? .up : .side
+          scene.legs = .stand
+          scene.shift = 0
+        }
+      default: break
+      }
+    }
   case .weights:
+    let pinned = pick(seed, t / 60, 4) == 0
     if t % 60 >= 25 {
       scene.leftArm = .up
       scene.rightArm = .up
-      scene.eyes = .closed
+      scene.eyes = pinned ? .squeeze : .closed
+      if pinned {
+        scene.legs = .tucked
+        scene.shift = (t / 2) % 2
+      }
     } else {
       scene.legs = .short
     }
   case .bubbles:
     scene.lookX = 1
     if t % 40 < 20 { scene.eyes = .closed }
+    if f >= 0 && pick(seed, 0, 2) == 0 {
+      scene.eyes = f < 100 ? .wide : .closed
+      scene.leftArm = .up
+      scene.rightArm = .up
+      scene.lookX = 0
+      scene.legs = .stand
+      scene.lift = f < 40 ? 0 : min(7, (f - 40) / 5)
+      if f >= 96 { scene.lift = max(0, 7 - (f - 96) * 2) }
+    }
   case .umbrella:
     scene.rightArm = .up
     scene.lookY = -1
@@ -146,22 +309,62 @@ func activityScene(_ activity: Activity, t: Int, dir: CGFloat) -> Scene {
     scene.legs = .short
     scene.lookX = 1
     if t > 180 { scene.eyes = .happy }
+    if f >= 0 {
+      switch pick(seed, 0, 3) {
+      case 0:
+        if f >= 70 { scene.eyes = .happy; scene.mouthOpen = f < 92 && (f / 4) % 2 == 0 }
+      case 1:
+        if f >= 25 {
+          scene.eyes = .closed
+          scene.shift = 1
+          scene.lookX = 0
+        }
+      default:
+        if f >= 40 && f < 90 {
+          scene.eyes = .wide
+          scene.rightArm = (f / 3) % 2 == 0 ? .up : .side
+          scene.mouthOpen = true
+        } else if f >= 90 {
+          scene.eyes = .sad
+          scene.body = "S"
+        }
+      }
+    }
   case .fishing:
     scene.legs = .short
     scene.lookX = 1
     if caught(t) {
       scene.leftArm = .up
       scene.eyes = .happy
+      let kind = fishCatch(seed, t)
+      if kind == .boot || kind == .can { scene.eyes = .sad }
+      if kind == .huge {
+        let k = t % fishCycle - 100
+        scene.rightArm = .up
+        scene.eyes = .wide
+        scene.legs = k % 4 < 2 ? .stepA : .stepB
+        scene.shift = min(8, k / 5)
+        scene.hidden = k >= 47
+      }
     }
   case .cake:
-    if t > candlesOutAt {
+    let stubborn = seed >= 0 && pick(seed, 0, 3) == 0
+    if stubborn && t > candlesOutAt + 20 && t < candlesOutAt + 70 {
+      scene.eyes = .wide
+      scene.leftArm = .up
+      scene.lookX = 1
+      scene.mouthOpen = t > candlesOutAt + 52
+    } else if t > candlesOutAt + (stubborn ? 70 : 0) {
       scene.leftArm = beat ? .up : .side
       scene.rightArm = beat ? .side : .up
       scene.eyes = .happy
+      if seed < 0 { scene.lift = lift(t % 24, from: 0, length: 14, height: 3) }
     } else {
       scene.lookX = 1
       if t > candlesOutAt - 25 { scene.eyes = .closed }
     }
+  default:
+    return extraScene(activity, t: t, dir: dir, seed: seed)
   }
   return scene
 }
@@ -172,29 +375,68 @@ func drawProp(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
   let ground = groundRow
   switch activity {
   case .skate:
-    let deck = ground - scene.lift
-    canvas.fill((left + 1)...(left + 16), deck...deck, "P")
-    canvas.fill((left - 1)...left, (deck - 1)...(deck - 1), "P")
-    canvas.fill((left + 17)...(left + 18), (deck - 1)...(deck - 1), "P")
+    let trick = skateTrick(scene.variant, t)
+    let k = t % 90
+    var deck = ground - scene.lift
+    var base = left
+    if trick == .fall && k >= 64 {
+      deck = ground - 4
+      base = left + min(24, (k - 64) * 2) * (scene.shade < 0 ? 1 : -1)
+    }
+    let frame = trick == .flip && ollieHeight(t) > 0 ? (t / 2) % 4 : 0
     let wheel =
       (t / 3) % 2 == 0
       ? [".YY.", "YYPY", "YPYY", ".YY."] : [".YY.", "YPYY", "YYPY", ".YY."]
-    canvas.stamp(wheel, left + 2, deck + 1)
-    canvas.stamp(wheel, left + 12, deck + 1)
+    if frame == 1 || frame == 3 {
+      canvas.fill((base + 8)...(base + 9), (deck - 3)...(deck + 3), "P")
+    } else {
+      canvas.fill((base + 1)...(base + 16), deck...deck, "P")
+      canvas.fill((base - 1)...base, (deck - 1)...(deck - 1), "P")
+      canvas.fill((base + 17)...(base + 18), (deck - 1)...(deck - 1), "P")
+      let wheelRow = frame == 2 ? deck - 4 : deck + 1
+      canvas.stamp(wheel, base + 2, wheelRow)
+      canvas.stamp(wheel, base + 12, wheelRow)
+    }
   case .ball:
-    let height = Int((arc(Double(t % 26) / 26) * 15).rounded())
+    let kind = juggle(scene.variant, t)
+    let round = t % 104
+    func height(_ phase: Int) -> Int { Int((arc(Double((t + phase) % 26) / 26) * 15).rounded()) }
     if scene.legs == .kick {
       canvas.fill((left + 15)...(left + 16), (ground - 3)...(ground - 3), "O")
       canvas.fill((left + 17)...(left + 19), (ground - 2)...(ground - 2), "O")
     }
-    canvas.stamp(ballArt, left + 19, ground - 7 - height)
+    if kind == .drop && round >= 52 {
+      let fall = round - 52
+      let bounce = fall > 6 ? Int((arc(Double((fall - 6) % 16) / 16) * Double(max(0, 6 - (fall - 6) / 16 * 3))).rounded()) : 0
+      let roll = fall > 6 ? min(18, (fall - 6) / 2) : 0
+      canvas.stamp(ballArt, left + 19 + roll, min(ground - 5, ground - 7 + fall / 2) - bounce)
+    } else if kind == .three && round >= 30 {
+      canvas.stamp(ballArt, left + 14, ground - 7 - height(0))
+      canvas.stamp(ballArt, left + 20, ground - 7 - height(9))
+      canvas.stamp(ballArt, left + 26, ground - 7 - height(17))
+    } else {
+      canvas.stamp(ballArt, left + 19, ground - 7 - height(0))
+    }
   case .coffee:
-    if scene.rightArm == .hidden {
+    let phase = t % 90
+    let kind = sip(scene.variant, t)
+    if kind == .spill && phase >= 50 {
+      if phase < 62 {
+        canvas.stamp(mugArt, left + 17, top + 1 + (phase - 50) / 4)
+        for k in 0..<3 { canvas.set(left + 24, top + 4 + (phase - 50) + k * 2, "W") }
+      } else {
+        canvas.stamp(mugArt, left + 25, ground - 5)
+        canvas.fill((left + 15)...(left + 22), (ground - 1)...(ground - 1), "W")
+        let wipe = [0, 2, 4, 2][(t / 5) % 4]
+        canvas.fill((left + 15 + wipe)...(left + 17 + wipe), (ground - 2)...(ground - 1), "X")
+      }
+    } else if scene.rightArm == .hidden {
       canvas.stamp(mugFrontArt, left + 7, top + 4)
       canvas.fill((left + 12)...(left + 13), (top + 5)...(top + 6), "S")
     } else {
       canvas.stamp(mugArt, left + 17, top + 1)
     }
+    if kind == .burn && phase >= 62 && phase < 85 { canvas.fill((left + 8)...(left + 9), (top + 7)...(top + 8), "R") }
   case .hookah:
     let drop = t < 20 ? (20 - t) / 2 : 0
     let hookahLeft = left + 23
@@ -222,6 +464,35 @@ func drawProp(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
     canvas.fill((left + 4)...(left + 13), (ground - 6)...(ground - 2), "M")
     canvas.fill((left + 8)...(left + 9), (ground - 5)...(ground - 4), "R")
     canvas.fill((left + 2)...(left + 15), (ground - 1)...(ground - 1), "D")
+    let f = finale(.laptop, t)
+    if f >= 0 {
+      let kind = pick(scene.variant, 0, 4)
+      let screen: Character = kind == 1 ? "R" : kind == 3 && f >= 14 ? "D" : kind == 2 ? "C" : "E"
+      canvas.fill((left + 5)...(left + 12), (ground - 5)...(ground - 3), screen)
+      switch kind {
+      case 0: canvas.stamp(["...V", "V.V.", ".V.."], left + 7, ground - 5)
+      case 1:
+        canvas.set(left + 6, ground - 5, "E")
+        canvas.set(left + 10, ground - 5, "E")
+        canvas.fill((left + 6)...(left + 10), (ground - 3)...(ground - 3), "E")
+        canvas.set(left + 6, ground - 4, "E")
+        canvas.set(left + 10, ground - 4, "E")
+      case 2:
+        let spin = [(0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (1, 2), (0, 2), (0, 1)]
+        let (dx, dy) = spin[(t / 3) % 8]
+        canvas.set(left + 7 + dx, ground - 5 + dy, "E")
+        canvas.set(left + 8 + (t / 6) % 3, ground - 4, "G")
+      default:
+        if f >= 14 && f < 30 {
+          let radius = Double(f - 14) * 0.5 + 1
+          canvas.ellipse(Double(left + 8), Double(ground - 4), radius * 1.4, radius, "R")
+          canvas.ellipse(Double(left + 8), Double(ground - 4), radius, radius * 0.7, "F")
+          canvas.ellipse(Double(left + 8), Double(ground - 4), radius * 0.5, radius * 0.4, "Y")
+        } else if f >= 30 && f < 80 {
+          canvas.stamp((t / 4) % 2 == 0 ? [".F.", "FYF"] : ["F.F", ".Y."], left + 7, ground - 8)
+        }
+      }
+    }
     if scene.leftArm == .side {
       let tap = (t / 4) % 2
       canvas.fill((left + 1)...(left + 2), (ground - 4 + tap)...(ground - 3 + tap), "O")
@@ -231,8 +502,19 @@ func drawProp(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
     canvas.stamp(guitarArt, left + 3, top + 2)
     let strum = (t / 4) % 3
     canvas.fill((left + 3)...(left + 4), (top + 6 + strum)...(top + 6 + strum), "O")
+    let f = finale(.guitar, t)
+    if f >= 0 && pick(scene.variant, 0, 3) == 1 && f % 14 < 4 {
+      canvas.stamp(["..YY", ".YY.", "YY..", ".YY.", "..Y."], left + 18, top - 7)
+    }
+    if f >= 40 && pick(scene.variant, 0, 3) == 2 {
+      let wave = (t / 3) % 2
+      for (i, point) in [(5, 4), (6, 3), (7, 3), (8, 2), (8, 1)].enumerated() {
+        canvas.set(left + point.0 + wave * (i / 3), top + point.1, "L")
+      }
+    }
   case .weights:
-    let row = scene.leftArm == .up ? top - 4 : top + 4
+    let pinned = pick(scene.variant, t / 60, 4) == 0
+    let row = scene.leftArm == .up ? (pinned ? top + 3 : top - 4) : top + 4
     canvas.fill((left - 4)...(left + 21), row...row, "L")
     for col in [left - 4, left + 20] {
       canvas.fill(col...(col + 1), (row - 3)...(row + 3), "D")
@@ -243,6 +525,15 @@ func drawProp(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
   case .bubbles:
     canvas.fill((left + 18)...(left + 18), (top + 1)...(top + 4), "Y")
     canvas.stamp([".Y.", "Y.Y", ".Y."], left + 17, top - 2)
+    let f = finale(.bubbles, t)
+    if f >= 0 && f < 100 && pick(scene.variant, 0, 2) == 0 {
+      let grow = min(1.0, Double(f) / 40)
+      let cx = Double(left) + 8.5
+      let cy = Double(top) + 4.5
+      canvas.ring(cx, cy, 5 + 9 * grow, 4 + 9 * grow, "Z")
+      canvas.set(Int(cx - 6 * grow), Int(cy - 6 * grow), "C")
+      canvas.set(Int(cx - 5 * grow), Int(cy - 7 * grow), "C")
+    }
   case .umbrella:
     for (row, inset) in [8, 5, 2, 0].enumerated() {
       for c in inset..<(26 - inset) {
@@ -259,28 +550,73 @@ func drawProp(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
     canvas.stamp(flames[(t / 5) % 2], fireLeft, ground - 8)
     canvas.stamp([".WWWWWW.", "WW.WW.WW"], fireLeft, ground - 2)
     for k in 0..<5 { canvas.set(left + 18 + k, top + 3 - k / 2, "W") }
-    canvas.fill(
-      (left + 23)...(left + 25), top...(top + 1), t > 180 ? "Y" : "C")
+    let f = finale(.campfire, t)
+    let kind = pick(scene.variant, 0, 3)
+    var marshmallow: Character = t > 180 ? "Y" : "C"
+    var row = top
+    var visible = true
+    if f >= 0 {
+      switch kind {
+      case 0:
+        marshmallow = f >= 60 ? "Y" : "C"
+        visible = f < 90
+      case 1:
+        marshmallow = "C"
+        row = min(ground - 2, top + max(0, (f - 80) / 2))
+      default:
+        marshmallow = f >= 70 ? "E" : "C"
+        if f >= 40 && f < 90 {
+          canvas.stamp((t / 3) % 2 == 0 ? ["F.F", ".YF"] : [".F.", "FYF"], left + 23, top - 2)
+        }
+      }
+    }
+    if visible { canvas.fill((left + 23)...(left + 25), row...(row + 1), marshmallow) }
   case .fishing:
     for k in 0..<10 { canvas.set(left + 17 + k, top + 2 - k, "W") }
     canvas.fill((left + 22)...(left + 31), (ground - 1)...(ground - 1), "Z")
     canvas.fill((left + 24)...(left + 29), (ground - 2)...(ground - 2), "Z")
     let bite = t % fishCycle > 80 && (t / 3) % 2 == 0
+    let kind = fishCatch(scene.variant, t)
+    if caught(t) && kind == .huge {
+      canvas.ellipse(Double(left + 27), Double(ground - 2), 5, 1.6, "B")
+      canvas.fill((left + 27)...(left + 27), (top - 7)...(ground - 3), "L")
+      canvas.line(left + 17, top + 2, left + 26, ground - 6, "W")
+      return
+    }
     let end = caught(t) ? top - 2 : ground - 4 + (bite ? 1 : 0)
     canvas.fill((left + 27)...(left + 27), (top - 7)...end, "L")
     if caught(t) {
-      canvas.stamp(fishArt, left + 25 + (t / 4) % 2, end + 1)
+      let art: [String]
+      switch kind {
+      case .boot: art = ["WW..", "WW..", "WWWW"]
+      case .can: art = ["LLL", "LCL", "LLL"]
+      case .treasure: art = ["YYYY", "WYYW", "WWWW"]
+      default: art = fishArt
+      }
+      canvas.stamp(art, left + 25 + (t / 4) % 2, end + 1)
     } else {
       canvas.set(left + 27, end + 1, "R")
     }
   case .cake:
-    canvas.stamp(cakeArt, left + 21, ground - cakeArt.count)
+    let birthday = scene.variant < 0
+    let art = birthday ? cakeArt.map { $0.replacingOccurrences(of: "H", with: "Y") } : cakeArt
+    canvas.stamp(art, left + 21, ground - cakeArt.count)
+    let stubborn = !birthday && pick(scene.variant, 0, 3) == 0
     if t < candlesOutAt {
       for (i, c) in [24, 26, 28].enumerated() {
         canvas.set(left + c, ground - cakeArt.count - 1, (t / 4 + i) % 2 == 0 ? "Y" : "F")
       }
     }
+    if stubborn && t >= candlesOutAt + 20 && t < candlesOutAt + 60 {
+      canvas.set(left + 26, ground - cakeArt.count - 1, (t / 3) % 2 == 0 ? "Y" : "F")
+      canvas.set(left + 26, ground - cakeArt.count - 2, "F")
+    }
+    if birthday, (1...9).contains(World.shared.age) {
+      canvas.stamp(glyphArt("\(World.shared.age)", "Y"), left + 25, ground - cakeArt.count - 7)
+    }
     canvas.stamp(["...Y...", "...Z...", "..ZHZ..", ".ZZHZZ."], left + 6, top - 4)
+  default:
+    drawExtraProp(scene, on: &canvas, left: left, top: top)
   }
 }
 
@@ -289,9 +625,9 @@ extension Pet {
     let t = activityTicks
     activityTicks += 1
     if activityTicks >= activity.duration { stopActivity() }
-    if activity == .skate { x += dir * Pet.skateSpeed }
+    if activity == .skate && !skateFallen(seed, t) { x += dir * Pet.skateSpeed }
     emitEffects(activity, t)
-    return activityScene(activity, t: t, dir: dir)
+    return activityScene(activity, t: t, dir: dir, seed: seed)
   }
 
   private func emitEffects(_ activity: Activity, _ t: Int) {
@@ -307,12 +643,26 @@ extension Pet {
     }
     switch activity {
     case .skate:
-      if ollieHeight(t) == 0 && t % 8 == 0 {
+      if ollieHeight(t) == 0 && t % 8 == 0 && !skateFallen(seed, t) {
         spray(dustArt, dir > 0 ? 0 : 17, 11, -0.2...0.2, -0.15, 10)
+      }
+      if skateTrick(seed, t) == .flip && ollieHeight(t) >= 8 && t % 3 == 0 {
+        spray(sparkleArt, CGFloat.random(in: 2...14), 2, -0.1...0.1, -0.1, 10)
+      }
+      if skateTrick(seed, t) == .fall && t % 90 == 64 {
+        for _ in 0..<3 { spray(starArt, CGFloat.random(in: 4...14), -2, -0.3...0.3, -0.15, 22) }
+        for _ in 0..<4 { spray(dustArt, CGFloat.random(in: 2...16), 11, -0.5...0.5, -0.2, 12) }
       }
     case .ball: break
     case .coffee:
       if t % 90 < 45 && t % 12 == 0 { spray(steamArt, 20, -2, -0.05...0.05, -0.2, 22) }
+      let phase = t % 90
+      if sip(seed, t) == .burn && phase == 60 {
+        for _ in 0..<4 { spray(puffArt, CGFloat.random(in: 5...12), -1, -0.2...0.2, -0.3, 20) }
+      }
+      if sip(seed, t) == .spill && phase >= 50 && phase < 62 && phase % 3 == 0 {
+        spray(["W"], 24, 5, -0.05...0.05, 0.4, 12)
+      }
     case .hookah:
       if exhaling(t) {
         let cycle = (t - hookahSetup) / hookahBreath
@@ -324,19 +674,50 @@ extension Pet {
       }
       if t > 50 && t % 25 == 0 { spray(dustArt, 26, -4, -0.1...0.1, -0.2, 20) }
     case .laptop:
-      if t % 14 == 0 && t < activity.duration - 60 {
+      let f = finale(.laptop, t)
+      let kind = pick(seed, 0, 4)
+      if f == 6 && kind == 1 { spray(glyphArt("404", "R"), 2, -3, 0...0, -0.12, 70) }
+      if f == 4 && kind == 0 {
+        for _ in 0..<4 { spray(sparkleArt, CGFloat.random(in: 2...14), -3, -0.2...0.2, -0.1, 14) }
+      }
+      if f == 14 && kind == 3 {
+        for _ in 0..<8 { spray(["F"], 8, 9, -0.9...0.9, -0.8 ... -0.1, 14) }
+      }
+      if f >= 14 && f < 80 && kind == 3 && f % 5 == 0 {
+        spray(smokeArt, CGFloat.random(in: 5...11), 5, -0.1...0.1, -0.3, 22)
+      }
+      if t % 14 == 0 && f < 0 {
         let art = Bool.random() ? ["ZZZ", "Z.Z", "ZZZ"] : [".Z", "ZZ", ".Z"]
         spray(art, CGFloat.random(in: 2...14), -2, -0.1...0.1, -0.25, 26)
       }
     case .guitar:
-      if t % 18 == 0 { spray(noteArt, CGFloat.random(in: 12...22), -3, -0.1...0.2, -0.25, 30) }
+      let f = finale(.guitar, t)
+      let rock = f >= 0 && pick(seed, 0, 3) == 1
+      if t % (rock ? 6 : 18) == 0 {
+        spray(noteArt, CGFloat.random(in: 12...22), -3, -0.1...0.2, -0.25, 30)
+      }
+      if f == 40 && pick(seed, 0, 3) == 2 {
+        for _ in 0..<2 { spray(["L", "L"], 5, 3, 0.2...0.5, -0.5 ... -0.2, 14) }
+      }
     case .weights:
       if t % 60 >= 25 && t % 8 == 0 {
         spray(["Z"], t % 16 == 0 ? 2 : 15, 0, -0.2...0.2, 0.25, 16)
       }
+      if pick(seed, t / 60, 4) == 0 && t % 60 >= 25 && t % 6 == 0 {
+        spray(["Z"], CGFloat.random(in: 4...13), 0, -0.1...0.1, 0.25, 14)
+      }
     case .bubbles:
-      if t % 40 < 20 && t % 7 == 0 {
+      let f = finale(.bubbles, t)
+      let giant = f >= 0 && pick(seed, 0, 2) == 0
+      if !giant && t % 40 < 20 && t % 7 == 0 {
         spray(bubbleArts.randomElement()!, 19, -2, 0.05...0.35, -0.22, 60)
+      }
+      if f == 100 && giant {
+        for k in 0..<10 {
+          let a = Double(k) * 0.628
+          spray(["Z"], 8.5 + CGFloat(cos(a)) * 10, 4 + CGFloat(sin(a)) * 9,
+            CGFloat(cos(a)) * 0.5...CGFloat(cos(a)) * 0.5, CGFloat(sin(a)) * 0.5, 14)
+        }
       }
     case .umbrella:
       for _ in 0..<2 {
@@ -350,19 +731,35 @@ extension Pet {
       if t % 9 == 0 {
         spray([Bool.random() ? "F" : "Y"], CGFloat.random(in: 24...29), 2, -0.1...0.1, -0.4, 22)
       }
+      let f = finale(.campfire, t)
+      if f >= 40 && f < 100 && pick(seed, 0, 3) == 2 && f % 6 == 0 {
+        spray(smokeArt, 25, -3, -0.1...0.1, -0.3, 20)
+      }
+      if f >= 25 && pick(seed, 0, 3) == 1 && f % 40 == 25 { spray(sleepArt, 14, -2, 0.08...0.08, -0.2, 55) }
     case .fishing:
       if t % fishCycle == 101 {
         for _ in 0..<6 { spray(["Z"], 27, 9, -0.5...0.5, -0.5, 14) }
+      }
+      if t % fishCycle == 147 && fishCatch(seed, t) == .huge {
+        for _ in 0..<12 { spray(["Z", "Z"], CGFloat.random(in: 18...30), 10, -0.6...0.6, -0.8 ... -0.2, 18) }
       }
     case .cake:
       if t == candlesOutAt {
         for c: CGFloat in [23, 25, 27] { spray(puffArt, c, 1, -0.1...0.1, -0.25, 24) }
       }
-      if t > candlesOutAt && t % 3 == 0 {
+      if seed >= 0 && pick(seed, 0, 3) == 0 && t == candlesOutAt + 60 {
+        spray(puffArt, 25, 1, -0.1...0.1, -0.25, 24)
+      }
+      if seed < 0 && t % 20 == 0 {
+        spray(heartArt, CGFloat.random(in: -2...28), -6, -0.1...0.1, -0.3, 30)
+      }
+      if t > candlesOutAt && t % (seed < 0 ? 2 : 3) == 0 {
         spray(
           [["H", "Y", "Z", "N"].randomElement()!], CGFloat.random(in: -12...30), -14,
           -0.1...0.1, 0.45, 50)
       }
+    default:
+      emitExtra(activity, t)
     }
   }
 }

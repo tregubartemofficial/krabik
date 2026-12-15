@@ -13,12 +13,12 @@ enum Mood: String, CaseIterable {
   }
 }
 
-private let exclamationArt = ["RR", "RR", "RR", "..", "RR"]
-private let questionArt = [".NN.", "N..N", "..N.", "....", "..N."]
+let exclamationArt = ["RR", "RR", "RR", "..", "RR"]
+let questionArt = [".NN.", "N..N", "..N.", "....", "..N."]
 private let laughArt = ["Y.Y.YYY", "Y.Y.Y.Y", "YYY.YYY", "Y.Y.Y.Y", "Y.Y.Y.Y"]
-private let crownArt = ["Y..Y..Y", "YY.Y.YY", "YYYYYYY", "YHYZYHY"]
+let crownArt = ["Y..Y..Y", "YY.Y.YY", "YYYYYYY", "YHYZYHY"]
 private let cloudArt = ["...GGGG.....", ".GGGGGGGGG..", "GGGGGGGGGGGG", ".GGGGGGGGGG."]
-private let sparkleArt = [".C.", "CYC", ".C."]
+let sparkleArt = [".C.", "CYC", ".C."]
 
 func moodScene(_ mood: Mood, t: Int, speaking: Bool) -> Scene {
   var scene = Scene()
