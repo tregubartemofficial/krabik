@@ -983,12 +983,19 @@ final class Chat: NSObject, NSTextFieldDelegate {
       x: Chat.margin, y: BubbleView.tail + 12, width: textWidth,
       height: isNews ? buttonArea : inputHeight + 2 * padding.height)
     let columns = buttons.count == 4 ? 2 : max(1, buttons.count)
-    let buttonWidth = (textWidth - 10 * CGFloat(columns - 1)) / CGFloat(columns)
-    for (index, button) in buttons.enumerated() {
-      button.frame = NSRect(
-        x: box.minX + CGFloat(index % columns) * (buttonWidth + 10),
-        y: box.maxY - Chat.buttonHeight - CGFloat(index / columns) * (Chat.buttonHeight + 8),
-        width: buttonWidth, height: Chat.buttonHeight)
+    // Monospaced titles: share each row's width in proportion to title length.
+    let rows = Dictionary(grouping: buttons.indices, by: { $0 / columns })
+    for (row, indices) in rows {
+      let weights = indices.map { CGFloat(buttons[$0].title.count + 4) }
+      let free = textWidth - 10 * CGFloat(indices.count - 1)
+      var x = box.minX
+      for (n, index) in indices.enumerated() {
+        let width = free * weights[n] / weights.reduce(0, +)
+        buttons[index].frame = NSRect(
+          x: x, y: box.maxY - Chat.buttonHeight - CGFloat(row) * (Chat.buttonHeight + 8),
+          width: width, height: Chat.buttonHeight)
+        x += width + 10
+      }
     }
 
     let noteHeight: CGFloat = noteURL == nil ? 0 : 24
