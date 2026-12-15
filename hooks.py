@@ -12,7 +12,9 @@ COMMAND = f'[ -x "{BINARY}" ] && "{BINARY}" --hook || true'
 MARK = "Claude Pet.app/Contents/MacOS/ClaudePet"
 EVENTS = {
     "UserPromptSubmit": {},
+    "PreToolUse": {"matcher": "*"},
     "PostToolUse": {"matcher": "*"},
+    "PostToolUseFailure": {"matcher": "*"},
     "Stop": {},
     "SessionEnd": {},
     "Notification": {"matcher": "permission_prompt|elicitation_dialog|idle_prompt"},

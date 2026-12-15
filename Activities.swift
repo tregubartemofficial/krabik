@@ -681,7 +681,9 @@ extension Pet {
         for _ in 0..<4 { spray(sparkleArt, CGFloat.random(in: 2...14), -3, -0.2...0.2, -0.1, 14) }
       }
       if f == 14 && kind == 3 {
-        for _ in 0..<8 { spray(["F"], 8, 9, -0.9...0.9, -0.8 ... -0.1, 14) }
+        for _ in 0..<8 {
+          spray(["F"], 8, 9, -0.9...0.9, CGFloat.random(in: -0.8 ... -0.1), 14)
+        }
       }
       if f >= 14 && f < 80 && kind == 3 && f % 5 == 0 {
         spray(smokeArt, CGFloat.random(in: 5...11), 5, -0.1...0.1, -0.3, 22)
@@ -697,7 +699,9 @@ extension Pet {
         spray(noteArt, CGFloat.random(in: 12...22), -3, -0.1...0.2, -0.25, 30)
       }
       if f == 40 && pick(seed, 0, 3) == 2 {
-        for _ in 0..<2 { spray(["L", "L"], 5, 3, 0.2...0.5, -0.5 ... -0.2, 14) }
+        for _ in 0..<2 {
+          spray(["L", "L"], 5, 3, 0.2...0.5, CGFloat.random(in: -0.5 ... -0.2), 14)
+        }
       }
     case .weights:
       if t % 60 >= 25 && t % 8 == 0 {
@@ -741,7 +745,11 @@ extension Pet {
         for _ in 0..<6 { spray(["Z"], 27, 9, -0.5...0.5, -0.5, 14) }
       }
       if t % fishCycle == 147 && fishCatch(seed, t) == .huge {
-        for _ in 0..<12 { spray(["Z", "Z"], CGFloat.random(in: 18...30), 10, -0.6...0.6, -0.8 ... -0.2, 18) }
+        for _ in 0..<12 {
+          spray(
+            ["Z", "Z"], CGFloat.random(in: 18...30), 10, -0.6...0.6,
+            CGFloat.random(in: -0.8 ... -0.2), 18)
+        }
       }
     case .cake:
       if t == candlesOutAt {

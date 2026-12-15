@@ -13,6 +13,7 @@ struct ClaudeEvent: Codable {
   var answerID: String? = nil
   var hookProcess: Int32? = nil
   var summary: String? = nil
+  var codeAction: CodeAction? = nil
 
   var isHookWaiting: Bool { hookProcess.map { kill($0, 0) == 0 } ?? false }
 }
@@ -100,6 +101,7 @@ final class ClaudeEvents {
     case finished(ClaudeEvent, isLong: Bool)
     case needsYou(ClaudeEvent)
     case tip(ClaudeEvent, Tip)
+    case action(CodeAction)
   }
 
   static let folder = Store.folder.appendingPathComponent("events", isDirectory: true)
@@ -124,9 +126,6 @@ final class ClaudeEvents {
       let session = json["session_id"] as? String, UUID(uuidString: session) != nil
     else { return }
     let marker = waitingFolder.appendingPathComponent(session)
-    if name == "PostToolUse" {
-      guard FileManager.default.fileExists(atPath: marker.path) else { return }
-    }
     try? FileManager.default.removeItem(at: marker)
     if name == "PermissionRequest" {
       FileManager.default.createFile(atPath: marker.path, contents: nil)
@@ -139,6 +138,7 @@ final class ClaudeEvents {
       time: Date().timeIntervalSince1970, folder: path, app: environment["__CFBundleIdentifier"],
       isEditorChat: environment["CLAUDE_CODE_ENTRYPOINT"] == "claude-vscode",
       transcript: json["transcript_path"] as? String)
+    event.codeAction = codeAction(for: name, json: json)
     if name == "Notification", json["notification_type"] as? String == "idle_prompt" {
       event = event.renamed("Idle")
     }
@@ -165,6 +165,60 @@ final class ClaudeEvents {
     else { return false }
     let file = folder.appendingPathComponent("\(event.time)-\(getpid()).json")
     return (try? JSONEncoder().encode(event).write(to: file, options: .atomic)) != nil
+  }
+
+  /// Turns raw hook data into a small, non-sensitive animation category. Command text and tool input
+  /// are inspected in the short-lived hook process and are never written to the event file.
+  private static func codeAction(for event: String, json: [String: Any]) -> CodeAction? {
+    switch event {
+    case "UserPromptSubmit": return .promptStarted
+    case "PermissionRequest": return .permission
+    case "Notification":
+      let kind = json["notification_type"] as? String ?? ""
+      return kind == "idle_prompt" ? nil : .permission
+    case "Stop": return .done
+    default: break
+    }
+
+    let tool = (json["tool_name"] as? String ?? "").lowercased()
+    let input = json["tool_input"] as? [String: Any] ?? [:]
+    let command = (input["command"] as? String ?? input["cmd"] as? String ?? "").lowercased()
+    let failure = event == "PostToolUseFailure"
+    let before = event == "PreToolUse"
+    let after = event == "PostToolUse"
+    guard failure || before || after else { return nil }
+
+    if tool.contains("read") { return before ? .read : nil }
+    if ["grep", "glob", "search", "webfetch", "web_fetch"].contains(where: tool.contains) {
+      return before ? .search : nil
+    }
+    if ["edit", "write", "notebook"].contains(where: tool.contains) {
+      return before ? .code : failure ? .failed : nil
+    }
+    guard tool.contains("bash") || tool.contains("shell") || tool.contains("terminal") else {
+      return failure ? .failed : nil
+    }
+
+    let words = command.split { !$0.isLetter && !$0.isNumber }.map(String.init)
+    let has = { (names: Set<String>) in !names.isDisjoint(with: words) }
+    let isTest = has(["test", "tests", "pytest", "rspec", "jest", "vitest", "xctest"])
+    let isBuild = has(["build", "compile", "swiftc", "xcodebuild", "make", "cmake"])
+    let isDeploy = has(["deploy", "release", "publish", "vercel", "netlify"])
+    let isGit = has(["git", "gh"])
+    let conflict = command.contains("conflict") || command.contains("merge --continue")
+
+    if failure {
+      if isTest { return .testFailed }
+      if isBuild { return .buildFailed }
+      if conflict { return .conflict }
+      return .failed
+    }
+    if isTest { return before ? .testStarted : after ? .testPassed : nil }
+    if isBuild { return before ? .buildStarted : after ? .buildFinished : nil }
+    if isDeploy { return before ? .deployStarted : after ? .deployFinished : nil }
+    if conflict { return .conflict }
+    if isGit { return before ? .git : nil }
+    return before ? .code : nil
   }
 
   private static func isPetListening() -> Bool {
@@ -243,7 +297,7 @@ final class ClaudeEvents {
     case "SessionEnd":
       sessions[event.session] = nil
       return
-    case "UserPromptSubmit", "PostToolUse": state = .working
+    case "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure": state = .working
     case "PermissionRequest", "Notification": state = .waiting
     default: state = .done
     }
@@ -254,15 +308,16 @@ final class ClaudeEvents {
 
   private func digest(_ event: ClaudeEvent, lastSeen: Double?) -> [News] {
     let isFresh = Date().timeIntervalSince1970 - event.time < ClaudeEvents.staleAfter
+    let action = isFresh ? event.codeAction.map { [News.action($0)] } ?? [] : []
     switch event.event {
     case "UserPromptSubmit":
       started[event.session] = event.time
-      guard isFresh, let lastSeen, let path = event.transcript else { return [] }
+      guard isFresh, let lastSeen, let path = event.transcript else { return action }
       let days = Int((event.time - lastSeen) / 86400)
       guard days >= Tip.staleAfterDays,
         let percent = Transcript.contextPercent(path), percent >= Tip.staleMinimumPercent
-      else { return [] }
-      return [.tip(event, .staleChat(days: days))]
+      else { return action }
+      return action + [.tip(event, .staleChat(days: days))]
     case "Stop":
       let start = started.removeValue(forKey: event.session) ?? event.time
       guard isFresh else { return [] }
@@ -272,13 +327,13 @@ final class ClaudeEvents {
       {
         result.append(.tip(event, tip))
       }
-      return result
+      return action + result
     case "PermissionRequest", "Notification":
       defer { lastAsk[event.session] = event.time }
       let isRepeat =
         event.event == "Notification" && event.time - (lastAsk[event.session] ?? 0) < 15
-      return isFresh && !isRepeat ? [.needsYou(event)] : []
-    default: return []
+      return action + (isFresh && !isRepeat ? [.needsYou(event)] : [])
+    default: return action
     }
   }
 }
@@ -287,6 +342,6 @@ extension ClaudeEvent {
   fileprivate func renamed(_ name: String) -> ClaudeEvent {
     ClaudeEvent(
       event: name, project: project, session: session, time: time, folder: folder, app: app,
-      isEditorChat: isEditorChat, transcript: transcript)
+      isEditorChat: isEditorChat, transcript: transcript, codeAction: codeAction)
   }
 }

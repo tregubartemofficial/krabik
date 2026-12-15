@@ -73,10 +73,20 @@ Grabbing or clicking the pet interrupts it.
 | 60 min          | Campfire                                   |
 | 70 min          | Fishing                                    |
 | 80 min          | Birthday cake                              |
+| 85-105 min      | Reading, painting, watering a plant, telescope, cooking noodles |
+| 110-130 min     | Meditation, headphone disco, Rubik's cube, chess, magic trick |
+| 135-155 min     | Photography, origami, knitting, picnic, hammock |
+| 160-185 min     | Kite, treasure hunt, planting a flower, sandcastle, DJ set, robot |
 
 Time counts while the pet is running and is kept between launches.
 **Unlock everything now** in the menu skips the wait. To start over, quit the pet and run
 `defaults delete ClaudePet`.
+
+Activities have persistent random variations: the skateboard can land a trick or fall, coffee can spill,
+the laptop can succeed or smoke, fishing catches several surprises, and other scenes have alternate endings.
+Between activities the pet also plays short scenes such as stretching, sneezing, sweeping, chasing the cursor,
+high-fiving, finding visitors and reacting to the time, season, battery and network. Rare visitors appear every
+30-90 minutes; UFOs and portals are rarer still. Poses, accessories and particle effects are mixed independently.
 
 ## Chat
 
@@ -119,11 +129,14 @@ The ECC plugin sends its own notifications, which open Script Editor when clicke
   look like secrets, `.git`, `.github`, `.claude`, `.husky`, `package.json`, shell scripts, pipes or redirects.
 - 🐾 → Claude Code lists the chats of the last 12 hours: ❗ waiting, ⏳ working, ✅ done. Click to open.
 
-Six hooks in `~/.claude/settings.json` (UserPromptSubmit, PostToolUse, Stop, SessionEnd, Notification,
-PermissionRequest) tell the pet what happens. They pass the event, project folder, app, session ID, transcript
-path, the first line of the answer and, for a permission, the requested action. The pet deletes each event after reading it. It reads chat
-titles from the transcripts when you open the menu. Nothing of this leaves the Mac. `python3 hooks.py remove`
-removes the hooks. A backup is made before each change.
+Eight hooks in `~/.claude/settings.json` (UserPromptSubmit, PreToolUse, PostToolUse, PostToolUseFailure, Stop,
+SessionEnd, Notification, PermissionRequest) tell the pet what happens. They pass the event, project folder,
+app, session ID, transcript path, the first line of the answer and, for a permission, the requested action.
+The pet deletes each event after reading it. It reads chat titles from the transcripts when you open the menu.
+Nothing of this leaves the Mac. `python3 hooks.py remove` removes the hooks. A backup is made before each change.
+
+The pet turns tool events into local animation categories: reading, searching, coding, testing, building, Git,
+deploying and failures. Raw commands and tool input are not saved in its event files.
 
 ## Claude limits
 
@@ -212,6 +225,8 @@ Check the artwork without running the pet (renders the poses into one image):
 
 ```sh
 "build/Claude Pet.app/Contents/MacOS/ClaudePet" --preview preview.png
+"build/Claude Pet.app/Contents/MacOS/ClaudePet" --preview-activities activities.png
+GROUP=rare "build/Claude Pet.app/Contents/MacOS/ClaudePet" --preview-moments moments.png
 ```
 
 ## Uninstall

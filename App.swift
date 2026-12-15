@@ -213,6 +213,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
   private func react(to news: ClaudeEvents.News) {
     switch news {
+    case .action(let action): pet.react(to: action)
     case .needsYou(let event): askPermission(event)
     case .finished(let event, _) where Settings.macNotifications && notifications.isAllowed:
       guard !isQuiet else { return }
@@ -610,6 +611,8 @@ enum Main {
   @MainActor private static func runTool(_ command: String, _ value: String) {
     switch command {
     case "--preview": writePreview(to: value)
+    case "--preview-moments": writeMomentPreview(to: value)
+    case "--preview-activities": writeActivityPreview(to: value)
     case "--preview-chat": writeChatPreview(to: value)
     case "--icon": writeIcon(to: value)
     case "--preview-form": writeFormPreview(to: value)

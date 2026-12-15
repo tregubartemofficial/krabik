@@ -193,7 +193,7 @@ func drawMoment(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
 
 // MARK: - The pet side
 
-enum CodeAction {
+enum CodeAction: String, Codable {
   case promptStarted, read, search, code, testStarted, testPassed, testFailed
   case buildStarted, buildFinished, buildFailed, git, conflict
   case deployStarted, deployFinished, failed, permission, done
