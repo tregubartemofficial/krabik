@@ -102,16 +102,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
   private func react(to news: ClaudeEvents.News) {
     switch news {
-    case .needsYou(let project):
-      chat.announce("Claude Code is waiting for you in \(project).", mood: .reminding)
-    case .finished(let project):
+    case .needsYou(let event):
+      chat.announce(
+        "Claude Code is waiting for you in \(event.project).", mood: .reminding,
+        action: goAction(event))
+    case .finished(let event):
       let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
       if AppDelegate.workApps.contains(front) {
         if !isQuiet && !chat.isOpen && pet.activity == nil { pet.jump() }
       } else {
-        chat.announce("Claude Code finished in \(project)!", mood: .happy)
+        chat.announce(
+          "Claude Code finished in \(event.project)!", mood: .happy, action: goAction(event))
       }
     }
+  }
+
+  private func goAction(_ event: ClaudeEvent) -> Chat.Choice? {
+    guard event.app != nil else { return nil }
+    let title = ClaudeWindow.chatLink(event) == nil ? "Go to window" : "Go to chat"
+    return Chat.Choice(title: title) { ClaudeWindow.show(event) }
   }
 
   private func updateStatus() {

@@ -468,6 +468,28 @@ final class ReplyView: NSTextView {
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
+final class PixelButton: NSButton {
+  var isPrimary = true { didSet { needsDisplay = true } }
+  override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+  override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
+
+  override func draw(_ dirtyRect: NSRect) {
+    let u = BubbleView.unit
+    let fill = isPrimary ? palette[isHighlighted ? "R" : "O"]! : Chat.fieldColor
+    fill.setFill()
+    bounds.insetBy(dx: u, dy: 0).fill()
+    bounds.insetBy(dx: 0, dy: u).fill()
+    let text = NSAttributedString(
+      string: title,
+      attributes: [
+        .font: NSFont.monospacedSystemFont(ofSize: 12, weight: .bold),
+        .foregroundColor: palette["E"]!,
+      ])
+    let size = text.size()
+    text.draw(at: NSPoint(x: (bounds.width - size.width) / 2, y: (bounds.height - size.height) / 2))
+  }
+}
+
 // MARK: - Controller
 
 final class Chat: NSObject, NSTextFieldDelegate {
@@ -477,6 +499,21 @@ final class Chat: NSObject, NSTextFieldDelegate {
   static let maxInputHeight: CGFloat = 200
   static let maxTextHeight: CGFloat = 260
   static let idleCloseTicks = 30 * 120
+  static let newsCloseTicks = 30 * 60
+  static let buttonHeight: CGFloat = 30
+  static let fieldColor = NSColor(srgbRed: 0.9, green: 0.85, blue: 0.74, alpha: 1)
+
+  struct Choice {
+    let title: String
+    let run: () -> Void
+  }
+
+  private struct News {
+    let text: String
+    let mood: Mood
+    let sticky: Bool
+    let action: Choice?
+  }
 
   let pet: Pet
   let store: Store
@@ -496,7 +533,18 @@ final class Chat: NSObject, NSTextFieldDelegate {
   private var waiting = false
   private var quietTicks = 0
   private var closeAfter = Chat.idleCloseTicks
-  private var news: [(text: String, mood: Mood, sticky: Bool)] = []
+  private var news: [News] = []
+  private let primary = PixelButton(title: "", target: nil, action: nil)
+  private let dismiss = PixelButton(title: "Dismiss", target: nil, action: nil)
+  private var choice: Choice?
+  private var isNews = false {
+    didSet {
+      input.isHidden = isNews
+      inputBox.isHidden = isNews
+      primary.isHidden = !isNews || choice == nil
+      dismiss.isHidden = !isNews
+    }
+  }
   private var deferred: (() -> Void)?
   var isQuiet: () -> Bool = { false }
   var startPomodoro: () -> Void = {}
@@ -541,7 +589,7 @@ final class Chat: NSObject, NSTextFieldDelegate {
     input.drawsBackground = false
     inputBox.boxType = .custom
     inputBox.borderWidth = 0
-    inputBox.fillColor = NSColor(srgbRed: 0.9, green: 0.85, blue: 0.74, alpha: 1)
+    inputBox.fillColor = Chat.fieldColor
     input.focusRingType = .none
     input.usesSingleLineMode = false
     input.maximumNumberOfLines = 0
@@ -562,6 +610,13 @@ final class Chat: NSObject, NSTextFieldDelegate {
     bubble.addSubview(noteButton)
     bubble.addSubview(label)
     bubble.addSubview(inputBox)
+    dismiss.isPrimary = false
+    for (button, action) in [(primary, #selector(choose)), (dismiss, #selector(dismissNews))] {
+      button.target = self
+      button.action = action
+      button.isHidden = true
+      bubble.addSubview(button)
+    }
     pet.onClick = { [weak self] in
       guard let self, self.isOpen, !self.panel.isKeyWindow else { return false }
       self.close()
@@ -577,7 +632,7 @@ final class Chat: NSObject, NSTextFieldDelegate {
     quietTicks = 0
     closeAfter = Chat.idleCloseTicks
     if !waiting { pet.beginTalk() }
-    if fullText.length == 0 { show("Hi! What's up?") }
+    if fullText.length == 0 || isNews { show("Hi! What's up?") }
     reveal()
     panel.makeKeyAndOrderFront(nil)
     panel.makeFirstResponder(input)
@@ -607,8 +662,24 @@ final class Chat: NSObject, NSTextFieldDelegate {
     if let noteURL { NSWorkspace.shared.open(noteURL) }
   }
 
-  func announce(_ text: String, mood: Mood, sticky: Bool = false) {
-    if !news.contains(where: { $0.text == text }) { news.append((text, mood, sticky)) }
+  @objc private func choose() {
+    let chosen = choice
+    close()
+    chosen?.run()
+  }
+
+  @objc private func dismissNews() { close() }
+
+  func announce(_ text: String, mood: Mood, sticky: Bool = false, action: Choice? = nil) {
+    news.removeAll { $0.text == text }
+    news.append(News(text: text, mood: mood, sticky: sticky, action: action))
+  }
+
+  func showNews(_ text: String, action: Choice?) {
+    show(text)
+    choice = action
+    isNews = true
+    layout()
   }
 
   private func deliverNews() {
@@ -619,9 +690,9 @@ final class Chat: NSObject, NSTextFieldDelegate {
     noteURL = nil
     pet.run(to: NSEvent.mouseLocation.x)
     pet.setMood(next.mood)
-    show(next.text)
+    showNews(next.text, action: next.action)
     quietTicks = 0
-    closeAfter = next.sticky ? .max : 30 * 25
+    closeAfter = next.sticky ? .max : Chat.newsCloseTicks
     present()
     if Settings.sounds { NSSound(named: "Glass")?.play() }
   }
@@ -715,6 +786,8 @@ final class Chat: NSObject, NSTextFieldDelegate {
   }
 
   func show(_ text: String) {
+    choice = nil
+    isNews = false
     fullText = RichText.make(text)
     shown = 0
     layout()
@@ -779,7 +852,13 @@ final class Chat: NSObject, NSTextFieldDelegate {
       Chat.maxInputHeight, textHeight(input.stringValue, font: input.font!, width: inputWidth))
     let box = NSRect(
       x: Chat.margin, y: BubbleView.tail + 12, width: textWidth,
-      height: inputHeight + 2 * padding.height)
+      height: isNews ? Chat.buttonHeight : inputHeight + 2 * padding.height)
+    let half = (textWidth - 10) / 2
+    primary.title = choice?.title ?? ""
+    primary.frame = NSRect(x: box.minX, y: box.minY, width: half, height: box.height)
+    dismiss.frame =
+      choice == nil
+      ? box : NSRect(x: box.minX + half + 10, y: box.minY, width: half, height: box.height)
 
     let noteHeight: CGFloat = noteURL == nil ? 0 : 24
     if let noteURL {

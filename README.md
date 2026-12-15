@@ -95,11 +95,13 @@ Test the answers from a terminal (add `STATE=file.json` to try memory and remind
 ## Claude Code news
 
 The pet tells you when Claude Code finished a task that took 20 seconds or more, or waits for your permission.
+**Go to chat** brings up the right VS Code window and opens that chat. VS Code may ask once whether the
+Claude Code extension can open the link. For terminal sessions the button only brings up the app.
 If you are already in VS Code or a terminal, a finished task is only a jump, without a bubble.
 
 Four hooks in `~/.claude/settings.json` (UserPromptSubmit, Stop, PermissionRequest, Notification) write the
-event name, project folder name, session ID and time to a file that the pet reads and deletes. Prompts and
-answers are not stored. `python3 hooks.py remove` removes the hooks. A backup is made before each change.
+event name, project folder, app, session ID and time to a file that the pet reads and deletes. Prompts and
+answers are not stored. The project path, app and session ID are used for the button below. `python3 hooks.py remove` removes the hooks. A backup is made before each change.
 
 ## Reminders, pomodoro, memory
 

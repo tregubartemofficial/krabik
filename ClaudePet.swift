@@ -803,6 +803,9 @@ func writeChatPreview(to path: String) {
   chat.show(environment["REPLY"] ?? "Привіт! Я тут клацаю клешнями по твоєму Dock.")
   if let draft = environment["DRAFT"] { chat.input.stringValue = draft }
   if let note = environment["NOTE"] { chat.noteURL = URL(fileURLWithPath: note) }
+  if let news = environment["NEWS"] {
+    chat.showNews(news, action: environment["GO"].map { Chat.Choice(title: $0) {} })
+  }
   chat.reveal()
   let view = chat.bubble
   let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
