@@ -879,7 +879,9 @@ enum Main {
     }
     if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--preview-chat" {
       let chat = Chat(pet: Pet(progress: Progress(store: nil)))
-      chat.show("Привіт! Я тут клацаю клешнями по твоєму Dock. Хочеш, покажу фокус на скейті?")
+      chat.show(
+        ProcessInfo.processInfo.environment["REPLY"]
+          ?? "Привіт! Я тут клацаю клешнями по твоєму Dock. Хочеш, покажу фокус на скейті?")
       if let draft = ProcessInfo.processInfo.environment["DRAFT"] { chat.input.stringValue = draft }
       if let note = ProcessInfo.processInfo.environment["NOTE"] {
         chat.noteURL = URL(fileURLWithPath: note)

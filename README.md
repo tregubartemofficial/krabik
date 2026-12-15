@@ -85,6 +85,7 @@ Esc or ⌥Space closes. The input grows with long messages.
   nothing else: no files, no commands, no screen.
 - **Research:** "research X and save it". The bubble shows what it is searching and reading. You can close
   the bubble meanwhile: it comes back with the answer. 🐾 → Stop thinking cancels. Limit: 5 minutes.
+- Links in answers open in the browser. Hover to see the full address.
 - **Notes** are saved as `.md` files in `~/PetNotes`. The pet only adds new files there: it never
   overwrites, and cannot read or delete them. Click the link in the bubble or 🐾 → Open notes folder.
 - The conversation is kept in memory only. 🐾 → Forget conversation clears it.
