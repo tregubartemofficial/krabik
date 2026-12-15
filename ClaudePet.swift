@@ -4,7 +4,9 @@ import Cocoa
 
 enum Arm { case side, up, hidden }
 enum Legs { case stand, stepA, stepB, short, tucked, kick }
-enum Eyes { case open, blink, happy, closed, dizzy }
+enum Eyes {
+  case open, blink, happy, closed, dizzy, wide, squeeze, sad, angry, hearts, shades
+}
 enum Gear { case none, jet, chute }
 
 let canvasCols = 52
@@ -61,6 +63,8 @@ struct Scene {
   var gear: Gear = .none
   var flicker = 0
   var prop: Activity? = nil
+  var mood: Mood? = nil
+  var mouthOpen = false
   var t = 0
   var lift = 0
   var shade = 0
@@ -128,6 +132,22 @@ func render(_ scene: Scene) -> Canvas {
     case .happy: canvas.stamp([".E.", "E.E"], eye - 1, top + 2)
     case .closed: canvas.fill((eye - 1)...(eye + 1), (top + 3)...(top + 3), "E")
     case .dizzy: canvas.stamp(["E.E", ".E.", "E.E"], eye - 1, top + 1)
+    case .wide: canvas.stamp(["EEE", "ECE", "EEE"], eye - 1, top + 1)
+    case .squeeze:
+      canvas.stamp(
+        eye == left + 5 ? ["E..", ".E.", "E.."] : ["..E", ".E.", "..E"], eye - 1, top + 1)
+    case .sad:
+      canvas.stamp(
+        eye == left + 5 ? ["..E", "EE.", ".E.", ".E."] : ["E..", ".EE", ".E.", ".E."],
+        eye - 1, top)
+    case .angry:
+      canvas.stamp(
+        eye == left + 5 ? ["E..", ".EE", ".E.", ".E."] : ["..E", "EE.", ".E.", ".E."],
+        eye - 1, top)
+    case .hearts: canvas.stamp(heartArt, eye - 2, top + 1)
+    case .shades:
+      canvas.fill((left + 3)...(left + 14), (top + 1)...(top + 1), "E")
+      canvas.stamp(["ECEEE", ".EEE."], eye - 2, top + 2)
     }
   }
 
@@ -161,6 +181,7 @@ func render(_ scene: Scene) -> Canvas {
     }
   }
 
+  drawMood(scene, on: &canvas, left: left, top: top)
   drawProp(scene, on: &canvas, left: left, top: top)
   for p in scene.particles { canvas.stamp(p.art, Int(p.x.rounded()), Int(p.y.rounded())) }
   return canvas
@@ -263,6 +284,9 @@ final class Pet {
   var nextActivity = 300
   var queue: [Activity] = []
   let progress: Progress
+  var mood: Mood?
+  var moodTicks = 0
+  var isSpeaking = false
   var asleep = false
   var napping = false
 
@@ -455,7 +479,7 @@ final class Pet {
     if scene.eyes == .open {
       let dx = cursor.x - (x + width / 2)
       let dy = cursor.y - (y + height / 2)
-      if scene.prop == nil && hypot(dx, dy) < Pet.lookRadius {
+      if scene.prop == nil && scene.mood == nil && hypot(dx, dy) < Pet.lookRadius {
         scene.lookX = dx > 30 ? 1 : dx < -30 ? -1 : 0
         scene.lookY = dy > 40 ? -1 : 0
       }
@@ -586,7 +610,7 @@ final class Pet {
       wake()
       vy = 5
     }
-    if napping || (activity == nil && idleSeconds > Pet.sleepAfterSeconds) { asleep = true }
+    if napping || (activity == nil && mood == nil && idleSeconds > Pet.sleepAfterSeconds) { asleep = true }
     if asleep {
       if ticks % 40 == 0 { emit(sleepArt, 24, 15, 0.08, -0.2, 55) }
       return Scene(legs: .tucked, eyes: .closed)
@@ -613,6 +637,11 @@ final class Pet {
     }
 
     if let activity { return stepActivity(activity) }
+    if let mood {
+      moodTicks += 1
+      emitMood(mood, moodTicks)
+      return moodScene(mood, t: moodTicks, speaking: isSpeaking)
+    }
     if ticks > nextActivity && !hovering {
       startRandomActivity()
       return Scene()
@@ -680,6 +709,19 @@ func writePreview(to path: String) {
     .skate: [20, 40], .ball: [27, 13], .coffee: [40, 30], .hookah: [110, 30],
     .fishing: [60, 60], .cake: [100, 120], .weights: [10, 30], .campfire: [60, 140],
   ]
+  for mood in Mood.allCases {
+    pet.particles = []
+    pet.stopActivity()
+    pet.setMood(mood)
+    pet.isSpeaking = true
+    run(34)
+    shoot()
+    if mood == .researching {
+      run(24)
+      shoot()
+    }
+  }
+  pet.endTalk()
   for activity in Activity.allCases {
     pet.particles = []
     pet.x = 600
@@ -719,18 +761,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   let pet = Pet(progress: Progress(store: .standard))
   var timer: Timer?
   var statusItem: NSStatusItem?
+  lazy var chat = Chat(pet: pet)
+  var hotKey: HotKey?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     pet.window.orderFrontRegardless()
     let anyInput = CGEventType(rawValue: ~0)!
-    let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [pet] _ in
+    let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [pet, chat] _ in
       pet.tick(
         cursor: NSEvent.mouseLocation,
         idleSeconds: CGEventSource.secondsSinceLastEventType(
           .combinedSessionState, eventType: anyInput))
+      chat.tick()
     }
     RunLoop.main.add(timer, forMode: .common)
     self.timer = timer
+
+    hotKey = HotKey { [chat] in chat.toggle() }
 
     let menu = NSMenu()
     menu.delegate = self
@@ -743,6 +790,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
   func menuNeedsUpdate(_ menu: NSMenu) {
     menu.removeAllItems()
+    add(
+      hotKey == nil ? "Chat (\(HotKey.label) is taken)" : "Chat  \(HotKey.label)",
+      #selector(openChat), to: menu)
+    if chat.isBusy { add("Stop thinking", #selector(stopChat), to: menu) }
+    add("Open notes folder", #selector(openNotes), to: menu)
+    add("Forget conversation", #selector(forgetChat), to: menu)
+    menu.addItem(.separator())
     for activity in Activity.allCases {
       let unlocked = pet.progress.isUnlocked(activity)
       let title =
@@ -783,6 +837,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     pet.start(activity)
   }
 
+  @objc func openChat() { if !chat.isOpen { chat.toggle() } }
+  @objc func stopChat() { chat.stop() }
+  @objc func openNotes() {
+    try? FileManager.default.createDirectory(at: Notes.folder, withIntermediateDirectories: true)
+    NSWorkspace.shared.open(Notes.folder)
+  }
+  @objc func forgetChat() { chat.forget() }
   @objc func unlockAll() { pet.progress.unlockAll() }
   @objc func dance() { pet.dance() }
   @objc func wave() { pet.wave() }
@@ -800,6 +861,35 @@ enum Main {
     app.setActivationPolicy(.accessory)
     if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--preview" {
       writePreview(to: CommandLine.arguments[2])
+      return
+    }
+    if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--ask" {
+      let actions = Pet(progress: Progress(store: nil)).actionNames
+      let brain = Brain()
+      brain.ask(CommandLine.arguments[2], actions: actions, progress: { print($0) }) { result in
+        switch result {
+        case .success(let reply):
+          print("mood: \(reply.mood), action: \(reply.action ?? "none")\n\(reply.text)")
+          if let note = reply.note { print("note: \(Notes.safeName(note.name)).md\n\(note.body)") }
+        case .failure(let error): print(error.message)
+        }
+        exit(0)
+      }
+      RunLoop.main.run()
+    }
+    if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--preview-chat" {
+      let chat = Chat(pet: Pet(progress: Progress(store: nil)))
+      chat.show("Привіт! Я тут клацаю клешнями по твоєму Dock. Хочеш, покажу фокус на скейті?")
+      if let draft = ProcessInfo.processInfo.environment["DRAFT"] { chat.input.stringValue = draft }
+      if let note = ProcessInfo.processInfo.environment["NOTE"] {
+        chat.noteURL = URL(fileURLWithPath: note)
+      }
+      chat.reveal()
+      let view = chat.bubble
+      let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
+      view.cacheDisplay(in: view.bounds, to: bitmap)
+      try? bitmap.representation(using: .png, properties: [:])?
+        .write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
       return
     }
     app.delegate = delegate
