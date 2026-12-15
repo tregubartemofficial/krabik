@@ -32,6 +32,7 @@ Quit: 🐾 → **Quit Claude Pet**.
 | `CallWatcher.swift`  | Detects calls                                      |
 | `Permissions.swift`  | What can be allowed from the bubble                |
 | `GitHub.swift`       | CI and review requests                             |
+| `Notifications.swift` | Mac notifications                                 |
 | `Clipboard.swift`    | Actions for copied text                            |
 | `Health.swift`       | Water, exercise                                    |
 | `HealthForm.swift`   | Window with your data                              |
@@ -99,8 +100,12 @@ Test the answers from a terminal (add `STATE=file.json` to try memory and remind
 
 ## Claude Code news
 
-The pet tells you when Claude Code finished a task that took 20 seconds or more, or waits for you.
-If you are already in VS Code or a terminal, a finished task is only a jump, without a bubble.
+When Claude Code finishes, you get a Mac notification with the first line of the answer. Click it to open that
+chat. When Claude waits for you, the pet shows a bubble. If Mac notifications are off, the pet uses a bubble for
+finished tasks too, but only for tasks of 20 seconds or more and when you are not in VS Code or a terminal.
+
+The ECC plugin sends its own notifications, which open Script Editor when clicked. To turn them off, add
+`"ECC_DISABLED_HOOKS": "stop:desktop-notify"` to `env` in `~/.claude/settings.json`.
 
 - **Go to chat** brings up the right VS Code window and opens that chat. VS Code may ask once whether the
   Claude Code extension can open the link. For terminal sessions the button only brings up the app.
@@ -114,7 +119,7 @@ If you are already in VS Code or a terminal, a finished task is only a jump, wit
 
 Six hooks in `~/.claude/settings.json` (UserPromptSubmit, PostToolUse, Stop, SessionEnd, Notification,
 PermissionRequest) tell the pet what happens. They pass the event, project folder, app, session ID, transcript
-path and, for a permission, the requested action. The pet deletes each event after reading it. It reads chat
+path, the first line of the answer and, for a permission, the requested action. The pet deletes each event after reading it. It reads chat
 titles from the transcripts when you open the menu. Nothing of this leaves the Mac. `python3 hooks.py remove`
 removes the hooks. A backup is made before each change.
 
@@ -122,7 +127,7 @@ removes the hooks. A backup is made before each change.
 
 Every 90 seconds the pet checks the watched repositories through `gh`, which must be signed in. It tells you when:
 
-- a workflow fails on `dev`, `prod`, `main` or `master`, or a run started by you fails on any branch;
+- a workflow fails on `dev`, `stage`, `staging`, `prod`, `main` or `master`, or a run started by you fails on any branch;
 - that workflow is green again;
 - someone requests your review, in any repository.
 

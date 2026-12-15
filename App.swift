@@ -1,5 +1,6 @@
 import Cocoa
 import ServiceManagement
+import UserNotifications
 
 final class ActionItem: NSMenuItem {
   private let handler: () -> Void
@@ -28,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   let pomodoro = Pomodoro()
   let events = ClaudeEvents()
   let gitHub = GitHub()
+  let notifications = Notifications()
   let pet = Pet(progress: Progress(store: Settings.defaults))
   lazy var chat = Chat(pet: pet, store: store, health: health)
   var timer: Timer?
@@ -44,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     events.prepare()
+    if Settings.macNotifications { notifications.start() }
     chat.isQuiet = { [weak self] in self?.isQuiet ?? false }
     chat.startPomodoro = { [weak self] in self?.startPomodoro() }
     chat.stopPomodoro = { [weak self] in self?.pomodoro.stop() }
@@ -127,6 +130,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     case nil: break
     }
     if seconds % 10 == 0 { checkHealth() }
+    if seconds % 30 == 0 { notifications.refresh() }
     for news in events.poll() where Settings.watchClaude { react(to: news) }
     if Settings.watchGitHub && seconds % GitHub.interval == 5 {
       gitHub.poll(Settings.repositories) { [weak self] alerts in
@@ -189,7 +193,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   private func react(to news: ClaudeEvents.News) {
     switch news {
     case .needsYou(let event): askPermission(event)
-    case .finished(let event):
+    case .finished(let event, _) where Settings.macNotifications && notifications.isAllowed:
+      guard !isQuiet else { return }
+      notifications.send(event)
+      if !chat.isOpen && pet.activity == nil { pet.jump() }
+    case .finished(_, isLong: false): break
+    case .finished(let event, _):
       let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
       if AppDelegate.workApps.contains(front) {
         if !isQuiet && !chat.isOpen && pet.activity == nil { pet.jump() }
@@ -479,6 +488,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Settings.answerInBubble.toggle()
         self?.updateListening()
       },
+      ActionItem("Mac notifications", checked: Settings.macNotifications) { [weak self] in
+        Settings.macNotifications.toggle()
+        if Settings.macNotifications { self?.notifications.start() }
+      },
       ActionItem("Watch GitHub", checked: Settings.watchGitHub) { Settings.watchGitHub.toggle() },
       ActionItem("Hide during calls", checked: Settings.hideInCalls) {
         Settings.hideInCalls.toggle()
@@ -533,6 +546,14 @@ enum Main {
     case "--calls":
       print("camera: \(CallWatcher.isCameraRunning()), microphone: \(CallWatcher.microphoneApps())")
     case "--ask": ask(value)
+    case "--notifications":
+      UNUserNotificationCenter.current().getNotificationSettings { settings in
+        let names = ["not asked yet", "denied", "allowed", "provisional"]
+        let status = settings.authorizationStatus.rawValue
+        print("Mac notifications:", names.indices.contains(status) ? names[status] : "\(status)")
+        exit(0)
+      }
+      RunLoop.main.run()
     case "--transform": transform(value)
     case "--github": checkGitHub(value)
     default: print("Unknown option \(command)")

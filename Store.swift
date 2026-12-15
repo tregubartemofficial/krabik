@@ -71,6 +71,10 @@ enum Settings {
     get { flag("answerInBubble") }
     set { defaults.set(newValue, forKey: "answerInBubble") }
   }
+  static var macNotifications: Bool {
+    get { flag("macNotifications") }
+    set { defaults.set(newValue, forKey: "macNotifications") }
+  }
   static var watchGitHub: Bool {
     get { flag("watchGitHub") }
     set { defaults.set(newValue, forKey: "watchGitHub") }

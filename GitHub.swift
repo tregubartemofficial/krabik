@@ -33,7 +33,7 @@ struct GitHubAlert {
 
 final class GitHub {
   static let interval = 90
-  static let mainBranches: Set<String> = ["dev", "prod", "main", "master"]
+  static let mainBranches: Set<String> = ["dev", "stage", "staging", "prod", "main", "master"]
 
   private struct Runs: Decodable { let workflow_runs: [WorkflowRun] }
   private struct Reviews: Decodable { let items: [ReviewRequest] }
@@ -118,7 +118,7 @@ final class GitHub {
     queue.async {
       let login = self.login ?? self.get(User.self, "user")?.login
       let runs = repositories.map { repository in
-        (repository, self.get(Runs.self, "repos/\(repository)/actions/runs?per_page=30"))
+        (repository, self.get(Runs.self, "repos/\(repository)/actions/runs?per_page=50"))
       }
       let reviews = self.get(
         Reviews.self,

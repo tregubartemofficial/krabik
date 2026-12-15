@@ -1,0 +1,61 @@
+import UserNotifications
+
+final class Notifications: NSObject, UNUserNotificationCenterDelegate {
+  private let center = UNUserNotificationCenter.current()
+  private(set) var isAllowed = false
+
+  func start() {
+    center.delegate = self
+    center.requestAuthorization(options: [.alert, .sound]) { [weak self] allowed, _ in
+      DispatchQueue.main.async { self?.isAllowed = allowed }
+    }
+  }
+
+  func refresh() {
+    center.getNotificationSettings { [weak self] settings in
+      let allowed = settings.authorizationStatus == .authorized && settings.alertSetting == .enabled
+      DispatchQueue.main.async { self?.isAllowed = allowed }
+    }
+  }
+
+  func send(_ event: ClaudeEvent) {
+    guard let data = try? JSONEncoder().encode(event) else { return }
+    let content = UNMutableNotificationContent()
+    content.title = "Claude Code: \(event.project)"
+    content.body = event.summary ?? "Done"
+    content.threadIdentifier = event.session
+    content.userInfo = ["event": data]
+    if Settings.sounds { content.sound = .default }
+    center.add(UNNotificationRequest(identifier: event.session, content: content, trigger: nil))
+  }
+
+  static func summary(of message: String) -> String {
+    let line =
+      message.split(separator: "\n").lazy.map { $0.trimmingCharacters(in: .whitespaces) }
+      .first { !$0.isEmpty && !$0.hasPrefix("```") } ?? "Done"
+    let plain =
+      line
+      .replacingOccurrences(of: #"^(#+|[-*>])\s+"#, with: "", options: .regularExpression)
+      .replacingOccurrences(
+        of: #"\[([^\]]+)\]\([^)]*\)"#, with: "$1", options: .regularExpression)
+      .replacingOccurrences(of: #"\*\*|`"#, with: "", options: .regularExpression)
+    return plain.count > 150 ? plain.prefix(150) + "..." : plain
+  }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+    withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void
+  ) { done([.banner, .list, .sound]) }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+    withCompletionHandler done: @escaping () -> Void
+  ) {
+    let data = response.notification.request.content.userInfo["event"] as? Data
+    let isDismissed = response.actionIdentifier == UNNotificationDismissActionIdentifier
+    if !isDismissed, let data, let event = try? JSONDecoder().decode(ClaudeEvent.self, from: data) {
+      DispatchQueue.main.async { ClaudeWindow.show(event) }
+    }
+    done()
+  }
+}

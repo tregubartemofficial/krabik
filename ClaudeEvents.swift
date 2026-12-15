@@ -12,6 +12,7 @@ struct ClaudeEvent: Codable {
   var request: PermissionInfo? = nil
   var answerID: String? = nil
   var hookProcess: Int32? = nil
+  var summary: String? = nil
 
   var isHookWaiting: Bool { hookProcess.map { kill($0, 0) == 0 } ?? false }
 }
@@ -96,7 +97,7 @@ struct ClaudeSession: Codable {
 
 final class ClaudeEvents {
   enum News {
-    case finished(ClaudeEvent)
+    case finished(ClaudeEvent, isLong: Bool)
     case needsYou(ClaudeEvent)
   }
 
@@ -138,6 +139,9 @@ final class ClaudeEvents {
       transcript: json["transcript_path"] as? String)
     if name == "Notification", json["notification_type"] as? String == "idle_prompt" {
       event = event.renamed("Idle")
+    }
+    if name == "Stop" {
+      event.summary = Notifications.summary(of: json["last_assistant_message"] as? String ?? "")
     }
     if name == "PermissionRequest" {
       let request = Permissions.assess(
@@ -226,6 +230,7 @@ final class ClaudeEvents {
     last.request = nil
     last.answerID = nil
     last.hookProcess = nil
+    last.summary = nil
     let state: ClaudeSession.State
     switch event.event {
     case "SessionEnd":
@@ -247,9 +252,9 @@ final class ClaudeEvents {
       started[event.session] = event.time
       return nil
     case "Stop":
-      guard let start = started.removeValue(forKey: event.session) else { return nil }
-      return isFresh && event.time - start >= ClaudeEvents.longTask
-        ? .finished(event) : nil
+      let start = started.removeValue(forKey: event.session) ?? event.time
+      return isFresh
+        ? .finished(event, isLong: event.time - start >= ClaudeEvents.longTask) : nil
     case "PermissionRequest", "Notification":
       defer { lastAsk[event.session] = event.time }
       let isRepeat =
