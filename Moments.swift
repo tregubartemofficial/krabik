@@ -174,6 +174,15 @@ func momentScene(_ m: Moment, _ c: MomentCtx) -> Scene {
   case .rare: scene = rareScene(m, c)
   case .world: scene = worldScene(m, c)
   }
+  let heading = c.dir > 0 ? 2 : -2
+  switch m {
+  case .stumble where c.t < 48, .findCoin where c.t < 30, .outlet where c.t < 90, .butterfly:
+    scene.turn = heading
+  case .runTests, .build, .permission, .git, .deploy, .testsFail, .portal, .chest, .clone, .ghost,
+    .sweep, .highFive, .magnifier, .grabCursor, .laserPlay:
+    scene.turn = scene.lookX * 2
+  default: break
+  }
   scene.moment = m
   scene.t = c.t
   scene.aim = c.aim
@@ -263,7 +272,6 @@ extension Pet {
     case .leanSleep:
       if hypot(cursor.x - cursorMemory.anchor.x, cursor.y - cursorMemory.anchor.y) > 40 {
         moment = nil
-        vy = 5
       }
     case .highFive: watchHand(t)
     case .portal, .clone: break
@@ -463,9 +471,9 @@ extension Pet {
     if memory.stillTicks == 1 { memory.anchor = cursor }
 
     // Rushes at the pet: jump away
-    if moved > 40 && closing > 40 && distance < 150 && !hovering && ready(.dodge) {
+    if moved > 60 && closing > 60 && distance < 110 && !hovering && ready(.dodge) {
       teasing += 1
-      return begin(.dodge, wait: 180, aim: side)
+      return begin(.dodge, wait: 1800, aim: side)
     }
     // Teasing too much makes it angry
     if teasing >= 4 {

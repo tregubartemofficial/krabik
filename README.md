@@ -37,6 +37,7 @@ Quit: 🐾 → **Quit Claude Pet**.
 | `Tips.swift`         | Tips about long and forgotten chats                |
 | `Clipboard.swift`    | Actions for copied text                            |
 | `Health.swift`       | Water, exercise                                    |
+| `Transitions.swift`  | Smooth changes between scenes and poses            |
 | `HealthForm.swift`   | Window with your data                              |
 | `hooks.py`           | Adds or removes hooks in `~/.claude/settings.json` |
 
@@ -52,7 +53,7 @@ Quit: 🐾 → **Quit Claude Pet**.
 | Drag and shake left-right               | Dizzy, with stars                                             |
 | Drag and release fast                   | Jetpack with flames and smoke, bounces off the sides          |
 | Release high above ground               | Striped parachute (more than 150 px up and falling fast)      |
-| No mouse or keyboard input for 60 s     | Falls asleep; wakes up with a hop when you return             |
+| No mouse or keyboard input for 60 s     | Falls asleep; opens its eyes and stretches                    |
 
 On its own it walks, blinks and sometimes waves. Landing hard squashes it and raises dust.
 The 🐾 menu can also start Dance, Wave, Jetpack, Parachute and Nap directly. Click the pet to end a nap.
@@ -226,6 +227,7 @@ Check the artwork without running the pet (renders the poses into one image):
 ```sh
 "build/Claude Pet.app/Contents/MacOS/ClaudePet" --preview preview.png
 "build/Claude Pet.app/Contents/MacOS/ClaudePet" --preview-activities activities.png
+"build/Claude Pet.app/Contents/MacOS/ClaudePet" --preview-change change.png
 GROUP=rare "build/Claude Pet.app/Contents/MacOS/ClaudePet" --preview-moments moments.png
 ```
 

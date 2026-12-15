@@ -140,7 +140,10 @@ private func drawBattery(
 }
 
 func drawMood(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
-  if scene.mouthOpen { canvas.fill((left + 8)...(left + 9), (top + 5)...(top + 6), "E") }
+  if scene.mouthOpen { 
+    let col = left + 8 + scene.turn
+    canvas.fill(col...(col + 1), (top + 5)...(top + 6), "E")
+  }
   guard let mood = scene.mood else { return }
   let t = scene.t
   switch mood {

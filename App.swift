@@ -55,8 +55,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     pet.window.orderFrontRegardless()
 
     let anyInput = CGEventType(rawValue: ~0)!
-    let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
+    pet.isSmooth = true
+    var isHalfStep = false
+    let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
       guard let self else { return }
+      isHalfStep.toggle()
+      if !isHalfStep { return self.pet.present(1) }
       self.pet.tick(
         cursor: NSEvent.mouseLocation,
         idleSeconds: CGEventSource.secondsSinceLastEventType(
@@ -613,6 +617,7 @@ enum Main {
     case "--preview": writePreview(to: value)
     case "--preview-moments": writeMomentPreview(to: value)
     case "--preview-activities": writeActivityPreview(to: value)
+    case "--preview-change": writeChangePreview(to: value)
     case "--preview-chat": writeChatPreview(to: value)
     case "--icon": writeIcon(to: value)
     case "--preview-form": writeFormPreview(to: value)

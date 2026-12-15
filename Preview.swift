@@ -65,3 +65,31 @@ func sheet(_ shots: [Canvas], columns: Int, to path: String) {
   else { exit(1) }
   do { try png.write(to: URL(fileURLWithPath: path)) } catch { exit(1) }
 }
+
+/// Consecutive frames of one change of scene: walk, start an activity, get interrupted or stop.
+/// Run: ClaudePet --preview-change out.png  (ACTIVITY=Coffee)
+func writeChangePreview(to path: String) {
+  let wanted = ProcessInfo.processInfo.environment["ACTIVITY"] ?? "Code on a laptop"
+  let pet = Pet(progress: Progress(store: nil))
+  let far = NSPoint(x: -9999, y: -9999)
+  var shots: [Canvas] = []
+  func run(_ count: Int, every step: Int) {
+    for i in 0..<count {
+      pet.tick(cursor: far, idleSeconds: 5)
+      if i % step == 0 { shots.append(render(pet.view.scene)) }
+    }
+  }
+  pet.nextChange = 9999
+  pet.dir = 1
+  run(24, every: 2)
+  let activity = Activity(rawValue: wanted) ?? .laptop
+  pet.start(activity)
+  run(36, every: 2)
+  pet.stopActivity()
+  run(24, every: 2)
+  pet.start(activity)
+  run(40, every: 10)
+  pet.jump()
+  run(16, every: 2)
+  sheet(shots, columns: 6, to: path)
+}

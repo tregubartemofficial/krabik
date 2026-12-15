@@ -65,7 +65,7 @@ func microScene(_ m: Moment, _ c: MomentCtx) -> Scene {
   case .lookAround:
     switch t {
     case 0..<20: break
-    case 20..<32: s.eyes = .wide
+    case 20..<32: s.lookY = -1
     case 32..<60:
       s.lookX = -1
       s.shift = -1
@@ -132,7 +132,7 @@ func microScene(_ m: Moment, _ c: MomentCtx) -> Scene {
   case .rubEyes:
     s.leftArm = .hidden
     s.rightArm = .hidden
-    s.eyes = t < 60 ? .closed : t < 76 ? .wide : .open
+    s.eyes = t < 60 ? .closed : t < 76 ? .blink : .open
     s.legs = .short
   case .pocketWatch:
     s.leftArm = .side
@@ -178,7 +178,6 @@ func microScene(_ m: Moment, _ c: MomentCtx) -> Scene {
     if side > 0 { s.rightArm = .up } else { s.leftArm = .up }
     s.shift = side
     s.lookX = side
-    s.eyes = t > 60 && t < 120 ? .wide : .open
     s.lookY = -1
   case .paperPlane:
     if t < 50 {
@@ -203,7 +202,7 @@ func drawMicro(
   let ground = groundRow
   switch m {
   case .lookAround where (20..<44).contains(t):
-    canvas.stamp(bangArt, left + 8, top - 8)
+    canvas.stamp(questionArt, left + 7, top - 7)
   case .catchFly:
     let (dx, dy) = flyOffset(t)
     let fc = t < 130 ? left + 9 + dx : left + 16
@@ -274,7 +273,6 @@ func cursorScene(_ m: Moment, _ c: MomentCtx) -> Scene {
     raise((t / 12) % 2 == 0 ? .up : .side)
     s.lookX = side
     s.lookY = c.aimUp ? -1 : 0
-    s.eyes = t % 24 < 4 ? .wide : .open
     s.shift = (t / 12) % 2 == 0 ? side : 0
     if t > 110 { s.eyes = .sad }
   case .dodge:
@@ -302,11 +300,10 @@ func cursorScene(_ m: Moment, _ c: MomentCtx) -> Scene {
       s.lift = lift(phase, from: 3, length: 5, height: 2)
       s.leftArm = .up
       s.rightArm = .up
-      s.eyes = .wide
+      s.eyes = .happy
     } else {
       s.legs = .short
       s.shift = (t / 3) % 2 * side
-      s.eyes = .wide
       s.lookX = side
     }
   case .hideBox: s.eyes = .wide

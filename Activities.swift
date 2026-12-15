@@ -133,7 +133,35 @@ func fishCatch(_ seed: Int, _ t: Int) -> Catch {
 private let finaleLength = 100
 func finale(_ activity: Activity, _ t: Int) -> Int { t - (activity.duration - finaleLength) }
 
+/// A laptop seen from the side: the base lies on the ground and the lid leans away from the pet.
+func drawSideLaptop(
+  on canvas: inout Canvas, left: Int, side: Int, t: Int, glow: Character? = nil
+) {
+  func column(_ c: Int) -> Int { side > 0 ? left + c : left + 17 - c }
+  for c in 18...24 { canvas.set(column(c), groundRow - 1, "L") }
+  let colors: [Character] = ["V", "Z", "C", "N"]
+  for r in 0..<6 {
+    canvas.set(column(25 + r * 3 / 5), groundRow - 2 - r, "L")
+    if r > 0 && r < 5 {
+      canvas.set(column(24 + r * 3 / 5), groundRow - 2 - r, glow ?? colors[(t / 5 + r) % 4])
+    }
+  }
+}
+
+/// Activities whose prop stands to the right: the pet turns its body to it.
+private let facingProp: Set<Activity> = [
+  .ball, .hookah, .campfire, .fishing, .bubbles, .paint, .water, .telescope, .cook, .chess,
+  .flower, .sandcastle, .robot,
+]
+
 func activityScene(_ activity: Activity, t: Int, dir: CGFloat, seed: Int = 0) -> Scene {
+  var scene = poseForActivity(activity, t: t, dir: dir, seed: seed)
+  if facingProp.contains(activity) && scene.lookX == 1 { scene.turn = 2 }
+  if activity == .kite { scene.turn = dir > 0 ? 2 : -2 }
+  return scene
+}
+
+private func poseForActivity(_ activity: Activity, t: Int, dir: CGFloat, seed: Int) -> Scene {
   var scene = Scene(prop: activity, t: t)
   scene.variant = seed
   let beat = (t / 10) % 2 == 0
@@ -142,7 +170,8 @@ func activityScene(_ activity: Activity, t: Int, dir: CGFloat, seed: Int = 0) ->
   case .skate:
     let height = ollieHeight(t) + (skateTrick(seed, t) == .flip ? ollieHeight(t) / 3 : 0)
     scene.lift = 5 + height
-    scene.shade = dir > 0 ? -1 : 1
+    scene.turn = dir > 0 ? 2 : -2
+    scene.aim = dir > 0 ? 1 : -1
     scene.lookX = dir > 0 ? 1 : -1
     if height > 0 {
       scene.leftArm = .up
@@ -161,14 +190,13 @@ func activityScene(_ activity: Activity, t: Int, dir: CGFloat, seed: Int = 0) ->
         scene.eyes = k < 82 ? .dizzy : .blink
         scene.leftArm = .up
         scene.rightArm = .side
-        scene.shade = 0
+        scene.turn = 0
       }
     }
   case .ball:
     let phase = t % 26
     let kind = juggle(seed, t)
     let round = t % 104
-    scene.shade = -1
     scene.lookX = 1
     scene.lookY = (6..<20).contains(phase) ? -1 : 0
     scene.legs = phase < 5 || phase > 22 ? .kick : .stand
@@ -222,9 +250,15 @@ func activityScene(_ activity: Activity, t: Int, dir: CGFloat, seed: Int = 0) ->
       scene.eyes = .happy
     }
   case .laptop:
-    scene.legs = .short
-    scene.lookX = (t / 15) % 3 - 1
-    if f >= 0 {
+    scene.legs = .crouch
+    scene.aim = dir > 0 ? 1 : -1
+    if f < 0 {
+      scene.turn = scene.aim * 3
+      // Types in bursts and stops to think.
+      let isTyping = t % 70 < 52
+      scene.typing = isTyping ? (t / 3) % 2 + 1 : 0
+      scene.lookY = isTyping ? 0 : -1
+    } else {
       switch pick(seed, 0, 4) {
       case 0:
         scene.leftArm = .up
@@ -244,7 +278,7 @@ func activityScene(_ activity: Activity, t: Int, dir: CGFloat, seed: Int = 0) ->
         if f < 14 {
           scene.lookX = 0
         } else if f < 70 {
-          scene.shift = -2
+          scene.shift = -2 * scene.aim
           scene.eyes = f < 30 ? .wide : .dizzy
           scene.leftArm = .up
           scene.rightArm = .up
@@ -381,7 +415,7 @@ func drawProp(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
     var base = left
     if trick == .fall && k >= 64 {
       deck = ground - 4
-      base = left + min(24, (k - 64) * 2) * (scene.shade < 0 ? 1 : -1)
+      base = left + min(24, (k - 64) * 2) * (scene.aim >= 0 ? 1 : -1)
     }
     let frame = trick == .flip && ollieHeight(t) > 0 ? (t / 2) % 4 : 0
     let wheel =
@@ -461,42 +495,32 @@ func drawProp(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
       }
     }
   case .laptop:
-    canvas.fill((left + 4)...(left + 13), (ground - 6)...(ground - 2), "M")
-    canvas.fill((left + 8)...(left + 9), (ground - 5)...(ground - 4), "R")
-    canvas.fill((left + 2)...(left + 15), (ground - 1)...(ground - 1), "D")
+    let side = scene.aim >= 0 ? 1 : -1
     let f = finale(.laptop, t)
+    let kind = pick(scene.variant, 0, 4)
+    let isBroken = f >= 14 && kind == 3
+    drawSideLaptop(
+      on: &canvas, left: left - scene.shift, side: side, t: t,
+      glow: f < 0 ? nil : isBroken ? "D" : kind == 1 ? "R" : kind == 2 ? "Z" : "V")
     if f >= 0 {
-      let kind = pick(scene.variant, 0, 4)
-      let screen: Character = kind == 1 ? "R" : kind == 3 && f >= 14 ? "D" : kind == 2 ? "C" : "E"
-      canvas.fill((left + 5)...(left + 12), (ground - 5)...(ground - 3), screen)
+      let center = (side > 0 ? left + 24 : left - 7) - scene.shift
       switch kind {
-      case 0: canvas.stamp(["...V", "V.V.", ".V.."], left + 7, ground - 5)
-      case 1:
-        canvas.set(left + 6, ground - 5, "E")
-        canvas.set(left + 10, ground - 5, "E")
-        canvas.fill((left + 6)...(left + 10), (ground - 3)...(ground - 3), "E")
-        canvas.set(left + 6, ground - 4, "E")
-        canvas.set(left + 10, ground - 4, "E")
+      case 0: canvas.stamp(["....V", "V..V.", ".VV.."], center, ground - 12)
       case 2:
         let spin = [(0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (1, 2), (0, 2), (0, 1)]
-        let (dx, dy) = spin[(t / 3) % 8]
-        canvas.set(left + 7 + dx, ground - 5 + dy, "E")
-        canvas.set(left + 8 + (t / 6) % 3, ground - 4, "G")
-      default:
-        if f >= 14 && f < 30 {
-          let radius = Double(f - 14) * 0.5 + 1
-          canvas.ellipse(Double(left + 8), Double(ground - 4), radius * 1.4, radius, "R")
-          canvas.ellipse(Double(left + 8), Double(ground - 4), radius, radius * 0.7, "F")
-          canvas.ellipse(Double(left + 8), Double(ground - 4), radius * 0.5, radius * 0.4, "Y")
-        } else if f >= 30 && f < 80 {
-          canvas.stamp((t / 4) % 2 == 0 ? [".F.", "FYF"] : ["F.F", ".Y."], left + 7, ground - 8)
+        for tail in 0..<4 {
+          let (dx, dy) = spin[(t / 3 + tail) % 8]
+          canvas.set(center + dx, ground - 11 + dy, tail == 3 ? "C" : "G")
         }
+      case 3 where f >= 14 && f < 30:
+        let radius = Double(f - 14) * 0.5 + 1
+        canvas.ellipse(Double(center), Double(ground - 4), radius * 1.4, radius, "R")
+        canvas.ellipse(Double(center), Double(ground - 4), radius, radius * 0.7, "F")
+        canvas.ellipse(Double(center), Double(ground - 4), radius * 0.5, radius * 0.4, "Y")
+      case 3 where f >= 30 && f < 80:
+        canvas.stamp((t / 4) % 2 == 0 ? [".F.", "FYF"] : ["F.F", ".Y."], center - 1, ground - 4)
+      default: break
       }
-    }
-    if scene.leftArm == .side {
-      let tap = (t / 4) % 2
-      canvas.fill((left + 1)...(left + 2), (ground - 4 + tap)...(ground - 3 + tap), "O")
-      canvas.fill((left + 15)...(left + 16), (ground - 3 - tap)...(ground - 2 - tap), "O")
     }
   case .guitar:
     canvas.stamp(guitarArt, left + 3, top + 2)
@@ -625,7 +649,10 @@ extension Pet {
     let t = activityTicks
     activityTicks += 1
     if activityTicks >= activity.duration { stopActivity() }
-    if activity == .skate && !skateFallen(seed, t) { x += dir * Pet.skateSpeed }
+    if activity == .skate && !skateFallen(seed, t) {
+      let edge = CGFloat(min(t + 1, activity.duration - t, 24)) / 24
+      x += dir * Pet.skateSpeed * edge
+    }
     emitEffects(activity, t)
     return activityScene(activity, t: t, dir: dir, seed: seed)
   }
@@ -682,15 +709,15 @@ extension Pet {
       }
       if f == 14 && kind == 3 {
         for _ in 0..<8 {
-          spray(["F"], 8, 9, -0.9...0.9, CGFloat.random(in: -0.8 ... -0.1), 14)
+          spray(["F"], dir > 0 ? 24 : -7, 8, -0.9...0.9, CGFloat.random(in: -0.8 ... -0.1), 14)
         }
       }
       if f >= 14 && f < 80 && kind == 3 && f % 5 == 0 {
-        spray(smokeArt, CGFloat.random(in: 5...11), 5, -0.1...0.1, -0.3, 22)
+        spray(smokeArt, (dir > 0 ? 23 : -8) + CGFloat.random(in: -2...2), 5, -0.1...0.1, -0.3, 22)
       }
       if t % 14 == 0 && f < 0 {
         let art = Bool.random() ? ["ZZZ", "Z.Z", "ZZZ"] : [".Z", "ZZ", ".Z"]
-        spray(art, CGFloat.random(in: 2...14), -2, -0.1...0.1, -0.25, 26)
+        spray(art, (dir > 0 ? 23 : -9) + CGFloat.random(in: -2...2), 2, -0.1...0.1, -0.25, 26)
       }
     case .guitar:
       let f = finale(.guitar, t)

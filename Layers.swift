@@ -99,7 +99,7 @@ final class World {
 
 // MARK: - Three layers: pose + accessory + effect
 
-enum Pose: CaseIterable { case normal, sleepy, happy, angry, surprised, thoughtful }
+enum Pose: CaseIterable { case normal, sleepy, happy, angry, thoughtful }
 
 enum Accessory: CaseIterable {
   case none, glasses, headphones, scarf, nightcap, detective, helmet, goggles, cup, headband
@@ -118,7 +118,7 @@ struct Style {
   static func roll(_ world: World = .shared) -> Style {
     var style = Style()
     if Int.random(in: 0..<100) < 55 {
-      style.pose = [Pose.sleepy, .happy, .angry, .surprised, .thoughtful].randomElement()!
+      style.pose = [Pose.sleepy, .happy, .angry, .thoughtful].randomElement()!
     }
     if Int.random(in: 0..<100) < 50 {
       style.accessory = [Accessory.glasses, .headphones, .scarf, .cup, .headband].randomElement()!
@@ -158,7 +158,6 @@ func applyPose(_ pose: Pose, to scene: inout Scene, ticks: Int) {
   case .sleepy: scene.eyes = (ticks / 45) % 3 == 0 ? .closed : .blink
   case .happy: scene.eyes = .happy
   case .angry: scene.eyes = .angry
-  case .surprised: scene.eyes = .wide
   case .thoughtful:
     scene.lookY = -1
     scene.lookX = (ticks / 50) % 2 == 0 ? -1 : 1
@@ -182,17 +181,20 @@ extension Canvas {
   }
 }
 
-func drawAccessory(_ accessory: Accessory, on canvas: inout Canvas, left: Int, top: Int, t: Int) {
+func drawAccessory(
+  _ accessory: Accessory, on canvas: inout Canvas, left: Int, top: Int, turn: Int
+) {
   switch accessory {
   case .none: break
   case .glasses:
-    for eye in [left + 5, left + 12] {
+    let eyes = eyeColumns(turn, left: left)
+    for eye in eyes {
       canvas.overlay([".DDD.", "D...D", "D...D", ".DDD."], eye - 2, top + 1)
     }
-    canvas.overlay(["DD"], left + 8, top + 2)
+    canvas.overlay(["DD"], eyes[0] + 3, top + 2)
   case .goggles:
     canvas.fill((left + 3)...(left + 14), (top + 1)...(top + 1), "D")
-    for eye in [left + 5, left + 12] {
+    for eye in eyeColumns(turn, left: left) {
       canvas.overlay(["ZZZZZ", "Z...Z", "Z...Z", "ZZZZZ"], eye - 2, top + 1)
     }
   case .headphones:

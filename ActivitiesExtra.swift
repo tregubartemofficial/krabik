@@ -35,7 +35,7 @@ func extraScene(_ activity: Activity, t: Int, dir: CGFloat, seed: Int) -> Scene 
     s.rightArm = .hidden
     s.lookX = 1
     s.lookY = -1
-    if t % 100 > 82 { s.eyes = .wide }
+    if t % 100 > 82 { s.eyes = .happy }
   case .cook:
     s.lookX = 1
     s.rightArm = (t / 8) % 2 == 0 ? .up : .side
@@ -65,12 +65,10 @@ func extraScene(_ activity: Activity, t: Int, dir: CGFloat, seed: Int) -> Scene 
     s.lookX = 1
     s.lookY = 1
     s.rightArm = t % 75 > 55 ? .up : .side
-    if t % 150 > 120 { s.eyes = .wide }
     if finale { s.eyes = .happy }
   case .magic:
     s.lookX = 1
     s.rightArm = (t / 8) % 2 == 0 ? .up : .side
-    if t > 110 { s.eyes = .wide }
     if finale { s.leftArm = .up; s.rightArm = .up; s.eyes = .happy }
   case .photo:
     s.leftArm = .hidden

@@ -521,6 +521,11 @@ final class PixelButton: NSButton {
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
   override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
 
+  static let titleFont = NSFont.monospacedSystemFont(ofSize: 12, weight: .bold)
+  var titleWidth: CGFloat {
+    ceil(NSAttributedString(string: title, attributes: [.font: PixelButton.titleFont]).size().width)
+  }
+
   override func draw(_ dirtyRect: NSRect) {
     let u = BubbleView.unit
     let fill = isPrimary ? palette[isHighlighted ? "R" : "O"]! : Chat.fieldColor
@@ -530,7 +535,7 @@ final class PixelButton: NSButton {
     let text = NSAttributedString(
       string: title,
       attributes: [
-        .font: NSFont.monospacedSystemFont(ofSize: 12, weight: .bold),
+        .font: PixelButton.titleFont,
         .foregroundColor: palette["E"]!.withAlphaComponent(isReady ? 1 : 0.35),
       ])
     let size = text.size()
@@ -549,6 +554,8 @@ final class Chat: NSObject, NSTextFieldDelegate {
   static let idleCloseTicks = 30 * 120
   static let newsCloseTicks = 30 * 60
   static let buttonHeight: CGFloat = 30
+  static let buttonGap: CGFloat = 10
+  static let buttonPadding: CGFloat = 9
   static let fieldColor = NSColor(srgbRed: 0.9, green: 0.85, blue: 0.74, alpha: 1)
 
   static let guardTicks = 24
@@ -810,7 +817,7 @@ final class Chat: NSObject, NSTextFieldDelegate {
     let next = news.removeFirst()
     pendingAction = nil
     noteURL = nil
-    pet.run(to: NSEvent.mouseLocation.x)
+    pet.halt()
     pet.setMood(next.mood)
     showNews(next)
     quietTicks = 0
@@ -965,6 +972,24 @@ final class Chat: NSObject, NSTextFieldDelegate {
     label.textStorage?.setAttributedString(fullText.attributedSubstring(from: safe))
   }
 
+  /// Puts buttons side by side while their titles fit, and the rest on the next row.
+  private func buttonRows(width: CGFloat) -> [[PixelButton]] {
+    let limit = buttons.count == 4 ? 2 : 3
+    var rows: [[PixelButton]] = []
+    var used: CGFloat = 0
+    for button in buttons {
+      let needed = button.titleWidth + 2 * Chat.buttonPadding
+      if let last = rows.last, last.count < limit, used + Chat.buttonGap + needed <= width {
+        rows[rows.count - 1].append(button)
+        used += Chat.buttonGap + needed
+      } else {
+        rows.append([button])
+        used = needed
+      }
+    }
+    return rows
+  }
+
   func layout() {
     let textWidth = Chat.width - 2 * Chat.margin
     let measured = fullText.boundingRect(
@@ -978,23 +1003,22 @@ final class Chat: NSObject, NSTextFieldDelegate {
     let inputWidth = textWidth - 2 * padding.width
     let inputHeight = min(
       Chat.maxInputHeight, textHeight(input.stringValue, font: input.font!, width: inputWidth))
-    let buttonArea = Chat.buttonHeight * (buttons.count == 4 ? 2 : 1) + (buttons.count == 4 ? 8 : 0)
+    let rows = buttonRows(width: textWidth)
+    let buttonArea = CGFloat(max(1, rows.count)) * (Chat.buttonHeight + 8) - 8
     let box = NSRect(
       x: Chat.margin, y: BubbleView.tail + 12, width: textWidth,
       height: isNews ? buttonArea : inputHeight + 2 * padding.height)
-    let columns = buttons.count == 4 ? 2 : max(1, buttons.count)
-    // Monospaced titles: share each row's width in proportion to title length.
-    let rows = Dictionary(grouping: buttons.indices, by: { $0 / columns })
-    for (row, indices) in rows {
-      let weights = indices.map { CGFloat(buttons[$0].title.count + 4) }
-      let free = textWidth - 10 * CGFloat(indices.count - 1)
+    for (row, line) in rows.enumerated() {
+      // Every button of a row gets its title plus an equal share of the free space.
+      let used = line.map(\.titleWidth).reduce(0, +) + Chat.buttonGap * CGFloat(line.count - 1)
+      let extra = (textWidth - used) / CGFloat(line.count)
       var x = box.minX
-      for (n, index) in indices.enumerated() {
-        let width = free * weights[n] / weights.reduce(0, +)
-        buttons[index].frame = NSRect(
+      for button in line {
+        let width = button.titleWidth + extra
+        button.frame = NSRect(
           x: x, y: box.maxY - Chat.buttonHeight - CGFloat(row) * (Chat.buttonHeight + 8),
           width: width, height: Chat.buttonHeight)
-        x += width + 10
+        x += width + Chat.buttonGap
       }
     }
 
@@ -1089,11 +1113,19 @@ extension Pet {
     }
   }
 
-  func beginTalk() {
+  /// Drops whatever it was doing and stands still, so the bubble does not travel with it.
+  func halt() {
     wake()
     stopActivity()
     danceTicks = 0
     waveTicks = 0
+    runTarget = nil
+    stride = 0
+    vx = 0
+  }
+
+  func beginTalk() {
+    halt()
     setMood(.listening)
   }
 

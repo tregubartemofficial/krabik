@@ -40,10 +40,11 @@ func codeScene(_ m: Moment, _ c: MomentCtx) -> Scene {
   case .search:
     s.rightArm = .hidden
     s.lookX = Int((sin(Double(t) * 0.08) * 1.4).rounded())
-    if t > 100 { s.eyes = .wide }
+    if t > 100 { s.eyes = .happy }
   case .writeCode:
-    s.legs = .short
-    s.lookX = (t / 15) % 3 - 1
+    s.legs = .crouch
+    s.turn = t > 140 ? 0 : 3
+    s.typing = t > 140 ? 0 : (t / 3) % 2 + 1
     if t > 140 {
       s.leftArm = .up
       s.rightArm = .up
@@ -180,25 +181,11 @@ func drawCode(
     canvas.ellipse(cx, Double(top + 3), 3.4, 3.4, "Z")
     canvas.ring(cx, Double(top + 3), 3.6, 3.6, "D")
     canvas.set(Int(cx) - 1, top + 2, "X")
-    if t > 100 { canvas.stamp(bangArt, left + 8, top - 8) } else if t % 60 < 40 {
+    if t > 100 { canvas.stamp(sparkleArt, left + 8, top - 8) } else if t % 60 < 40 {
       canvas.stamp(questionArt, left + 7 + Int(sway * 3), top - 8)
     }
   case .writeCode:
-    canvas.fill((left + 4)...(left + 13), (ground - 6)...(ground - 2), "M")
-    canvas.fill((left + 5)...(left + 12), (ground - 5)...(ground - 3), "E")
-    canvas.fill((left + 2)...(left + 15), (ground - 1)...(ground - 1), "D")
-    let colors: [Character] = ["V", "Z", "H", "Y", "N"]
-    for line in 0..<3 {
-      let length = min(8, (t / 3 + line * 3) % 10)
-      let color = colors[(t / 30 + line) % colors.count]
-      if length > 0 {
-        canvas.fill((left + 5)...(left + 4 + length), (ground - 5 + line)...(ground - 5 + line), color)
-      }
-    }
-    let tap = (t / 4) % 2
-    canvas.fill((left + 1)...(left + 2), (ground - 4 + tap)...(ground - 3 + tap), "O")
-    canvas.fill((left + 15)...(left + 16), (ground - 3 - tap)...(ground - 2 - tap), "O")
-    if t > 140 { canvas.fill((left + 7)...(left + 10), (ground - 4)...(ground - 4), "V") }
+    drawSideLaptop(on: &canvas, left: left, side: 1, t: t, glow: t > 140 ? "V" : nil)
   case .runTests:
     canvas.fill((left + 18)...(left + 33), (ground - 5)...(ground - 5), "W")
     for col in [left + 19, left + 32] { canvas.fill(col...col, (ground - 4)...(ground - 1), "W") }

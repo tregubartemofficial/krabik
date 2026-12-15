@@ -2,8 +2,20 @@ import Cocoa
 
 // MARK: - Pixel art
 
-enum Arm { case side, up, hidden }
-enum Legs { case stand, stepA, stepB, short, shortTap, tucked, kick }
+enum Arm { case side, half, up, hidden }
+enum Legs {
+  case stand, stepA, stepB, crouch, short, shortTap, tucked, kick
+
+  /// How many cells the body sits lower than when standing.
+  var sink: Int {
+    switch self {
+    case .crouch: return 1
+    case .short, .shortTap: return 2
+    case .tucked: return 3
+    default: return 0
+    }
+  }
+}
 enum Eyes {
   case open, blink, happy, closed, dizzy, wide, squeeze, sad, angry, hearts, shades
 }
@@ -73,7 +85,10 @@ struct Scene {
   var mouthOpen = false
   var t = 0
   var lift = 0
-  var shade = 0
+  /// -3...3: how far the body is turned. Negative is left, 3 is almost a profile.
+  var turn = 0
+  /// 1 or 2: the front arm taps the keys. 0: not typing.
+  var typing = 0
   var particles: [Particle] = []
   var accessory: Accessory = .none
   var moment: Moment? = nil
@@ -83,6 +98,9 @@ struct Scene {
   var glitch = 0
   var aim = 0
   var moon = false
+  /// 0...1: how much of the props is visible while one scene changes into another.
+  var reveal = 1.0
+  var worn: Accessory = .none
 }
 
 struct Canvas: Equatable {
@@ -105,6 +123,12 @@ struct Canvas: Equatable {
   }
 }
 
+/// Where the eyes are: they slide to the front edge and get closer when the pet turns.
+func eyeColumns(_ turn: Int, left: Int) -> [Int] {
+  let right = [(5, 12), (6, 12), (7, 13), (8, 13)][min(3, abs(turn))]
+  return turn >= 0 ? [left + right.0, left + right.1] : [left + 17 - right.1, left + 17 - right.0]
+}
+
 /// The mascot itself: body, legs, arms and eyes. Used for the pet, and for clones.
 func drawMascot(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
   let legLengths: [Int]
@@ -112,6 +136,7 @@ func drawMascot(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
   case .stand: legLengths = [3, 3, 3, 3]
   case .stepA: legLengths = [3, 2, 3, 2]
   case .stepB: legLengths = [2, 3, 2, 3]
+  case .crouch: legLengths = [2, 2, 2, 2]
   case .short: legLengths = [1, 1, 1, 1]
   case .shortTap: legLengths = [1, 1, 1, 0]
   case .tucked: legLengths = [0, 0, 0, 0]
@@ -119,24 +144,48 @@ func drawMascot(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
   }
   let skin = scene.body
   if !scene.hidden {
-    canvas.fill((left + 3)...(left + 14), top...(top + 8), skin)
-    if scene.shade != 0 {
-      let col = scene.shade < 0 ? left + 3 : left + 13
-      canvas.fill(col...(col + 1), top...(top + 8), "S")
-    }
-    for (index, col) in [3, 6, 11, 14].enumerated() where legLengths[index] > 0 {
-      canvas.fill((left + col)...(left + col), (top + 9)...(top + 8 + legLengths[index]), skin)
-    }
-    for (arm, col) in [(scene.leftArm, left), (scene.rightArm, left + 15)] {
+    let turn = scene.turn
+    let depth = abs(turn)
+    let front = turn.signum()
+    // The far arm goes first: the body covers it as the pet turns.
+    for (arm, col, side) in [(scene.leftArm, left, -1), (scene.rightArm, left + 15, 1)] {
+      let isFar = turn != 0 && side != front
+      let c = isFar ? col + turn : col
+      let drop = depth >= 2 && !isFar ? 1 + scene.typing : 0
       switch arm {
-      case .side: canvas.fill(col...(col + 2), (top + 3)...(top + 5), skin)
-      case .up: canvas.fill(col...(col + 2), (top - 3)...top, skin)
+      case .side:
+        canvas.fill(c...(c + 2), (top + 3 + drop)...(top + 5 + drop), skin)
+        if drop > 0 && skin == "O" { canvas.fill(c...(c + 2), (top + 5 + drop)...(top + 5 + drop), "S") }
+      case .half: canvas.fill(c...(c + 2), top...(top + 2), skin)
+      case .up: canvas.fill(c...(c + 2), (top - 3)...top, skin)
       case .hidden: break
+      }
+    }
+    canvas.fill((left + 3)...(left + 14), top...(top + 8), skin)
+    if turn != 0 && skin == "O" {
+      let col = turn > 0 ? left + 3 : left + 15 - depth
+      canvas.fill(col...(col + depth - 1), top...(top + 8), "S")
+    }
+    let isStepping = turn != 0 && (scene.legs == .stepA || scene.legs == .stepB)
+    for (index, col) in [3, 6, 11, 14].enumerated() where legLengths[index] > 0 {
+      var length = legLengths[index]
+      var foot = 0
+      if isStepping {
+        // Four phases: foot ahead, under the body, behind, lifted and carried forward.
+        let phase = (scene.t / 3 + index % 2 * 2) % 4
+        length = phase == 3 ? 2 : 3
+        foot = [front, 0, -front, 0][phase]
+      } else if depth == 3 && length > 1 {
+        foot = -front
+      }
+      for r in 0..<length {
+        let isFoot = r == length - 1
+        canvas.set(left + col + (isFoot ? foot : 0), top + 9 + r, skin)
       }
     }
   }
 
-  for eye in [left + 5, left + 12] where !scene.hidden {
+  for (index, eye) in eyeColumns(scene.turn, left: left).enumerated() where !scene.hidden {
     switch scene.eyes {
     case .open:
       let c = eye + scene.lookX
@@ -149,14 +198,14 @@ func drawMascot(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
     case .wide: canvas.stamp(["EEE", "ECE", "EEE"], eye - 1, top + 1)
     case .squeeze:
       canvas.stamp(
-        eye == left + 5 ? ["E..", ".E.", "E.."] : ["..E", ".E.", "..E"], eye - 1, top + 1)
+        index == 0 ? ["E..", ".E.", "E.."] : ["..E", ".E.", "..E"], eye - 1, top + 1)
     case .sad:
       canvas.stamp(
-        eye == left + 5 ? ["..E", "EE.", ".E.", ".E."] : ["E..", ".EE", ".E.", ".E."],
+        index == 0 ? ["..E", "EE.", ".E.", ".E."] : ["E..", ".EE", ".E.", ".E."],
         eye - 1, top)
     case .angry:
       canvas.stamp(
-        eye == left + 5 ? ["E..", ".EE", ".E.", ".E."] : ["..E", "EE.", ".E.", ".E."],
+        index == 0 ? ["E..", ".EE", ".E.", ".E."] : ["..E", "EE.", ".E.", ".E."],
         eye - 1, top)
     case .hearts: canvas.stamp(heartArt, eye - 2, top + 1)
     case .shades:
@@ -167,13 +216,17 @@ func drawMascot(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
 }
 
 func render(_ scene: Scene) -> Canvas {
+  if scene.reveal < 1 {
+    var whole = scene
+    whole.reveal = 1
+    return blend(render(scene.bare), render(whole), reveal: scene.reveal)
+  }
   var canvas = Canvas()
   let left = mascotLeft + scene.shift
-  let sink = scene.legs == .short || scene.legs == .shortTap ? 2 : scene.legs == .tucked ? 3 : 0
-  let top = groundRow - 12 + sink - scene.lift
+  let top = groundRow - 12 + scene.legs.sink - scene.lift
   if scene.moon { canvas.stamp(moonArt, 2, 1) }
   drawMascot(scene, on: &canvas, left: left, top: top)
-  if !scene.hidden { drawAccessory(scene.accessory, on: &canvas, left: left, top: top, t: scene.t) }
+  if !scene.hidden { drawAccessory(scene.accessory, on: &canvas, left: left, top: top, turn: scene.turn) }
 
   switch scene.gear {
   case .none: break
@@ -300,6 +353,16 @@ final class Pet {
   var jetTicks = 0
   var ticks = 0
   var step = 0
+  /// Current walking or running speed: it grows and fades instead of switching.
+  var stride: CGFloat = 0
+  var transition = Transition()
+  /// Draws the in-between frames. Off for the preview sheets, which need exact poses.
+  var isSmooth = false
+  private var currentScene = Scene()
+  private var previousScene = Scene()
+  private var frameStart = NSPoint.zero
+  private var shownX: CGFloat?
+  private var shownY: CGFloat?
 
   var walking = true
   var nextChange = 90
@@ -385,11 +448,12 @@ final class Pet {
     return screen.visibleFrame
   }
 
-  func moveWindow() {
+  func moveWindow(to position: NSPoint? = nil) {
+    let position = position ?? NSPoint(x: x, y: y)
     window.setFrameOrigin(
       NSPoint(
-        x: x - CGFloat(mascotLeft) * pixel,
-        y: y - CGFloat(canvasRows - groundRow) * pixel))
+        x: position.x - CGFloat(mascotLeft) * pixel,
+        y: position.y - CGFloat(canvasRows - groundRow) * pixel))
   }
 
   // MARK: Interaction
@@ -543,6 +607,7 @@ final class Pet {
 
   func tick(cursor newCursor: NSPoint, idleSeconds: Double) {
     ticks += 1
+    let origin = NSPoint(x: shownX ?? x, y: shownY ?? y)
     if ticks % 30 == 0, let unlocked = progress.addSecond() { celebrate(unlocked) }
     particles = particles.compactMap { p in
       guard p.life > 1 else { return nil }
@@ -566,12 +631,12 @@ final class Pet {
       scene = groundScene(hovering: hovering, moved: moved, idleSeconds: idleSeconds)
     }
 
-    let styled = (activity != nil || moment != nil) && !dragging
+    let styled = scene.prop != nil || scene.moment != nil
     if styled {
       applyPose(style.pose, to: &scene, ticks: ticks)
       emitStyle(style, ticks)
       scene.accessory = style.accessory
-    } else if !dragging && y <= area.minY + 0.5 {
+    } else {
       scene.accessory = ambientAccessory()
     }
     scene.moon = World.shared.isNight && !dragging
@@ -589,6 +654,8 @@ final class Pet {
       if scene.prop == nil && scene.mood == nil && scene.moment == nil && hypot(dx, dy) < Pet.lookRadius {
         scene.lookX = dx > 30 ? 1 : dx < -30 ? -1 : 0
         scene.lookY = dy > 40 ? -1 : 0
+        // Turns the whole body to a cursor that is off to the side.
+        if sceneKind == .idle && scene.turn == 0 && abs(dx) > width { scene.turn = dx > 0 ? 2 : -2 }
       }
       if ticks % 150 < 4 { scene.eyes = .blink }
     }
@@ -601,9 +668,44 @@ final class Pet {
     }
 
     scene.flicker = ticks / 2
+    let wasLeaving = transition.leaving > 0
+    var dropped: Scene?
+    scene = transition.apply(scene, kind: kind(of: scene), dropped: &dropped)
+    if let dropped { scatter(dropped) }
+    if transition.leaving > 0 && !wasLeaving {
+      // Take a breath after a scene before walking on.
+      walking = false
+      nextChange = max(nextChange, ticks + Int.random(in: 40...90))
+    }
     scene.particles = particles
+    frameStart = origin
+    previousScene = currentScene
+    currentScene = scene
+    shownX = x
+    shownY = y
+    present(isSmooth ? 0.5 : 1)
+  }
+
+  /// The simulation runs 30 times a second. The screen gets a frame in the middle of each step
+  /// too, so the movement is drawn at 60 frames per second.
+  func present(_ part: CGFloat) {
+    var scene = currentScene
+    var position = NSPoint(x: x, y: y)
+    let isJump = hypot(x - frameStart.x, y - frameStart.y) > 60
+    if part < 1 && !dragging && !isJump {
+      position.x = frameStart.x + (x - frameStart.x) * part
+      position.y = frameStart.y + (y - frameStart.y) * part
+    }
+    if part < 1 {
+      scene.lift = (scene.lift + previousScene.lift) / 2
+      scene.shift = (scene.shift + previousScene.shift) / 2
+      for i in scene.particles.indices {
+        scene.particles[i].x -= scene.particles[i].vx * (1 - part)
+        scene.particles[i].y -= scene.particles[i].vy * (1 - part)
+      }
+    }
     view.scene = scene
-    moveWindow()
+    moveWindow(to: position)
   }
 
   private func heldScene() -> Scene {
@@ -704,6 +806,8 @@ final class Pet {
     x += vx
     vx *= 0.8
     defer { keepInside(area) }
+    // The old scene is being put away: the next one waits.
+    if transition.leaving > 0 { return Scene() }
 
     if squashTicks > 0 {
       squashTicks -= 1
@@ -722,7 +826,7 @@ final class Pet {
 
     if asleep && !napping && idleSeconds < 1 {
       wake()
-      vy = 5
+      if Bool.random() { pendingMoment = .stretch }
     }
     if napping || (activity == nil && mood == nil && idleSeconds > Pet.sleepAfterSeconds) { asleep = true }
     if asleep {
@@ -763,13 +867,16 @@ final class Pet {
         }
       } else {
         dir = distance > 0 ? 1 : -1
-        x += dir * min(Pet.runSpeed, abs(distance))
+        let pace = dir * min(Pet.runSpeed, max(1.5, abs(distance) * 0.25))
+        stride += (pace - stride) * 0.3
+        x += abs(stride) > abs(distance) && stride * distance > 0 ? distance : stride
         if ticks % 5 == 0 { emit(dustArt, dir > 0 ? 8 : 26, 26, -dir * 0.3, -0.1, 10) }
         return Scene(
           leftArm: .up, rightArm: .up, legs: (ticks / 2) % 2 == 0 ? .stepA : .stepB,
-          shade: dir > 0 ? -1 : 1)
+          t: ticks * 2, turn: dir > 0 ? 3 : -3)
       }
     }
+    if moment != nil || activity != nil || mood != nil { stride = 0 }
     if let moment { return stepMoment(moment) }
     if let activity { return stepActivity(activity) }
     if let mood {
@@ -810,9 +917,12 @@ final class Pet {
       if Bool.random() { dir = -dir }
       nextChange = ticks + Int.random(in: 60...180)
     }
-    guard walking && !hovering else { return Scene() }
-    x += dir * Pet.walkSpeed * (energy == .low ? 0.5 : 1)
-    return Scene(legs: (ticks / (energy == .low ? 12 : 6)) % 2 == 0 ? .stepA : .stepB)
+    let pace = walking && !hovering ? dir * Pet.walkSpeed * (energy == .low ? 0.5 : 1) : 0
+    stride += (pace - stride) * 0.15
+    if abs(stride) < 0.15 && pace == 0 { stride = 0 }
+    guard stride != 0 else { return Scene() }
+    x += stride
+    return Scene(legs: .stepA, t: energy == .low ? ticks / 2 : ticks, turn: stride > 0 ? 2 : -2)
   }
 }
 
