@@ -89,6 +89,10 @@ enum Settings {
     get { flag("showLimit") }
     set { defaults.set(newValue, forKey: "showLimit") }
   }
+  static var chatTips: Bool {
+    get { flag("chatTips") }
+    set { defaults.set(newValue, forKey: "chatTips") }
+  }
   static var watchGitHub: Bool {
     get { flag("watchGitHub") }
     set { defaults.set(newValue, forKey: "watchGitHub") }

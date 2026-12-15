@@ -34,6 +34,7 @@ Quit: 🐾 → **Quit Claude Pet**.
 | `GitHub.swift`       | CI and review requests                             |
 | `Notifications.swift` | Mac notifications                                 |
 | `Limits.swift`       | Claude plan limits                                 |
+| `Tips.swift`         | Tips about long and forgotten chats                |
 | `Clipboard.swift`    | Actions for copied text                            |
 | `Health.swift`       | Water, exercise                                    |
 | `HealthForm.swift`   | Window with your data                              |
@@ -131,6 +132,18 @@ when they reset. The pet warns you at 80% and 95%.
 Its energy follows the session limit: from 80% it walks slowly and yawns under a low battery, from 95% it sleeps
 under a blanket, and after the reset it recharges. You can still chat, play and drag it at any time. It asks `claude -p "/usage"` every 5 minutes, which uses no
 tokens. You can also ask in chat: "how much of my limit is left?"
+
+## Tips about chats
+
+After Claude finishes, the pet reads the end of the chat transcript and estimates how full the context is (from the
+token usage of the last answer; 200k tokens, or 1M if the chat is bigger). It tells you once at 70% and once at 90%
+that a new chat would be better. If you come back to a chat after 3 days or more and it already holds 20% of the
+context or more, it tells you that the old context may be out of date.
+
+The bubble has a **Write a summary** button: Haiku writes a short note (goal, done, open problems, next steps) from
+the end of the chat and puts it on the clipboard, so you can paste it into a new chat. 🐾 → Settings → Tips about
+chats turns the tips off. Check a transcript by hand: `ClaudePet --context path/to/chat.jsonl` (with `SUMMARY=1` it
+also writes the summary).
 
 ## GitHub
 

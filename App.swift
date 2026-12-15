@@ -218,6 +218,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
       guard !isQuiet else { return }
       notifications.send(event)
       if !chat.isOpen && pet.activity == nil { pet.jump() }
+    case .tip(let event, let tip): showTip(event, tip)
     case .finished(_, isLong: false): break
     case .finished(let event, _):
       let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
@@ -230,6 +231,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             choices: goChoices(event)))
       }
     }
+  }
+
+  private func showTip(_ event: ClaudeEvent, _ tip: Tip) {
+    guard Settings.chatTips, !isQuiet else { return }
+    var choices: [Chat.Choice] = []
+    if let path = event.transcript {
+      choices.append(
+        Chat.Choice(title: "Write a summary", keepsOpen: true) { [chat] in
+          let title = ClaudeSession(state: .done, last: event).title
+          if let text = Transcript.conversation(path, title: title) {
+            chat.summarize(text)
+          } else {
+            chat.ask(Chat.News(text: "I can't read this chat.", mood: .confused))
+          }
+        })
+    }
+    choices.append(contentsOf: goChoices(event))
+    chat.announce(
+      Chat.News(
+        text: tip.text(project: event.project), isPlain: true, choices: choices))
   }
 
   private func askPermission(_ event: ClaudeEvent) {
@@ -543,6 +564,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Settings.showLimit.toggle()
         self?.updateStatus()
       },
+      ActionItem("Tips about chats", checked: Settings.chatTips) { Settings.chatTips.toggle() },
       ActionItem("Watch GitHub", checked: Settings.watchGitHub) { Settings.watchGitHub.toggle() },
       ActionItem("Hide during calls", checked: Settings.hideInCalls) {
         Settings.hideInCalls.toggle()
@@ -609,6 +631,20 @@ enum Main {
       let limits = Limits()
       limits.poll { warnings in
         print((limits.all.map(\.line) + warnings + [limits.problem ?? "ok"]).joined(separator: "\n"))
+        exit(0)
+      }
+      RunLoop.main.run()
+    case "--context":
+      let percent = Transcript.contextPercent(value)
+      print("context:", percent.map { "\($0)%" } ?? "unknown")
+      let text = Transcript.conversation(value, title: "Test")
+      print("conversation:", text?.count ?? 0, "characters")
+      guard ProcessInfo.processInfo.environment["SUMMARY"] != nil, let text else { exit(0) }
+      Brain().handoff(text) { result in
+        switch result {
+        case .success(let reply): print(reply.text)
+        case .failure(let error): print(error.message)
+        }
         exit(0)
       }
       RunLoop.main.run()

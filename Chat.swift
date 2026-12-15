@@ -329,6 +329,15 @@ final class Brain {
       progress: { _ in }, done: done)
   }
 
+  func handoff(
+    _ conversation: String, done: @escaping (Result<Reply, ChatError>) -> Void
+  ) {
+    run(
+      conversation, system: Transcript.handoffSystem, allowWeb: false,
+      parse: { Reply(text: $0.trimmingCharacters(in: .whitespacesAndNewlines), mood: .proud) },
+      progress: { _ in }, done: done)
+  }
+
   private func run(
     _ text: String, system: String, allowWeb: Bool, parse: @escaping (String) -> Reply,
     progress: @escaping (String) -> Void, done: @escaping (Result<Reply, ChatError>) -> Void
@@ -748,14 +757,31 @@ final class Chat: NSObject, NSTextFieldDelegate {
   }
 
   func transform(_ text: String, _ action: ClipboardAction) {
+    work("\(action.rawValue)...", { [brain] in brain.transform(text, action, done: $0) }) {
+      $0.text
+    }
+  }
+
+  /// Writes a note for a new chat and puts it on the clipboard.
+  func summarize(_ conversation: String) {
+    work("Writing a summary...", { [brain] in brain.handoff(conversation, done: $0) }) { reply in
+      Clipboard.write(reply.text)
+      return "Copied! Paste this into a new chat:\n\n\(reply.text)"
+    }
+  }
+
+  private func work(
+    _ label: String, _ start: (@escaping (Result<Reply, ChatError>) -> Void) -> Void,
+    shown: @escaping (Reply) -> String
+  ) {
     guard !waiting else { return }
     waiting = true
     quietTicks = 0
     pet.setMood(.thinking)
-    show("\(action.rawValue)...")
+    show(label)
     reveal()
     present()
-    brain.transform(text, action) { [weak self] result in
+    start { [weak self] result in
       guard let self else { return }
       let deliver = { [weak self] in
         guard let self else { return }
@@ -765,7 +791,7 @@ final class Chat: NSObject, NSTextFieldDelegate {
           let copy = Choice(title: "Copy") { Clipboard.write(reply.text) }
           self.announce(
             News(
-              text: reply.text, mood: .proud, isSticky: true, isPlain: true,
+              text: shown(reply), mood: .proud, isSticky: true, isPlain: true,
               choices: [copy, .dismiss]))
         case .failure(let error): self.announce(News(text: error.message, mood: .confused))
         }

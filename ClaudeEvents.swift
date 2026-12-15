@@ -99,6 +99,7 @@ final class ClaudeEvents {
   enum News {
     case finished(ClaudeEvent, isLong: Bool)
     case needsYou(ClaudeEvent)
+    case tip(ClaudeEvent, Tip)
   }
 
   static let folder = Store.folder.appendingPathComponent("events", isDirectory: true)
@@ -113,6 +114,7 @@ final class ClaudeEvents {
   private(set) var sessions: [String: ClaudeSession] = [:]
   private var started: [String: Double] = [:]
   private var lastAsk: [String: Double] = [:]
+  private let memory = TipMemory()
 
   // MARK: In the hook process
 
@@ -205,9 +207,14 @@ final class ClaudeEvents {
       }
     }
     guard !events.isEmpty else { return [] }
-    let news = events.sorted { $0.time < $1.time }.compactMap { event in
+    let news = events.sorted { $0.time < $1.time }.flatMap { event -> [News] in
+      let before = memory.lastSeen(event.session)
       track(event)
-      return digest(event)
+      let result = digest(event, lastSeen: before)
+      if folder == ClaudeEvents.folder && event.event != "SessionEnd" {
+        memory.touch(event.session, at: event.time)
+      }
+      return result
     }
     if folder == ClaudeEvents.folder {
       try? JSONEncoder().encode(sessions).write(to: ClaudeEvents.sessionsFile, options: .atomic)
@@ -245,22 +252,33 @@ final class ClaudeEvents {
     sessions = sessions.filter { now - $0.value.last.time < ClaudeEvents.forgetAfter }
   }
 
-  private func digest(_ event: ClaudeEvent) -> News? {
+  private func digest(_ event: ClaudeEvent, lastSeen: Double?) -> [News] {
     let isFresh = Date().timeIntervalSince1970 - event.time < ClaudeEvents.staleAfter
     switch event.event {
     case "UserPromptSubmit":
       started[event.session] = event.time
-      return nil
+      guard isFresh, let lastSeen, let path = event.transcript else { return [] }
+      let days = Int((event.time - lastSeen) / 86400)
+      guard days >= Tip.staleAfterDays,
+        let percent = Transcript.contextPercent(path), percent >= Tip.staleMinimumPercent
+      else { return [] }
+      return [.tip(event, .staleChat(days: days))]
     case "Stop":
       let start = started.removeValue(forKey: event.session) ?? event.time
-      return isFresh
-        ? .finished(event, isLong: event.time - start >= ClaudeEvents.longTask) : nil
+      guard isFresh else { return [] }
+      var result: [News] = [.finished(event, isLong: event.time - start >= ClaudeEvents.longTask)]
+      if let path = event.transcript, let percent = Transcript.contextPercent(path),
+        let tip = memory.contextTip(event.session, percent: percent)
+      {
+        result.append(.tip(event, tip))
+      }
+      return result
     case "PermissionRequest", "Notification":
       defer { lastAsk[event.session] = event.time }
       let isRepeat =
         event.event == "Notification" && event.time - (lastAsk[event.session] ?? 0) < 15
-      return isFresh && !isRepeat ? .needsYou(event) : nil
-    default: return nil
+      return isFresh && !isRepeat ? [.needsYou(event)] : []
+    default: return []
     }
   }
 }
