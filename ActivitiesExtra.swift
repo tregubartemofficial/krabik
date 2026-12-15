@@ -221,11 +221,25 @@ func drawExtraProp(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int)
     let arts = [["CCCCCCC", "CCCCCC.", "CCCCC.."], ["...C...", "..CCC..", ".CCCCC."], ["C...C", ".C.C.", "..C.."], ["C...C", ".CCC.", "..C..", "..C.."]]
     canvas.stamp(arts[fold], left + 6, ground - 7)
   case .knit:
-    let length = min(30, 4 + t / 9)
-    for c in 0..<length { canvas.set(left + 5 + c, ground - 2 - (c / 8) % 2, c % 2 == 0 ? "H" : "N") }
-    canvas.line(left + 6, top + 4, left + 13, ground - 5, "L")
-    canvas.line(left + 13, top + 4, left + 7, ground - 5, "L")
-    canvas.ellipse(Double(left + 25 + min(8, length / 4)), Double(ground - 2), 3, 2, "H")
+    // The finished part grows to the right, in wide stripes with a fringe at the end.
+    let length = min(18, 4 + t / 14)
+    for c in 0..<length {
+      canvas.fill((left + 10 + c)...(left + 10 + c), (ground - 3)...(ground - 1), (c / 3) % 2 == 0 ? "H" : "N")
+    }
+    canvas.set(left + 10 + length, ground - 3, "C")
+    canvas.set(left + 10 + length, ground - 1, "C")
+    // The yarn runs along the ground from a round ball on the left.
+    canvas.line(left - 4, ground - 1, left + 6, ground - 1, "H")
+    canvas.stamp(
+      (t / 8) % 2 == 0
+        ? [".HHH.", "HCHHH", "HHCHC", "HHHCH", ".HHH."]
+        : [".HHH.", "HHHCH", "HHCHH", "HCHHC", ".HHH."], left - 8, ground - 5)
+    // Crossed needles below the face, with round ends. They tap as the pet knits.
+    let tap = (t / 8) % 2
+    canvas.line(left + 5, ground - 4 + tap, left + 9, ground - 1, "C")
+    canvas.line(left + 11, ground - 3 - tap, left + 7, ground - 1, "C")
+    canvas.set(left + 5, ground - 4 + tap, "Y")
+    canvas.set(left + 11, ground - 3 - tap, "Y")
   case .picnic:
     for row in 0..<5 { for col in 0..<18 {
       canvas.set(left + 18 + col, ground - 5 + row, (row + col) % 4 < 2 ? "R" : "C")

@@ -635,7 +635,9 @@ final class Pet {
     if styled {
       applyPose(style.pose, to: &scene, ticks: ticks)
       emitStyle(style, ticks)
-      scene.accessory = style.accessory
+      // A worn scarf would blend with the one being knitted.
+      let hidesScarf = scene.prop == .knit && style.accessory == .scarf
+      scene.accessory = hidesScarf ? .none : style.accessory
     } else {
       scene.accessory = ambientAccessory()
     }
