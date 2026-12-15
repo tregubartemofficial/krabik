@@ -817,8 +817,10 @@ final class Chat: NSObject, NSTextFieldDelegate {
     let next = news.removeFirst()
     pendingAction = nil
     noteURL = nil
+    let plan = pet.moment == .planReady ? pet.momentAim : nil
     pet.halt()
     pet.setMood(next.mood)
+    if let plan { pet.start(.planReady, aim: plan) }
     showNews(next)
     quietTicks = 0
     closeAfter = next.isSticky ? .max : Chat.newsCloseTicks

@@ -137,7 +137,8 @@ The pet deletes each event after reading it. It reads chat titles from the trans
 Nothing of this leaves the Mac. `python3 hooks.py remove` removes the hooks. A backup is made before each change.
 
 The pet turns tool events into local animation categories: reading, searching, coding, testing, building, Git,
-deploying and failures. Raw commands and tool input are not saved in its event files.
+deploying and failures. In plan mode it draws blueprints instead, holds the sheet up when the plan is ready and
+rolls it up when you approve it. Raw commands and tool input are not saved in its event files.
 
 ## Claude limits
 

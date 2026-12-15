@@ -27,6 +27,81 @@ private func hourglass(_ canvas: inout Canvas, _ col: Int, _ row: Int, top amoun
   if upper > 0.05 && upper < 0.95 { canvas.set(col + 2, row + 3, "Y") }
 }
 
+// MARK: - Blueprint
+
+/// One drawing: unroll the sheet, draw, admire it, roll the sheet up.
+let blueprintCycle = 240
+
+/// Each drawing is a list of strokes (x0, y0, x1, y1) on a 17 x 11 sheet.
+private let plans: [[(Int, Int, Int, Int)]] = [
+  // House
+  [(3, 9, 13, 9), (13, 9, 13, 5), (14, 5, 8, 1), (8, 1, 2, 5), (3, 5, 13, 5), (3, 5, 3, 9),
+    (6, 9, 6, 7), (6, 7, 8, 7), (8, 7, 8, 9), (11, 7, 11, 7)],
+  // Rocket
+  [(8, 1, 6, 3), (6, 3, 6, 7), (6, 7, 10, 7), (10, 7, 10, 3), (10, 3, 8, 1), (8, 4, 8, 5),
+    (5, 6, 4, 8), (11, 6, 12, 8), (7, 9, 9, 9)],
+  // Robot
+  [(5, 2, 11, 2), (11, 2, 11, 6), (11, 6, 5, 6), (5, 6, 5, 2), (7, 4, 7, 4), (9, 4, 9, 4),
+    (8, 1, 8, 1), (8, 7, 8, 7), (4, 8, 12, 8), (4, 9, 4, 9), (12, 9, 12, 9)],
+]
+
+private func planPoints(_ index: Int) -> [(col: Int, row: Int)] {
+  plans[index % plans.count].flatMap { x0, y0, x1, y1 in
+    let steps = max(abs(x1 - x0), abs(y1 - y0), 1)
+    return (0...steps).map { i in
+      let u = Double(i) / Double(steps)
+      return (
+        x0 + Int((Double(x1 - x0) * u).rounded()), y0 + Int((Double(y1 - y0) * u).rounded())
+      )
+    }
+  }
+}
+
+private func drawSheet(_ canvas: inout Canvas, _ col: Int, _ row: Int, width: Int, height: Int) {
+  guard width > 0, height > 0 else { return }
+  for r in 0..<height {
+    for c in 0..<width { canvas.set(col + c, row + r, r % 4 == 1 && c % 4 == 0 ? "Z" : "B") }
+  }
+}
+
+/// Draws the first part of a plan. Returns the place of the pencil tip.
+@discardableResult
+private func drawPlan(
+  _ index: Int, _ progress: Double, _ canvas: inout Canvas, _ col: Int, _ row: Int
+) -> (col: Int, row: Int) {
+  let points = planPoints(index)
+  let count = max(1, min(points.count, Int(Double(points.count) * progress)))
+  for point in points.prefix(count) { canvas.set(col + point.col, row + point.row, "X") }
+  return (col + points[count - 1].col, row + points[count - 1].row)
+}
+
+private func drawDrafting(_ t: Int, _ canvas: inout Canvas, _ left: Int, _ top: Int) {
+  let step = t % blueprintCycle
+  let col = left + 18
+  let row = top - 4
+  // The easel
+  canvas.line(col + 4, row + 10, col + 2, groundRow - 1, "W")
+  canvas.line(col + 12, row + 10, col + 14, groundRow - 1, "W")
+  canvas.fill((col - 1)...(col + 17), (row - 1)...(row - 1), "W")
+
+  let height = step < 20 ? step * 11 / 20 : step < 220 ? 11 : (blueprintCycle - step) * 11 / 20
+  drawSheet(&canvas, col, row, width: 17, height: height)
+  canvas.fill(col...(col + 16), (row + height)...(row + height), "C")
+
+  let shoulder = (col: left + 15, row: top + 5)
+  var tip = (col: left + 20, row: top + 8)
+  if step >= 20 && step < 220 {
+    let end = drawPlan(
+      t / blueprintCycle, Double(step - 20) / 150, &canvas, col, row)
+    if step < 170 { tip = end }
+  }
+  // The arm stretches to the pencil, whose tip follows the line.
+  let grip = (col: tip.col - 2, row: tip.row + 2)
+  canvas.line(shoulder.col, shoulder.row, grip.col, grip.row, "O")
+  canvas.set(tip.col - 1, tip.row + 1, "Y")
+  canvas.set(grip.col, grip.row, "Y")
+}
+
 func codeScene(_ m: Moment, _ c: MomentCtx) -> Scene {
   var s = Scene()
   let t = c.t
@@ -58,6 +133,21 @@ func codeScene(_ m: Moment, _ c: MomentCtx) -> Scene {
     s.lookX = 1
     s.rightArm = (t / 10) % 2 == 0 ? .up : .side
     s.legs = (t / 10) % 2 == 0 ? .stand : .short
+  case .blueprint:
+    s.lookX = 1
+    s.rightArm = .hidden
+    let step = t % blueprintCycle
+    if step > 180 && step < 220 { s.eyes = .happy }
+  case .planReady:
+    s.leftArm = .up
+    s.rightArm = .up
+    s.eyes = t % 90 < 5 ? .blink : .open
+    s.lookX = (t / 60) % 3 - 1
+  case .planApproved:
+    s.leftArm = .up
+    s.rightArm = .up
+    s.eyes = .happy
+    s.lift = lift(t, from: 45, length: 18, height: 3)
   case .testsPass:
     s.leftArm = .up
     s.rightArm = .up
@@ -214,6 +304,22 @@ func drawCode(
     } else {
       canvas.line(left + 17, top + 3, left + 21, ground - 5, "W")
       canvas.fill((left + 20)...(left + 22), (ground - 6)...(ground - 4), "D")
+    }
+  case .blueprint:
+    drawDrafting(t, &canvas, left, top)
+  case .planReady:
+    drawSheet(&canvas, left, top - 11, width: 17, height: 11)
+    drawPlan(s.aim, 1, &canvas, left, top - 11)
+    if (t / 20) % 2 == 0 { canvas.stamp(glyphArt("?", "Y"), left + 21, top - 8) }
+  case .planApproved:
+    let width = max(3, 17 - t / 2)
+    let col = left + (17 - width) / 2
+    if width > 3 {
+      drawSheet(&canvas, col, top - 11, width: width, height: 11)
+    } else {
+      canvas.fill(left...(left + 17), (top - 5)...(top - 4), "B")
+      for end in [left, left + 17] { canvas.fill(end...end, (top - 5)...(top - 4), "C") }
+      canvas.fill((left + 8)...(left + 9), (top - 5)...(top - 4), "R")
     }
   case .testsPass:
     let grow = min(1.0, Double(t) / 10)

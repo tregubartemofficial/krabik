@@ -170,6 +170,22 @@ final class ClaudeEvents {
   /// Turns raw hook data into a small, non-sensitive animation category. Command text and tool input
   /// are inspected in the short-lived hook process and are never written to the event file.
   private static func codeAction(for event: String, json: [String: Any]) -> CodeAction? {
+    let tool = (json["tool_name"] as? String ?? "").lowercased()
+    if tool == "exitplanmode" {
+      switch event {
+      case "PreToolUse", "PermissionRequest": return .planReady
+      case "PostToolUse": return .planApproved
+      case "PostToolUseFailure": return .planning
+      default: return nil
+      }
+    }
+    if json["permission_mode"] as? String == "plan" {
+      switch event {
+      case "UserPromptSubmit", "PreToolUse": return .planning
+      case "PostToolUse", "PostToolUseFailure": return nil
+      default: break
+      }
+    }
     switch event {
     case "UserPromptSubmit": return .promptStarted
     case "PermissionRequest": return .permission
@@ -180,7 +196,6 @@ final class ClaudeEvents {
     default: break
     }
 
-    let tool = (json["tool_name"] as? String ?? "").lowercased()
     let input = json["tool_input"] as? [String: Any] ?? [:]
     let command = (input["command"] as? String ?? input["cmd"] as? String ?? "").lowercased()
     let failure = event == "PostToolUseFailure"

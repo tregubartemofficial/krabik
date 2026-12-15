@@ -21,6 +21,7 @@ enum Moment: String, CaseIterable {
   // Claude Code
   case readFile, search, writeCode, runTests, build, testsPass, testsFail, error, permission
   case longOp, git, conflict, deploy, taskDone
+  case blueprint, planReady, planApproved
   // Rare visitors
   case ufo, portal, meteor, ghost, chest, butterfly, clone, frog, glitch, wish
   // Time and season
@@ -35,7 +36,7 @@ enum Moment: String, CaseIterable {
       .angry, .net:
       return .cursor
     case .readFile, .search, .writeCode, .runTests, .build, .testsPass, .testsFail, .error,
-      .permission, .longOp, .git, .conflict, .deploy, .taskDone:
+      .permission, .longOp, .git, .conflict, .deploy, .taskDone, .blueprint, .planReady, .planApproved:
       return .code
     case .ufo, .portal, .meteor, .ghost, .chest, .butterfly, .clone, .frog, .glitch, .wish:
       return .rare
@@ -64,7 +65,9 @@ enum Moment: String, CaseIterable {
     case .hideBox: return 160
     case .readFile, .search, .testsPass, .taskDone, .error: return 130
     case .writeCode, .git, .conflict, .deploy, .testsFail, .snowball: return 170
-    case .runTests, .build: return 1800
+    case .runTests, .build, .blueprint: return 1800
+    case .planReady: return 3600
+    case .planApproved: return 90
     case .permission: return 190
     case .longOp: return 260
     case .ufo: return 320
@@ -81,13 +84,14 @@ enum Moment: String, CaseIterable {
     case .search: return .detective
     case .runTests: return .goggles
     case .build: return .helmet
+    case .blueprint, .planReady, .planApproved: return .pencil
     case .exercise: return .headband
     case .disco: return .headphones
     default: return nil
     }
   }
 
-  var isLoop: Bool { self == .runTests || self == .build }
+  var isLoop: Bool { [.runTests, .build, .blueprint, .planReady].contains(self) }
 }
 
 struct MomentCtx {
@@ -178,7 +182,7 @@ func momentScene(_ m: Moment, _ c: MomentCtx) -> Scene {
   switch m {
   case .stumble where c.t < 48, .findCoin where c.t < 30, .outlet where c.t < 90, .butterfly:
     scene.turn = heading
-  case .runTests, .build, .permission, .git, .deploy, .testsFail, .portal, .chest, .clone, .ghost,
+  case .runTests, .build, .blueprint, .permission, .git, .deploy, .testsFail, .portal, .chest, .clone, .ghost,
     .sweep, .highFive, .magnifier, .grabCursor, .laserPlay:
     scene.turn = scene.lookX * 2
   default: break
@@ -206,6 +210,7 @@ enum CodeAction: String, Codable {
   case promptStarted, read, search, code, testStarted, testPassed, testFailed
   case buildStarted, buildFinished, buildFailed, git, conflict
   case deployStarted, deployFinished, failed, permission, done
+  case planning, planReady, planApproved
 }
 
 struct CursorMemory {
@@ -380,7 +385,8 @@ extension Pet {
   // MARK: Claude Code
 
   func react(to action: CodeAction) {
-    guard !dragging, mood == nil, energy != .empty else { return }
+    // The raised plan stays up under an open bubble, so it must also hear the answer.
+    guard !dragging, mood == nil || moment == .planReady, energy != .empty else { return }
     func light(_ m: Moment) {
       guard !asleep, moment == nil, ticks - reactionAt > 360 else { return }
       reactionAt = ticks
@@ -415,7 +421,23 @@ extension Pet {
     case .conflict: result(.conflict)
     case .deployStarted: result(.deploy)
     case .deployFinished: break
-    case .permission: result(.permission)
+    case .permission:
+      // The plan is a question too: keep holding it up.
+      if moment != .planReady { result(.permission) }
+    case .planning:
+      if workStart == nil {
+        workStart = ticks
+        longOpShown = false
+      }
+      if moment == .planReady { result(.blueprint) } else { loop(.blueprint) }
+    case .planReady:
+      guard moment != .planReady else { return }
+      let drawing = moment == .blueprint ? momentTicks / blueprintCycle : 0
+      reactionAt = ticks
+      start(.planReady, aim: drawing)
+    case .planApproved:
+      reactionAt = ticks
+      start(.planApproved, aim: moment == .planReady ? momentAim : 0)
     case .done:
       workStart = nil
       result(.taskDone)

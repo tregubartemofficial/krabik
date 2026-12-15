@@ -102,7 +102,7 @@ final class World {
 enum Pose: CaseIterable { case normal, sleepy, happy, angry, thoughtful }
 
 enum Accessory: CaseIterable {
-  case none, glasses, headphones, scarf, nightcap, detective, helmet, goggles, cup, headband
+  case none, glasses, headphones, scarf, nightcap, detective, helmet, goggles, cup, headband, pencil
 }
 
 enum Effect: CaseIterable {
@@ -214,6 +214,8 @@ func drawAccessory(
     canvas.overlay(["..YYYYYY..", ".YYYYYYYY.", "YYYYYYYYYYYY"], left + 3, top - 2)
   case .cup:
     canvas.stamp(["MMM.", "MMMM", "MMM.", "MMM."], left - 3, top + 3)
+  case .pencil:
+    canvas.overlay(["H....", ".YY..", "...YC"], left + 1, top - 2)
   case .headband:
     canvas.overlay(["HHHHHHHHHHHH"], left + 3, top)
     canvas.overlay(["HH", "H."], left + 13, top + 1)
