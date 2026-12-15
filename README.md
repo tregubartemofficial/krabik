@@ -33,6 +33,7 @@ Quit: 🐾 → **Quit Claude Pet**.
 | `Permissions.swift`  | What can be allowed from the bubble                |
 | `GitHub.swift`       | CI and review requests                             |
 | `Notifications.swift` | Mac notifications                                 |
+| `Limits.swift`       | Claude plan limits                                 |
 | `Clipboard.swift`    | Actions for copied text                            |
 | `Health.swift`       | Water, exercise                                    |
 | `HealthForm.swift`   | Window with your data                              |
@@ -123,6 +124,14 @@ path, the first line of the answer and, for a permission, the requested action. 
 titles from the transcripts when you open the menu. Nothing of this leaves the Mac. `python3 hooks.py remove`
 removes the hooks. A backup is made before each change.
 
+## Claude limits
+
+The number next to 🐾 is how much of the 5-hour session limit is used. 🐾 → Claude limits shows the week too and
+when they reset. The pet warns you at 80% and 95%.
+Its energy follows the session limit: from 80% it walks slowly and yawns under a low battery, from 95% it sleeps
+under a blanket, and after the reset it recharges. You can still chat, play and drag it at any time. It asks `claude -p "/usage"` every 5 minutes, which uses no
+tokens. You can also ask in chat: "how much of my limit is left?"
+
 ## GitHub
 
 Every 90 seconds the pet checks the watched repositories through `gh`, which must be signed in. It tells you when:
@@ -173,7 +182,7 @@ The goal is a rough estimate, not medical advice.
 
 ## Settings
 
-🐾 → Settings: size, shortcuts, playfulness, Claude Code news, Allow and Deny in the bubble, GitHub, hiding in calls, sounds, start at login.
+🐾 → Settings: size, shortcuts, playfulness, Claude Code news, Allow and Deny in the bubble, GitHub, hiding in calls, sound (choosing one plays it), start at login.
 
 ## Customize
 

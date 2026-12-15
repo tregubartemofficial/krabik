@@ -2,9 +2,15 @@ import Cocoa
 
 enum Mood: String, CaseIterable {
   case listening, thinking, researching, reminding, drinking, exercising
+  case tired, exhausted, recharged
   case neutral, happy, laugh, love, sad, angry, surprised, confused, cool, shy, proud, sleepy
 
-  static let replies = allCases.filter { ![.listening, .thinking, .researching, .reminding, .drinking, .exercising].contains($0) }
+  static let replies = allCases.filter { mood in
+    ![
+      .listening, .thinking, .researching, .reminding, .drinking, .exercising, .tired, .exhausted,
+      .recharged,
+    ].contains(mood)
+  }
 }
 
 private let exclamationArt = ["RR", "RR", "RR", "..", "RR"]
@@ -44,6 +50,22 @@ func moodScene(_ mood: Mood, t: Int, speaking: Bool) -> Scene {
     scene.rightArm = (t / 30) % 2 == 0 ? .side : .hidden
     scene.eyes = (t / 30) % 2 == 0 ? .open : .happy
     scene.lookX = 1
+  case .tired:
+    scene.legs = .short
+    scene.eyes = (t / 25) % 3 == 2 ? .closed : .blink
+    scene.mouthOpen = (30..<55).contains(t % 110)
+    if scene.mouthOpen {
+      scene.rightArm = .up
+      scene.eyes = .closed
+    }
+  case .exhausted:
+    scene.legs = .tucked
+    scene.eyes = .closed
+  case .recharged:
+    scene.eyes = t < 40 ? .wide : .happy
+    scene.leftArm = t < 40 ? .side : .up
+    scene.rightArm = t < 40 ? .side : .up
+    scene.lift = t < 40 ? 0 : Int((abs(sin(Double(t) * 0.25)) * 6).rounded())
   case .exercising:
     let up = (t / 10) % 2 == 0
     scene.leftArm = up ? .up : .side
@@ -106,6 +128,17 @@ func moodScene(_ mood: Mood, t: Int, speaking: Bool) -> Scene {
   return scene
 }
 
+private func drawBattery(
+  _ cells: Int, _ color: Character, on canvas: inout Canvas, left: Int, top: Int
+) {
+  canvas.fill(left...(left + 9), top...(top + 4), "L")
+  canvas.fill((left + 1)...(left + 8), (top + 1)...(top + 3), "E")
+  canvas.fill((left + 10)...(left + 10), (top + 1)...(top + 3), "L")
+  for cell in 0..<cells {
+    canvas.fill((left + 1 + cell * 2)...(left + 2 + cell * 2), (top + 1)...(top + 3), color)
+  }
+}
+
 func drawMood(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
   if scene.mouthOpen { canvas.fill((left + 8)...(left + 9), (top + 5)...(top + 6), "E") }
   guard let mood = scene.mood else { return }
@@ -138,6 +171,18 @@ func drawMood(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
     canvas.fill((left + 1)...(left + 16), (top - 10)...(top - 5), "C")
     canvas.fill((left + 8)...(left + 9), (top - 10)...(top - 7), "R")
     canvas.fill((left + 8)...(left + 9), (top - 5)...(top - 5), "R")
+  case .tired: drawBattery(1, "F", on: &canvas, left: left + 4, top: top - 8)
+  case .recharged:
+    let cells = min(4, t / 10 + 1)
+    drawBattery(cells, "V", on: &canvas, left: left + 4, top: top - 9)
+  case .exhausted:
+    let breath = (t / 25) % 2
+    canvas.fill((left - 1)...(left + 18), (groundRow - 3 - breath)...(groundRow - 1), "Z")
+    canvas.fill((left - 1)...(left + 18), (groundRow - 4 - breath)...(groundRow - 4 - breath), "C")
+    for c in stride(from: left + 1, to: left + 18, by: 5) {
+      canvas.fill(c...(c + 1), (groundRow - 2)...(groundRow - 2), "N")
+    }
+    drawBattery((t / 15) % 2, "R", on: &canvas, left: left + 4, top: top - 8)
   case .drinking:
     let isSipping = (t / 30) % 2 == 1
     let glass = ["M...M", "MZZZM", "MZCZM", "MZZZM", "MZZZM", "MMMMM"]
@@ -171,6 +216,9 @@ extension Pet {
       emit(puffArt, t % 20 == 0 ? 6 : 25, 12, t % 20 == 0 ? -0.3 : 0.3, -0.3, 18)
     case .cool where t % 25 == 0, .proud where t % 18 == 0:
       emit(sparkleArt, CGFloat.random(in: 5...28), CGFloat.random(in: 9...18), 0, -0.05, 14)
+    case .recharged where t % 10 == 0:
+      emit(sparkleArt, CGFloat.random(in: 4...28), CGFloat.random(in: 8...20), 0, -0.1, 14)
+    case .exhausted where t % 45 == 0: emit(sleepArt, 25, 13, 0.08, -0.2, 55)
     case .sleepy where t % 40 == 0:
       emit(sleepArt, 24, 15, 0.08, -0.2, 55)
     default: break

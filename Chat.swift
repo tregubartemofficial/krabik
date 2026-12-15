@@ -53,6 +53,7 @@ struct Context {
   var notes: [(name: String, title: String)] = []
   var health: String?
   var glass = 250
+  var limits: String?
 }
 
 enum Notes {
@@ -197,6 +198,8 @@ final class Brain {
     Water and exercise: \(context.health ?? "not set up. The user can do it in the paw menu, Health").
     If it is set up and the user says they drank water, add [water:ML]; a glass is \(context.glass) ml. If they
     say they did an exercise, add [exercise:done]. You are not a doctor: for health problems, suggest one.
+
+    The user's Claude plan limits: \(context.limits ?? "unknown").
 
     Your saved notes are listed below. When the user asks about something they may cover, reply with
     only [read:FILE.md] (several separated by commas, at most 3). You then get their text and answer.
@@ -586,6 +589,7 @@ final class Chat: NSObject, NSTextFieldDelegate {
   private var isNews: Bool { current != nil }
   private var deferred: (() -> Void)?
   var isQuiet: () -> Bool = { false }
+  var limits: () -> String? = { nil }
   var startPomodoro: () -> Void = {}
   var stopPomodoro: () -> Void = {}
 
@@ -786,7 +790,7 @@ final class Chat: NSObject, NSTextFieldDelegate {
     quietTicks = 0
     closeAfter = next.isSticky ? .max : Chat.newsCloseTicks
     present()
-    if Settings.sounds { NSSound(named: "Glass")?.play() }
+    if Settings.sounds { NSSound(named: Settings.soundName)?.play() }
   }
 
   private func present() {
@@ -844,7 +848,7 @@ final class Chat: NSObject, NSTextFieldDelegate {
     let context = Context(
       actions: pet.actionNames, facts: store.facts, reminders: store.reminders,
       notes: Notes.list(), health: health.chatSummary,
-      glass: health.profile?.glass ?? 250)
+      glass: health.profile?.glass ?? 250, limits: limits())
     brain.ask(message, context: context, progress: progress) { [weak self] result in
       guard let self else { return }
       if self.isQuiet() && !self.isOpen {

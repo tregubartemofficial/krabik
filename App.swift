@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   let pomodoro = Pomodoro()
   let events = ClaudeEvents()
   let gitHub = GitHub()
+  let limits = Limits()
   let notifications = Notifications()
   let pet = Pet(progress: Progress(store: Settings.defaults))
   lazy var chat = Chat(pet: pet, store: store, health: health)
@@ -48,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     events.prepare()
     if Settings.macNotifications { notifications.start() }
     chat.isQuiet = { [weak self] in self?.isQuiet ?? false }
+    chat.limits = { [limits] in limits.summary }
     chat.startPomodoro = { [weak self] in self?.startPomodoro() }
     chat.stopPomodoro = { [weak self] in self?.pomodoro.stop() }
     pet.window.orderFrontRegardless()
@@ -132,12 +134,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     if seconds % 10 == 0 { checkHealth() }
     if seconds % 30 == 0 { notifications.refresh() }
     for news in events.poll() where Settings.watchClaude { react(to: news) }
+    if seconds % Limits.interval == 8 { checkLimits() }
     if Settings.watchGitHub && seconds % GitHub.interval == 5 {
       gitHub.poll(Settings.repositories) { [weak self] alerts in
         alerts.forEach { self?.react(to: $0) }
       }
     }
     updateStatus()
+  }
+
+  private func checkLimits() {
+    let before = limits.session?.percent
+    limits.poll { [weak self] warnings in
+      guard let self else { return }
+      let now = self.limits.session?.percent
+      self.pet.energy = Limits.energy(now)
+      for text in warnings {
+        let mood: Mood = self.pet.energy == .empty ? .exhausted : .tired
+        self.chat.announce(Chat.News(text: text, mood: mood))
+      }
+      if Limits.isRecharged(from: before, to: now) {
+        self.chat.announce(
+          Chat.News(text: "Your Claude session limit is fresh again!", mood: .recharged))
+      }
+      self.updateStatus()
+    }
   }
 
   private func checkHealth() {
@@ -252,6 +273,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
   private func updateStatus() {
     var title = isQuiet ? "💤" : "🐾"
+    if Settings.showLimit, let session = limits.session { title += " \(session.percent)%" }
     if let phase = pomodoro.phase {
       title += " \(phase == .focus ? "🍅" : "☕️")\(pomodoro.minutesLeft())m"
     }
@@ -289,6 +311,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     menu.addItem(
       submenu(
         waiting > 0 ? "Claude Code (\(waiting) waiting)" : "Claude Code", sessionItems()))
+    let percents = limits.all.prefix(2).map { "\($0.percent)%" }.joined(separator: ", ")
+    menu.addItem(
+      submenu(percents.isEmpty ? "Claude limits" : "Claude limits (\(percents))", limitItems()))
     let reviews = gitHub.reviews.count
     menu.addItem(
       submenu(reviews > 0 ? "GitHub (\(reviews) to review)" : "GitHub", gitHubItems()))
@@ -354,6 +379,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     items.append(.separator())
     items += Pet.moves.map { move in ActionItem(move) { [pet] in pet.perform(move) } }
     return items
+  }
+
+  private func limitItems() -> [NSMenuItem] {
+    var items = limits.all.map { caption($0.line) }
+    if let problem = limits.problem { items.append(caption(problem)) }
+    if items.isEmpty { items.append(caption("Checking...")) }
+    return items + [
+      .separator(),
+      ActionItem("Refresh") { [weak self] in self?.checkLimits() },
+      ActionItem("Open usage page") {
+        NSWorkspace.shared.open(URL(string: "https://claude.ai/settings/usage")!)
+      },
+    ]
   }
 
   private func healthItems() -> [NSMenuItem] {
@@ -470,6 +508,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         self?.registerShortcuts()
       }
     }
+    let soundItems: [NSMenuItem] =
+      [ActionItem("Off", checked: !Settings.sounds) { Settings.sounds = false }, .separator()]
+      + Settings.soundNames.map { name in
+        ActionItem(name, checked: Settings.sounds && Settings.soundName == name) {
+          Settings.sounds = true
+          Settings.soundName = name
+          NSSound(named: name)?.play()
+        }
+      }
     let moods = Playfulness.allCases.map { level in
       ActionItem(level.rawValue, checked: Settings.playfulness == level) { [pet] in
         Settings.playfulness = level
@@ -492,11 +539,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Settings.macNotifications.toggle()
         if Settings.macNotifications { self?.notifications.start() }
       },
+      ActionItem("Session limit in the menu bar", checked: Settings.showLimit) { [weak self] in
+        Settings.showLimit.toggle()
+        self?.updateStatus()
+      },
       ActionItem("Watch GitHub", checked: Settings.watchGitHub) { Settings.watchGitHub.toggle() },
       ActionItem("Hide during calls", checked: Settings.hideInCalls) {
         Settings.hideInCalls.toggle()
       },
-      ActionItem("Sounds", checked: Settings.sounds) { Settings.sounds.toggle() },
+      submenu("Sound", soundItems),
       ActionItem("Start at login", checked: LoginItem.isOn) { LoginItem.set(!LoginItem.isOn) },
     ]
   }
@@ -551,6 +602,13 @@ enum Main {
         let names = ["not asked yet", "denied", "allowed", "provisional"]
         let status = settings.authorizationStatus.rawValue
         print("Mac notifications:", names.indices.contains(status) ? names[status] : "\(status)")
+        exit(0)
+      }
+      RunLoop.main.run()
+    case "--limits":
+      let limits = Limits()
+      limits.poll { warnings in
+        print((limits.all.map(\.line) + warnings + [limits.problem ?? "ok"]).joined(separator: "\n"))
         exit(0)
       }
       RunLoop.main.run()

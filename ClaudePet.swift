@@ -33,6 +33,7 @@ let palette: [Character: NSColor] = [
   "S": NSColor(srgbRed: 0.75, green: 0.4, blue: 0.3, alpha: 1),
   "P": NSColor(srgbRed: 0.45, green: 0.16, blue: 0.32, alpha: 1),
   "M": NSColor(srgbRed: 0.7, green: 0.68, blue: 0.64, alpha: 1),
+  "V": NSColor(srgbRed: 0.35, green: 0.75, blue: 0.4, alpha: 1),
   "W": NSColor(srgbRed: 0.6, green: 0.38, blue: 0.2, alpha: 1),
 ]
 
@@ -241,6 +242,8 @@ final class PetView: NSView {
 
 // MARK: - Behaviour
 
+enum Energy { case full, low, empty }
+
 final class Pet {
   static let gravity: CGFloat = 0.6
   static let jetGravity: CGFloat = 0.15
@@ -288,6 +291,8 @@ final class Pet {
   var runTarget: CGFloat?
   var runTicks = 0
   var onClick: (() -> Bool)?
+  var energy: Energy = .full { didSet { if energy != oldValue { energyTicks = 0 } } }
+  var energyTicks = 0
   var mood: Mood?
   var moodTicks = 0
   var isSpeaking = false
@@ -684,6 +689,17 @@ final class Pet {
       emitMood(mood, moodTicks)
       return moodScene(mood, t: moodTicks, speaking: isSpeaking)
     }
+    if energy == .empty && waveTicks == 0 {
+      energyTicks += 1
+      emitMood(.exhausted, energyTicks)
+      return moodScene(.exhausted, t: energyTicks, speaking: false)
+    }
+    if energy == .low {
+      energyTicks += 1
+      if energyTicks % 600 < 220 {
+        return moodScene(.tired, t: energyTicks % 600, speaking: false)
+      }
+    }
     if ticks > nextActivity && !hovering {
       startRandomActivity()
       return Scene()
@@ -697,8 +713,8 @@ final class Pet {
       nextChange = ticks + Int.random(in: 60...180)
     }
     guard walking && !hovering else { return Scene() }
-    x += dir * Pet.walkSpeed
-    return Scene(legs: (ticks / 6) % 2 == 0 ? .stepA : .stepB)
+    x += dir * Pet.walkSpeed * (energy == .low ? 0.5 : 1)
+    return Scene(legs: (ticks / (energy == .low ? 12 : 6)) % 2 == 0 ? .stepA : .stepB)
   }
 }
 

@@ -25,7 +25,10 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
     content.body = event.summary ?? "Done"
     content.threadIdentifier = event.session
     content.userInfo = ["event": data]
-    if Settings.sounds { content.sound = .default }
+    if Settings.sounds {
+      content.sound = UNNotificationSound(
+        named: UNNotificationSoundName("\(Settings.soundName).aiff"))
+    }
     center.add(UNNotificationRequest(identifier: event.session, content: content, trigger: nil))
   }
 

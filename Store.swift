@@ -71,9 +71,23 @@ enum Settings {
     get { flag("answerInBubble") }
     set { defaults.set(newValue, forKey: "answerInBubble") }
   }
+  static let soundNames = [
+    "Pop", "Glass", "Tink", "Ping", "Purr", "Bottle", "Blow", "Submarine", "Hero", "Funk",
+  ]
+  static var soundName: String {
+    get {
+      let name = defaults.string(forKey: "soundName") ?? ""
+      return soundNames.contains(name) ? name : soundNames[0]
+    }
+    set { defaults.set(newValue, forKey: "soundName") }
+  }
   static var macNotifications: Bool {
     get { flag("macNotifications") }
     set { defaults.set(newValue, forKey: "macNotifications") }
+  }
+  static var showLimit: Bool {
+    get { flag("showLimit") }
+    set { defaults.set(newValue, forKey: "showLimit") }
   }
   static var watchGitHub: Bool {
     get { flag("watchGitHub") }
