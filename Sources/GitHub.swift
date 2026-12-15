@@ -44,7 +44,7 @@ final class GitHub {
   private(set) var problem: String?
 
   private let queue = DispatchQueue(label: "claude-pet.github")
-  private var login: String?
+  private(set) var login: String?
   private var seenRuns: [String: Set<String>] = [:]
   private var broken: Set<String> = []
   private var seenReviews: Set<String>?
@@ -64,6 +64,21 @@ final class GitHub {
       let range = Range(match.range(at: 1), in: text), !text.contains("..")
     else { return nil }
     return String(text[range])
+  }
+
+  static var tool: String? {
+    ["/opt/homebrew/bin/gh", "/usr/local/bin/gh"]
+      .first(where: FileManager.default.isExecutableFile(atPath:))
+  }
+
+  /// One line for the tour.
+  var status: String {
+    if GitHub.tool == nil { return "⚠️ gh is not installed. Run: brew install gh, then gh auth login" }
+    if !Settings.watchGitHub { return "Turned off in Settings" }
+    if let problem { return "⚠️ \(problem)" }
+    guard let login else { return "Checking..." }
+    let count = Settings.repositories.count
+    return "✅ Signed in as \(login). Repositories watched: \(count)"
   }
 
   // MARK: Alerts
@@ -149,9 +164,7 @@ final class GitHub {
   }
 
   private func get<T: Decodable>(_ type: T.Type, _ path: String) -> T? {
-    let places = ["/opt/homebrew/bin/gh", "/usr/local/bin/gh"]
-    guard let gh = places.first(where: FileManager.default.isExecutableFile(atPath:))
-    else { return nil }
+    guard let gh = GitHub.tool else { return nil }
     let process = Process()
     let output = Pipe()
     process.executableURL = URL(fileURLWithPath: gh)

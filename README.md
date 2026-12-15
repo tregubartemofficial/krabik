@@ -20,26 +20,38 @@ the pet. Run it again after every change to the source. `./build.sh` only builds
 Start it later like any app: Spotlight → "Claude Pet". It has no Dock icon: look for 🐾 in the menu bar.
 Quit: 🐾 → **Quit Claude Pet**.
 
-| File                 | What is inside                                     |
-| -------------------- | -------------------------------------------------- |
-| `App.swift`          | Start, menu, command line options                  |
-| `ClaudePet.swift`    | Drawing, physics, behaviour                        |
-| `Activities.swift`   | Activities                                         |
-| `Moods.swift`        | Emotions                                           |
-| `Chat.swift`         | Chat, speech bubble, notes                         |
-| `Store.swift`        | Settings, memory, reminders, pomodoro              |
-| `ClaudeEvents.swift` | News from Claude Code                              |
-| `CallWatcher.swift`  | Detects calls                                      |
-| `Permissions.swift`  | What can be allowed from the bubble                |
-| `GitHub.swift`       | CI and review requests                             |
-| `Notifications.swift` | Mac notifications                                 |
-| `Limits.swift`       | Claude plan limits                                 |
-| `Tips.swift`         | Tips about long and forgotten chats                |
-| `Clipboard.swift`    | Actions for copied text                            |
-| `Health.swift`       | Water, exercise                                    |
-| `Transitions.swift`  | Smooth changes between scenes and poses            |
-| `HealthForm.swift`   | Window with your data                              |
-| `hooks.py`           | Adds or removes hooks in `~/.claude/settings.json` |
+The first start opens a short tour: the pet, chat, Claude Code, GitHub and health. 🐾 → **Welcome tour...** opens
+it again.
+
+| File                   | What is inside                                     |
+| ---------------------- | -------------------------------------------------- |
+| `Sources/App.swift`    | Start, news, reminders                             |
+| `Menu.swift`, `DataMenu.swift` | The 🐾 menu; export, import, backups       |
+| `Tools.swift`          | Command line options                               |
+| `Tour.swift`           | The tour of the first start                        |
+| `Sprite.swift`, `PetView.swift` | Drawing the mascot                        |
+| `Pet.swift`, `PetMotion.swift`, `PetActions.swift` | State, physics and behaviour |
+| `FrameClock.swift`, `EnergyMeter.swift` | 60 or 30 FPS, and what it costs   |
+| `Activities.swift`, `Moments*.swift` | Activities and short scenes          |
+| `Moods.swift`          | Emotions                                           |
+| `Transitions.swift`    | Smooth changes between scenes and poses            |
+| `Brain.swift`, `Reply.swift` | Talks to Claude, reads the answer            |
+| `Chat.swift`, `ChatLayout.swift`, `Bubble.swift` | Chat and speech bubble   |
+| `Reader.swift`         | Window for long answers                            |
+| `Notes.swift`          | Notes in `~/PetNotes`                              |
+| `Store.swift`          | Settings, memory, reminders, pomodoro              |
+| `Archive.swift`        | File versions, backups                             |
+| `ClaudeEvents.swift`, `HookSetup.swift` | News from Claude Code, its hooks  |
+| `CallWatcher.swift`    | Detects calls                                      |
+| `Permissions.swift`    | What can be allowed from the bubble                |
+| `GitHub.swift`         | CI and review requests                             |
+| `Notifications.swift`  | Mac notifications                                  |
+| `Limits.swift`         | Claude plan limits                                 |
+| `Tips.swift`           | Tips about long and forgotten chats                |
+| `Clipboard.swift`      | Actions for copied text                            |
+| `Health.swift`, `HealthForm.swift` | Water and exercise, window with your data |
+| `Tests/`, `check.sh`   | Unit tests and the smoke check                     |
+| `hooks.py`             | Adds or removes hooks in `~/.claude/settings.json` |
 
 ## Controls
 
@@ -105,6 +117,9 @@ Esc or ⌥Space closes. The input grows with long messages.
 - Links in answers open in the browser. Hover to see the full address.
 - **Notes** are saved as `.md` files in `~/PetNotes`. The pet adds new files there and reads them
   when you ask about them. It never changes or deletes them. While it reads notes, web access is off. Click the link in the bubble or 🐾 → Open notes folder.
+- **Long answers** scroll in the bubble. **Open in a window** shows the whole text in a normal window.
+- Without Claude Code the bubble explains how to install it. Offline it says so, and a message that could not be
+  sent goes back into the input.
 - The conversation is kept in memory only. 🐾 → Forget conversation clears it.
 - The bubble closes by itself after 2 minutes without activity.
 
@@ -200,6 +215,19 @@ The goal is a rough estimate, not medical advice.
 - The pet remembers facts you tell it, like your name or city (up to 40). 🐾 → Memory shows them: click to
   forget. They are stored on this Mac and sent to Claude with your chat messages.
 
+## Your data
+
+🐾 → Settings → My data:
+
+- **Export** writes memory, reminders and health data into one JSON file, as plain text. **Import** reads it, on this
+  or another Mac. It replaces the current data, which is kept as a backup. Reminders from the past are skipped.
+- **Backups** are made once a day and before every import or restore, in
+  `~/Library/Application Support/ClaudePet/Backups`. The last 10 stay.
+- If `state.json` or `health.json` is damaged, the pet restores it from the newest backup, tells you, and keeps the
+  old file next to it. Both files have a `version`; a file from a newer app is copied before it is changed.
+- **Forget everything** also erases the facts in the backups. A single forgotten fact stays in older backups until
+  they are replaced. Notes, settings and unlocked activities are not part of the export.
+
 ## Do not disturb
 
 - 🐾 → Do not disturb hides the pet for an hour or until you turn it off.
@@ -210,7 +238,17 @@ The goal is a rough estimate, not medical advice.
 
 ## Settings
 
-🐾 → Settings: size, shortcuts, playfulness, Claude Code news, Allow and Deny in the bubble, GitHub, hiding in calls, sound (choosing one plays it), start at login.
+🐾 → Settings: size, shortcuts, playfulness, animation, my data, Claude Code news, Allow and Deny in the bubble, GitHub, hiding in calls, sound (choosing one plays it), start at login.
+
+**Animation:** in Auto the pet is drawn at 60 FPS while it moves fast and at 30 FPS at rest, in Low Power Mode and
+when the Mac is hot. Nothing is drawn while the pet is hidden or covered. Measure it (this process only, without the
+window server; a second pet appears for a moment):
+
+```sh
+SCENE=rest FPS=auto "build/Claude Pet.app/Contents/MacOS/ClaudePet" --energy 20
+```
+
+`SCENE` is `rest`, `walk`, `sleep` or `laptop`; `FPS` is `auto`, `60` or `30`. Single results vary: repeat them.
 
 ## Customize
 
@@ -219,9 +257,13 @@ Run `./install.sh` afterwards.
 - `palette`: colors. `render(_:)`: the mascot, jetpack and parachute. `heartArt`, `noteArt`, ...: effects.
 - `Activity` in `Activities.swift`: order, durations, `minutesPerUnlock`.
 - `Playfulness` in `Store.swift`: pauses between activities. `Shortcut`: available shortcuts.
-- `Brain` in `Chat.swift`: model, personality prompt, conversation length.
+- `Brain` in `Brain.swift`: model, personality prompt, conversation length.
 - `Mood` in `Moods.swift`: emotions.
 - Constants at the top of `Pet`: gravity, speeds, thresholds, `sleepAfterSeconds`.
+
+Run `./check.sh` after a change. It runs the unit tests (they need the full Xcode), builds the app, draws every preview
+picture and fails if one is missing or blank. It uses a temporary data folder (`CLAUDE_PET_DATA`), so the running pet
+is not affected.
 
 Check the artwork without running the pet (renders the poses into one image):
 

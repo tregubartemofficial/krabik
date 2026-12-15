@@ -59,6 +59,14 @@ struct HealthProfile: Codable, Equatable {
     return min(3500, max(1500, rounded))
   }
 
+  /// False for numbers the form can not produce: they come from an edited file.
+  var isValid: Bool {
+    (0..<24).contains(wake) && (0..<24).contains(sleep) && wake != sleep
+      && Health.drinkRange.contains(glass) && (1...1440).contains(breakEvery)
+      && customGoal.map(HealthProfile.goalRange.contains) ?? true
+      && weight.map((30.0...250.0).contains) ?? true
+  }
+
   var awakeHours: Double { Double((sleep - wake + 24) % 24) }
 }
 
@@ -100,10 +108,14 @@ final class Health {
     var water: Int { drinks.reduce(0, +) }
   }
 
-  private struct State: Codable {
+  struct State: VersionedState {
+    static let currentVersion = 1
+    var version: Int?
     var profile: HealthProfile?
     var days: [String: Day] = [:]
     var wasInvited = false
+
+    var isEmpty: Bool { profile == nil && days.isEmpty }
   }
 
   static let waterPause: Double = 60 * 60
@@ -111,36 +123,45 @@ final class Health {
   static let drinkRange = 1...2000
   static let awayAfter: Double = 5 * 60
 
-  private let file: URL?
-  private var state = State()
+  private let file: StateFile<State>?
+  private(set) var state = State()
+  /// The file was damaged at the start, so the data comes from a backup or is empty.
+  let wasDamaged: Bool
   private var lastWater: Date? = Date().addingTimeInterval(-50 * 60)
   private var activeSeconds: Double = 0
   private var lastExercise: String?
 
   var profile: HealthProfile? { state.profile }
 
-  init(file: URL?) {
-    self.file = file
-    guard let file, let data = try? Data(contentsOf: file) else { return }
-    if let saved = try? JSONDecoder().decode(State.self, from: data) {
+  init(file url: URL?, backup: () -> State? = { nil }) {
+    file = url.map(StateFile.init)
+    switch file?.load() {
+    case .ok(let saved):
       state = saved
-    } else {
-      try? FileManager.default.moveItem(
-        at: file,
-        to: file.appendingPathExtension("broken-\(Int(Date().timeIntervalSince1970))"))
+      wasDamaged = false
+    case .damaged:
+      wasDamaged = true
+      if let saved = backup() { replace(with: saved) }
+    case .missing, nil: wasDamaged = false
     }
   }
 
-  private func save() {
-    guard let file else { return }
-    let encoder = JSONEncoder()
-    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-    do {
-      try FileManager.default.createDirectory(
-        at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-      try encoder.encode(state).write(to: file, options: .atomic)
-      try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
-    } catch { NSLog("Claude Pet could not save health data: \(error.localizedDescription)") }
+  private func save() { file?.save(state) }
+
+  /// Takes data from a backup or an import: it may be old or edited by hand.
+  func replace(with other: State) {
+    var next = State()
+    next.wasInvited = other.wasInvited || other.profile != nil
+    next.profile = other.profile?.isValid == true ? other.profile : nil
+    for key in other.days.keys.sorted().suffix(Health.keptDays) {
+      guard var day = other.days[key] else { continue }
+      day.drinks = day.drinks.filter(Health.drinkRange.contains)
+      day.breaks = min(1000, max(0, day.breaks))
+      next.days[key] = day
+    }
+    state = next
+    activeSeconds = 0
+    save()
   }
 
   func setProfile(_ profile: HealthProfile) {

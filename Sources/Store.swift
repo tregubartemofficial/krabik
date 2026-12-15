@@ -39,7 +39,11 @@ enum Playfulness: String, CaseIterable {
 }
 
 enum Settings {
-  static let defaults = UserDefaults(suiteName: "ClaudePet")!
+  /// Tests and the smoke check set this, so they never touch the data of the real pet.
+  static let testFolder = ProcessInfo.processInfo.environment["CLAUDE_PET_DATA"].map {
+    URL(fileURLWithPath: $0, isDirectory: true)
+  }
+  static let defaults = UserDefaults(suiteName: testFolder == nil ? "ClaudePet" : "ClaudePetTest")!
   static let sizes: [(name: String, pixel: Int)] = [("Small", 2), ("Medium", 3), ("Large", 4)]
 
   private static func flag(_ key: String) -> Bool { defaults.object(forKey: key) as? Bool ?? true }
@@ -101,6 +105,15 @@ enum Settings {
     get { defaults.string(forKey: "playfulness").flatMap(Playfulness.init) ?? .normal }
     set { defaults.set(newValue.rawValue, forKey: "playfulness") }
   }
+  static var frameMode: FrameMode {
+    get { defaults.string(forKey: "frameMode").flatMap(FrameMode.init) ?? .auto }
+    set { defaults.set(newValue.rawValue, forKey: "frameMode") }
+  }
+  /// Unlike the other switches it starts as false: the tour opens once.
+  static var didTour: Bool {
+    get { defaults.bool(forKey: "didTour") }
+    set { defaults.set(newValue, forKey: "didTour") }
+  }
   static var watchClaude: Bool {
     get { flag("watchClaude") }
     set { defaults.set(newValue, forKey: "watchClaude") }
@@ -124,47 +137,54 @@ struct Reminder: Codable, Equatable {
 }
 
 final class Store {
-  static let folder = FileManager.default.homeDirectoryForCurrentUser
+  static let folder =
+    Settings.testFolder
+    ?? FileManager.default.homeDirectoryForCurrentUser
     .appendingPathComponent("Library/Application Support/ClaudePet", isDirectory: true)
   static let maxFacts = 40
   static let maxReminders = 50
 
-  private struct State: Codable {
+  struct State: VersionedState {
+    static let currentVersion = 1
+    var version: Int?
     var facts: [String] = []
     var reminders: [Reminder] = []
+
+    var isEmpty: Bool { facts.isEmpty && reminders.isEmpty }
   }
 
-  private let file: URL?
-  private var state = State() { didSet { save() } }
+  private let file: StateFile<State>?
+  private(set) var state = State() { didSet { file?.save(state) } }
+  /// The file was damaged at the start, so the data comes from a backup or is empty.
+  let wasDamaged: Bool
 
   var facts: [String] { state.facts }
   var reminders: [Reminder] { state.reminders }
 
-  init(file: URL?) {
-    self.file = file
-    guard let file, let data = try? Data(contentsOf: file) else { return }
-    let decoder = JSONDecoder()
-    decoder.dateDecodingStrategy = .iso8601
-    if let saved = try? decoder.decode(State.self, from: data) {
+  init(file url: URL?, backup: () -> State? = { nil }) {
+    file = url.map(StateFile.init)
+    switch file?.load() {
+    case .ok(let saved):
       state = saved
-    } else {
-      try? FileManager.default.moveItem(
-        at: file,
-        to: file.appendingPathExtension("broken-\(Int(Date().timeIntervalSince1970))"))
+      wasDamaged = false
+    case .damaged:
+      wasDamaged = true
+      if let saved = backup() { replace(with: saved, now: Date()) }
+    case .missing, nil: wasDamaged = false
     }
   }
 
-  private func save() {
-    guard let file else { return }
-    let encoder = JSONEncoder()
-    encoder.dateEncodingStrategy = .iso8601
-    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-    do {
-      try FileManager.default.createDirectory(
-        at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-      try encoder.encode(state).write(to: file, options: .atomic)
-      try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
-    } catch { NSLog("Claude Pet could not save its memory: \(error.localizedDescription)") }
+  /// Takes data from a backup or an import: it may be old or edited by hand.
+  func replace(with other: State, now: Date) {
+    var next = State()
+    for fact in other.facts.suffix(Store.maxFacts) where !fact.isEmpty {
+      next.facts.append(String(fact.prefix(200)))
+    }
+    let pending = other.reminders.filter { $0.due > now }.sorted { $0.due < $1.due }
+    next.reminders = pending.prefix(Store.maxReminders).enumerated().map { index, reminder in
+      Reminder(id: index + 1, due: reminder.due, text: String(reminder.text.prefix(300)))
+    }
+    state = next
   }
 
   func remember(_ fact: String) {
