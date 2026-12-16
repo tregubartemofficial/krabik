@@ -337,11 +337,14 @@ func worldScene(_ m: Moment, _ c: MomentCtx) -> Scene {
       s.leftArm = .hidden
       s.rightArm = .hidden
       s.lookY = 1
-    case 70..<84:
-      s.rightArm = .up
+    case 70..<snowballThrown:
+      // Swings back, then throws.
+      if side > 0 { s.rightArm = .up } else { s.leftArm = .up }
+      s.shift = t < snowballThrown - 8 ? 0 : -side
       s.lookX = side
     default:
-      s.eyes = (t / 4) % 2 == 0 ? .happy : .open
+      s.shift = t < snowballThrown + 6 ? side : 0
+      s.eyes = t < snowballThrown + 40 ? .open : .happy
       s.lookX = side
     }
   case .snowman:
@@ -447,16 +450,11 @@ func drawWorld(
     }
   case .snowball:
     if t < 70 {
-      let size = 1 + t / 22
-      canvas.ellipse(Double(left + 9), Double(top + 7), Double(size) + 0.4, Double(size) + 0.4, "X")
-    } else {
-      let k = Double(t - 70)
-      let bx = left + 12 + side * Int(k * 0.9)
-      let by = top + 1 - Int(arc(min(1, k / 40)) * 9) + Int(max(0, k - 40) * 0.2)
-      if by < ground - 1 && t < 150 { canvas.ellipse(Double(bx), Double(by), 1.6, 1.6, "X") }
-      if t >= 100 && t < 112 {
-        canvas.stamp(["X.X.X", ".XXX.", "X.X.X"], left + 12 + side * 36, ground - 3)
-      }
+      let art = snowballArt(at: t)
+      canvas.stamp(art, left + 9 - art.count / 2, top + 7 - art.count / 2)
+    } else if t < snowballThrown {
+      let hand = Pet.snowballHand(side)
+      canvas.stamp(snowballArt, left + hand.col - 2, top + hand.row - 2)
     }
   case .snowman:
     let melt = t > 210 ? (t - 210) / 6 : 0
@@ -556,8 +554,7 @@ extension Pet {
       fx(noteArt, random(-2...20), -3, random(-0.2...0.2), -0.25, 28)
     case .headphones where t > headphonesOn && t % 20 == 0:
       fx(noteArt, t % 40 == 0 ? -3 : 18, -2, random(-0.15...0.15), -0.25, 30)
-    case .snowball where t >= 100 && t < 104:
-      for _ in 0..<3 { fx(["X"], 36, 10, random(-0.4...0.4), random(-0.4 ... -0.1), 12) }
+    case .snowball where t == snowballThrown: throwSnowball()
     case .snowman where t > 150 && t % 14 == 0:
       fx(sparkleArt, random(18...30), random(-4...8), 0, -0.1, 12)
     case .leaves:

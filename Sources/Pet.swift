@@ -108,6 +108,7 @@ final class Pet {
   var roaming = Roaming()
   var toy: Toy?
   var game: Game?
+  var snowball: Snowball?
   /// Something is being dragged over the pet and could be dropped.
   var isCatching = false
   var onDrop: ((NSPasteboard) -> Bool)?

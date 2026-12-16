@@ -27,6 +27,7 @@ extension Pet {
     let hovering = NSRect(x: x, y: y, width: width, height: height).contains(cursor)
 
     stepToy()
+    stepSnowball()
     roam()
     var scene = Scene()
     if dragging {
@@ -104,7 +105,8 @@ extension Pet {
   private var isFastMotion: Bool {
     let old = previousScene
     let new = currentScene
-    return dragging || toy?.isMoving == true || hypot(x - frameStart.x, y - frameStart.y) > 0.1
+    return dragging || toy?.isMoving == true || snowball?.isMoving == true
+      || hypot(x - frameStart.x, y - frameStart.y) > 0.1
       || abs(new.lift - old.lift) > 1 || abs(new.shift - old.shift) > 1
       || particles.contains { max(abs($0.vx), abs($0.vy)) >= Pet.fastParticle }
   }
@@ -130,6 +132,7 @@ extension Pet {
     if isOnScreen() { view.scene = scene }
     moveWindow(to: position)
     toy?.present(part)
+    snowball?.present(part)
   }
 
   private func heldScene() -> Scene {
