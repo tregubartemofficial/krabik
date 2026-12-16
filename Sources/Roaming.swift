@@ -17,7 +17,8 @@ struct Leap {
   enum Goal {
     /// `offset` is from the left edge of the window, so the goal moves with it.
     case ledge(id: Int, offset: CGFloat)
-    case side(id: Int, Side)
+    /// `depth` is from the top edge of the window.
+    case side(id: Int, Side, depth: CGFloat)
   }
   static let crouchTicks = 6
 
@@ -39,6 +40,8 @@ struct Hide {
   static let speed: CGFloat = 0.9
   static let runSpeed: CGFloat = 14
   static let forever = Int.max
+  /// The most cells that show while the pet looks out at the left or the right side.
+  static let peekCells: CGFloat = 14
 
   /// nil: the cover is the edge of the screen.
   let window: Int?
@@ -130,6 +133,8 @@ extension Pet {
     roaming.windows = roaming.read()
     roaming.ledges = Desk.ledges(
       of: roaming.windows, areas: NSScreen.screens.map(\.visibleFrame), pet: size)
+    // Another window came to the front: without this the pet would look out of the middle of it.
+    if let hide = roaming.hide, !isVisible(hide) { detach() }
     guard let perch = roaming.perch else { return }
     if let ledge = roaming.ledges.first(where: { $0.id == perch.id }) {
       roaming.perch?.minX = ledge.minX
@@ -215,10 +220,10 @@ extension Pet {
         leap(to: ledge)
         return true
       }
-      guard roll < 50, let window = roaming.active, let side = leapSide(of: window) else {
+      guard roll < 50, let window = roaming.active, let goal = leapSide(of: window) else {
         return false
       }
-      leap(to: .side(id: window.id, side))
+      leap(to: goal)
       return true
     }
     if let active, active.id != perch.id {
@@ -276,10 +281,10 @@ extension Pet {
         frame.maxY + height <= area(around: NSPoint(x: frame.midX, y: frame.maxY - 1)).maxY
       else { return nil }
       return NSPoint(x: frame.minX + offset, y: frame.maxY)
-    case .side(let id, let side):
+    case .side(let id, let side, let depth):
       guard let frame = roaming.frame(id) else { return nil }
       let x = side == .left ? frame.minX - width : frame.maxX
-      return NSPoint(x: x, y: frame.maxY - sideDepth(of: frame))
+      return NSPoint(x: x, y: sideY(of: frame, depth: depth))
     }
   }
 
@@ -312,12 +317,12 @@ extension Pet {
       guard let ledge = roaming.ledges.first(where: { $0.id == id }) else { return }
       stand(on: ledge)
       thud()
-    case .side(let id, let side):
+    case .side(let id, let side, let depth):
       guard let frame = roaming.frame(id) else { return }
       var hide = Hide(
         window: id, cover: frame, area: area(around: NSPoint(x: frame.midX, y: frame.midY)),
         side: side, out: Hide.full(side), steps: [])
-      hide.depth = sideDepth(of: frame)
+      hide.depth = depth
       hide.isCalling = wantsToCall
       hide.steps = [Hide.Step(side: side, out: 0, hold: 20)] + peek(side, hide)
       roaming.hide = hide
@@ -326,35 +331,92 @@ extension Pet {
 
   // MARK: Behind a window
 
-  private func sideDepth(of frame: NSRect) -> CGFloat {
+  /// Keeps the pet on the screen, also when the window moves partly off it.
+  private func sideY(of frame: NSRect, depth: CGFloat) -> CGFloat {
     let area = area(around: NSPoint(x: frame.midX, y: frame.midY))
-    let y = frame.maxY - height - max(60, frame.height * 0.3)
-    return frame.maxY - max(area.minY, min(area.maxY - height, y))
+    return max(area.minY, min(area.maxY - height, frame.maxY - depth))
   }
 
-  /// The sides of a window with room for that many cells of the pet.
-  private func sides(of frame: NSRect, cells: CGFloat) -> [Side] {
-    let area = area(around: NSPoint(x: frame.midX, y: frame.midY))
-    var sides: [Side] = []
-    if frame.minX - cells * pixel >= area.minX { sides.append(.left) }
-    if frame.maxX + cells * pixel <= area.maxX { sides.append(.right) }
-    return sides
+  /// The frames of the windows in front of this one.
+  private func fronts(of id: Int) -> [NSRect] {
+    roaming.windows.prefix { $0.id != id }.map(\.frame)
   }
 
-  private func nearest(_ sides: [Side], to frame: NSRect) -> Side? {
-    sides.min {
-      abs(x - ($0 == .left ? frame.minX : frame.maxX))
-        < abs(x - ($1 == .left ? frame.minX : frame.maxX))
+  /// What the pet takes up beside a window, with a bit of the window itself: the pet looks out from
+  /// behind an edge only when that edge can be seen.
+  private func sideSpot(_ side: Side, of frame: NSRect, y: CGFloat, cells: CGFloat) -> NSRect {
+    let inside: CGFloat = 12
+    let out = cells * pixel
+    return NSRect(
+      x: side == .left ? frame.minX - out : frame.maxX - inside, y: y, width: out + inside,
+      height: height)
+  }
+
+  /// How far below the top edge the pet can look out at this side. nil when the screen ends there
+  /// or other windows cover the whole side.
+  private func sideDepth(_ side: Side, of id: Int, frame: NSRect, cells: CGFloat) -> CGFloat? {
+    let area = area(around: NSPoint(x: frame.midX, y: frame.midY))
+    let hasRoom =
+      side == .left
+      ? frame.minX - cells * pixel >= area.minX : frame.maxX + cells * pixel <= area.maxX
+    guard hasRoom else { return nil }
+    let fronts = fronts(of: id)
+    let best = sideY(of: frame, depth: height + max(60, frame.height * 0.3))
+    let lowest = max(area.minY, frame.minY)
+    let highest = min(area.maxY, frame.maxY) - height
+    // Right above and right below the windows in front are the nearest free places.
+    let others = fronts.flatMap { [$0.minY - height, $0.maxY] }
+      .filter { $0 >= lowest && $0 <= highest }
+    let free = ([best] + others).filter { y in
+      let spot = sideSpot(side, of: frame, y: y, cells: cells)
+      return !fronts.contains { $0.intersects(spot) }
+    }
+    return free.min { abs($0 - best) < abs($1 - best) }.map { frame.maxY - $0 }
+  }
+
+  /// The sides of a window where that many cells of the pet can be seen.
+  private func sides(
+    of id: Int, frame: NSRect, cells: CGFloat
+  ) -> [(side: Side, depth: CGFloat)] {
+    [Side.left, .right].compactMap { side in
+      sideDepth(side, of: id, frame: frame, cells: cells).map { (side, $0) }
     }
   }
 
-  private func leapSide(of window: DeskWindow) -> Side? {
-    nearest(sides(of: window.frame, cells: CGFloat(mascotCols)), to: window.frame)
+  private func nearest(
+    _ sides: [(side: Side, depth: CGFloat)], to frame: NSRect
+  ) -> (side: Side, depth: CGFloat)? {
+    sides.min {
+      abs(x - ($0.side == .left ? frame.minX : frame.maxX))
+        < abs(x - ($1.side == .left ? frame.minX : frame.maxX))
+    }
+  }
+
+  private func leapSide(of window: DeskWindow) -> Leap.Goal? {
+    let sides = sides(of: window.id, frame: window.frame, cells: CGFloat(mascotCols))
+    return nearest(sides, to: window.frame).map {
+      .side(id: window.id, $0.side, depth: $0.depth)
+    }
+  }
+
+  /// Whether the edge where the pet hides, or is about to look out, is not covered.
+  private func isVisible(_ hide: Hide) -> Bool {
+    guard let id = hide.window, let frame = roaming.windows.first(where: { $0.id == id })?.frame
+    else { return true }
+    let side = hide.steps.first?.side ?? hide.side
+    // On the way to the top it goes to the free part of the edge.
+    if side == .top && hide.side != .top { return roaming.ledges.contains { $0.id == id } }
+    let spot =
+      side == .top
+      ? NSRect(x: frame.minX + hide.along, y: frame.maxY - 1, width: width, height: height)
+        .insetBy(dx: 2, dy: 0)
+      : sideSpot(side, of: frame, y: sideY(of: frame, depth: hide.depth), cells: Hide.peekCells)
+    return !fronts(of: id).contains { $0.intersects(spot) }
   }
 
   private func peek(_ side: Side, _ hide: Hide) -> [Hide.Step] {
     if hide.isCalling {
-      return [Hide.Step(side: side, out: side == .top ? 10 : 14, hold: Hide.forever)]
+      return [Hide.Step(side: side, out: side == .top ? 10 : Hide.peekCells, hold: Hide.forever)]
     }
     return [
       Hide.Step(side: side, out: side == .top ? 8 : 11, hold: Int.random(in: 70...130)),
@@ -375,8 +437,10 @@ extension Pet {
       side: .top, out: Hide.full(.top), steps: [])
     hide.along = x - perch.frame.minX
     hide.isCalling = calling
-    let sides = sides(of: perch.frame, cells: 14)
-    let side = (calling ? nearest(sides, to: perch.frame) : sides.randomElement()) ?? .top
+    let sides = sides(of: perch.id, frame: perch.frame, cells: Hide.peekCells)
+    let spot = calling ? nearest(sides, to: perch.frame) : sides.randomElement()
+    let side = spot?.side ?? .top
+    hide.depth = spot?.depth ?? 0
     hide.steps =
       (calling ? [] : [Hide.Step(side: .top, out: 8, hold: 45)])
       + [Hide.Step(side: .top, out: 0, hold: calling ? 6 : 25)] + peek(side, hide)
@@ -424,8 +488,8 @@ extension Pet {
       if active == nil || active?.id == perch.id { return hideBehind(calling: true) }
     }
     if let active { return leap(to: active) }
-    if let window = roaming.active, let side = leapSide(of: window) {
-      return leap(to: .side(id: window.id, side))
+    if let window = roaming.active, let goal = leapSide(of: window) {
+      return leap(to: goal)
     }
     hideBehindScreenEdge()
   }
@@ -547,8 +611,7 @@ extension Pet {
       if hide.window == nil {
         y = hide.area.minY + (hide.isLow ? 0 : hide.area.height * 0.55)
       } else {
-        hide.depth = sideDepth(of: cover)
-        y = cover.maxY - hide.depth
+        y = sideY(of: cover, depth: hide.depth)
       }
     }
   }

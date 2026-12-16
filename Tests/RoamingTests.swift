@@ -133,6 +133,56 @@ final class RoamingTests: XCTestCase {
     XCTAssertNil(pet.cover)
   }
 
+  /// Puts another window in front of all the others.
+  private func cover(_ frame: NSRect) {
+    desk.windows.insert(DeskWindow(id: 3, frame: frame), at: 0)
+    pet.roaming.nextScan = 0
+    run(1)
+  }
+
+  func testNeverPeeksFromACoveredSide() {
+    sit()
+    let back = desk.windows[0].frame
+    cover(NSRect(x: back.maxX - 60, y: back.minY - 50, width: 300, height: back.height + 40))
+    for _ in 0..<10 {
+      pet.hideBehind()
+      XCTAssertFalse(pet.roaming.hide!.steps.contains { $0.side == .right })
+      pet.detach()
+      sit()
+    }
+  }
+
+  func testPeeksFromTheTopWhenBothSidesAreCovered() {
+    sit()
+    let back = desk.windows[0].frame
+    cover(NSRect(x: back.minX - 100, y: back.minY - 50, width: 600, height: back.height + 40))
+    XCTAssertEqual(pet.roaming.perch?.id, 1)
+    pet.hideBehind(calling: true)
+    XCTAssertEqual(pet.roaming.hide?.steps.last?.side, .top)
+  }
+
+  func testPeeksFromTheFreePartOfASide() {
+    sit()
+    let back = desk.windows[0].frame
+    let front = NSRect(x: back.minX - 100, y: back.midY, width: 600, height: back.height / 2 - 10)
+    cover(front)
+    pet.roaming.isClaudeWaiting = true
+    wait("is in place") { pet.isSettled }
+    XCTAssertNotNil(pet.roaming.hide)
+    XCTAssertNotEqual(pet.roaming.hide?.side, .top)
+    XCTAssertLessThanOrEqual(pet.y + pet.height, front.minY)
+  }
+
+  func testLeavesWhenAnotherWindowCoversTheHidingPlace() {
+    sit()
+    pet.hideBehind()
+    wait("looks out at a side") { pet.roaming.hide.map { $0.side != .top && $0.out > 5 } ?? false }
+    cover(desk.windows[0].frame.insetBy(dx: -120, dy: -100))
+    XCTAssertNil(pet.roaming.hide)
+    XCTAssertNil(pet.cover)
+    wait("reaches the Dock") { pet.y == area.minY && pet.vy == 0 }
+  }
+
   func testCallsTheUserUntilAnswered() {
     sit()
     pet.roaming.isClaudeWaiting = true
