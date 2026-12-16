@@ -48,6 +48,7 @@ it again.
 | `Archive.swift`        | File versions, backups                             |
 | `ClaudeEvents.swift`, `HookSetup.swift` | News from Claude Code, its hooks  |
 | `CallWatcher.swift`    | Detects calls                                      |
+| `Headphones.swift`     | Notices connected headphones                       |
 | `Permissions.swift`    | What can be allowed from the bubble                |
 | `GitHub.swift`         | CI and review requests                             |
 | `Meetings.swift`       | Meeting reminders from the calendar                |
@@ -147,6 +148,10 @@ the laptop can succeed or smoke, fishing catches several surprises, and other sc
 Between activities the pet also plays short scenes such as stretching, sneezing, sweeping, chasing the cursor,
 high-fiving, finding visitors and reacting to the time, season, battery and network. Rare visitors appear every
 30-90 minutes; UFOs and portals are rarer still. Poses, accessories and particle effects are mixed independently.
+
+When the sound of the Mac moves to headphones, by cable, USB or Bluetooth, the pet puts on its own and nods to the
+music. It skips this during calls, in chat and while it shows what Claude Code is doing. Bluetooth does not tell
+headphones from speakers, so a speaker without "speaker" or a similar word in its name counts as headphones too.
 
 **Too much?** 🐾 → Settings... → Scenes switches off a whole group or single scenes: activities, little
 habits, cursor games, Claude Code, rare visitors, time and season. The pet no longer starts them by itself;

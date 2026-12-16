@@ -295,6 +295,9 @@ func drawRare(
   }
 }
 
+/// The step when the headphones reach the head.
+private let headphonesOn = 36
+
 func worldScene(_ m: Moment, _ c: MomentCtx) -> Scene {
   var s = Scene()
   let t = c.t
@@ -385,6 +388,26 @@ func worldScene(_ m: Moment, _ c: MomentCtx) -> Scene {
     s.eyes = t < 40 ? .open : .sad
     s.rightArm = .up
     if t > 150 { s.eyes = .closed }
+  case .headphones:
+    switch t {
+    case 0..<headphonesOn:
+      s.leftArm = .up
+      s.rightArm = .up
+      s.lookY = -1
+    case headphonesOn..<(headphonesOn + 8):
+      s.legs = .short
+      s.eyes = .squeeze
+    default:
+      // Nods to the music, and later the arms join in.
+      let beat = (t / 10) % 2 == 0
+      s.eyes = t < 130 ? .closed : .happy
+      s.legs = beat ? .stand : .short
+      s.shift = (t / 20) % 2 == 0 ? -1 : 1
+      if t >= 130 {
+        s.leftArm = beat ? .up : .side
+        s.rightArm = beat ? .side : .up
+      }
+    }
   default: break
   }
   return s
@@ -477,6 +500,9 @@ func drawWorld(
     canvas.line(left + 19, ground - 3, left + 27, ground - 2, "E")
     canvas.fill((left + 26)...(left + 28), (ground - 3)...(ground - 2), "D")
     if t % 24 < 6 { canvas.stamp(["Y.Y", ".Y."], left + 17, top + 3) }
+  case .headphones:
+    let height = max(0, headphonesOn - t) * 9 / headphonesOn
+    drawAccessory(.headphones, on: &canvas, left: left, top: top - height, turn: 0)
   case .leaves:
     break
   default: break
@@ -528,6 +554,8 @@ extension Pet {
       fx(["Z"], t % 48 == 12 ? 2 : 15, 0, t % 48 == 12 ? -0.2 : 0.2, 0.2, 14)
     case .disco where t % 20 == 0:
       fx(noteArt, random(-2...20), -3, random(-0.2...0.2), -0.25, 28)
+    case .headphones where t > headphonesOn && t % 20 == 0:
+      fx(noteArt, t % 40 == 0 ? -3 : 18, -2, random(-0.15...0.15), -0.25, 30)
     case .snowball where t >= 100 && t < 104:
       for _ in 0..<3 { fx(["X"], 36, 10, random(-0.4...0.4), random(-0.4 ... -0.1), 12) }
     case .snowman where t > 150 && t % 14 == 0:

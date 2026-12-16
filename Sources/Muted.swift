@@ -23,6 +23,7 @@ extension Moment: Mutable {
     case .dodge: return "Dodge a fast cursor"
     case .angry: return "Get angry when teased"
     case .error: return "Error siren"
+    case .headphones: return "Put on headphones with you"
     default: return title
     }
   }

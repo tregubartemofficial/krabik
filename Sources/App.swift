@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   var hookProblem: String?
   var hiddenUntil: Date?
   var callSeconds = 0
+  var headphones = Headphones()
   var ticks = 0
 
   var isInCall: Bool { Settings.hideInCalls && callSeconds >= AppDelegate.callConfirmSeconds }
@@ -143,6 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
       let calling = Settings.hideInCalls && CallWatcher.isInCall()
       callSeconds = calling ? callSeconds + 2 : 0
     }
+    if headphones.isJustConnected(Headphones.areConnected()) && !isQuiet { pet.joinListening() }
     if let until = hiddenUntil, until <= Date() { hiddenUntil = nil }
 
     let visible = !isQuiet || chat.isOpen

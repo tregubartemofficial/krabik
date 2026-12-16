@@ -25,7 +25,7 @@ enum Moment: String, CaseIterable {
   // Rare visitors
   case ufo, portal, meteor, ghost, chest, butterfly, clone, frog, glitch, wish
   // Time and season
-  case fireflies, exercise, disco, snowball, snowman, leaves, outlet, offline
+  case fireflies, exercise, disco, snowball, snowman, leaves, outlet, offline, headphones
 
   var group: MomentGroup {
     switch self {
@@ -40,7 +40,8 @@ enum Moment: String, CaseIterable {
       return .code
     case .ufo, .portal, .meteor, .ghost, .chest, .butterfly, .clone, .frog, .glitch, .wish:
       return .rare
-    case .fireflies, .exercise, .disco, .snowball, .snowman, .leaves, .outlet, .offline:
+    case .fireflies, .exercise, .disco, .snowball, .snowman, .leaves, .outlet, .offline,
+      .headphones:
       return .world
     }
   }
@@ -74,6 +75,7 @@ enum Moment: String, CaseIterable {
     case .portal, .clone, .chest, .butterfly, .ghost, .snowman: return 240
     case .meteor, .frog, .wish, .fireflies, .exercise, .disco, .leaves, .outlet, .offline: return 210
     case .glitch: return 120
+    case .headphones: return 220
     }
   }
 
@@ -87,6 +89,8 @@ enum Moment: String, CaseIterable {
     case .blueprint, .planReady, .planApproved: return .pencil
     case .exercise: return .headband
     case .disco: return .headphones
+    // The scene draws them itself, because they come down from above.
+    case .headphones: return Accessory.none
     default: return nil
     }
   }
