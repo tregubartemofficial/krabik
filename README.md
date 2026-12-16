@@ -20,26 +20,45 @@ the pet. Run it again after every change to the source. `./build.sh` only builds
 Start it later like any app: Spotlight → "Claude Pet". It has no Dock icon: look for 🐾 in the menu bar.
 Quit: 🐾 → **Quit Claude Pet**.
 
-| File                 | What is inside                                     |
-| -------------------- | -------------------------------------------------- |
-| `App.swift`          | Start, menu, command line options                  |
-| `ClaudePet.swift`    | Drawing, physics, behaviour                        |
-| `Activities.swift`   | Activities                                         |
-| `Moods.swift`        | Emotions                                           |
-| `Chat.swift`         | Chat, speech bubble, notes                         |
-| `Store.swift`        | Settings, memory, reminders, pomodoro              |
-| `ClaudeEvents.swift` | News from Claude Code                              |
-| `CallWatcher.swift`  | Detects calls                                      |
-| `Permissions.swift`  | What can be allowed from the bubble                |
-| `GitHub.swift`       | CI and review requests                             |
-| `Notifications.swift` | Mac notifications                                 |
-| `Limits.swift`       | Claude plan limits                                 |
-| `Tips.swift`         | Tips about long and forgotten chats                |
-| `Clipboard.swift`    | Actions for copied text                            |
-| `Health.swift`       | Water, exercise                                    |
-| `Transitions.swift`  | Smooth changes between scenes and poses            |
-| `HealthForm.swift`   | Window with your data                              |
-| `hooks.py`           | Adds or removes hooks in `~/.claude/settings.json` |
+The first start opens a short tour: the pet, chat, Claude Code, GitHub and health. 🐾 → **Welcome tour...** opens
+it again.
+
+| File                   | What is inside                                     |
+| ---------------------- | -------------------------------------------------- |
+| `Sources/App.swift`    | Start, news, reminders                             |
+| `Menu.swift`           | The 🐾 menu                                        |
+| `SettingsWindow.swift`, `DataActions.swift` | Settings; export, import, backups |
+| `Tools.swift`          | Command line options                               |
+| `Tour.swift`           | The tour of the first start                        |
+| `Sprite.swift`, `PetView.swift` | Drawing the mascot                        |
+| `Pet.swift`, `PetMotion.swift`, `PetActions.swift` | State, physics and behaviour |
+| `FrameClock.swift`, `EnergyMeter.swift` | 60 or 30 FPS, and what it costs   |
+| `Activities.swift`, `Moments*.swift` | Activities and short scenes          |
+| `Desk.swift`, `Roaming.swift` | Windows of other apps; sitting, leaping, hiding |
+| `Drop.swift`           | Text, files and pictures dropped on the pet        |
+| `Toy.swift`            | Toys to throw, and the game of fetch               |
+| `Muted.swift`          | Switching scenes off                               |
+| `Moods.swift`          | Emotions                                           |
+| `Transitions.swift`    | Smooth changes between scenes and poses            |
+| `Brain.swift`, `Reply.swift` | Talks to Claude, reads the answer            |
+| `Chat.swift`, `ChatLayout.swift`, `Bubble.swift` | Chat and speech bubble   |
+| `Reader.swift`         | Window for long answers                            |
+| `Notes.swift`          | Notes in `~/PetNotes`                              |
+| `Store.swift`          | Settings, memory, reminders, pomodoro              |
+| `Archive.swift`        | File versions, backups                             |
+| `ClaudeEvents.swift`, `HookSetup.swift` | News from Claude Code, its hooks  |
+| `CallWatcher.swift`    | Detects calls                                      |
+| `Headphones.swift`     | Notices connected headphones                       |
+| `Permissions.swift`    | What can be allowed from the bubble                |
+| `GitHub.swift`         | CI and review requests                             |
+| `Meetings.swift`       | Meeting reminders from the calendar                |
+| `Notifications.swift`  | Mac notifications                                  |
+| `Limits.swift`         | Claude plan limits                                 |
+| `Tips.swift`           | Tips about long and forgotten chats                |
+| `Clipboard.swift`      | Actions for copied text                            |
+| `Health.swift`, `HealthForm.swift` | Water and exercise, window with your data |
+| `Tests/`, `check.sh`   | Unit tests and the smoke check                     |
+| `hooks.py`             | Adds or removes hooks in `~/.claude/settings.json` |
 
 ## Controls
 
@@ -48,6 +67,7 @@ Quit: 🐾 → **Quit Claude Pet**.
 | Move the cursor nearby                  | Eyes follow it                                                |
 | Rub the cursor over the pet (no button) | Happy eyes and hearts                                         |
 | Click                                   | Jump                                                          |
+| Right-click                             | Choose a toy to throw                                         |
 | Double-click                            | Dance with notes                                              |
 | Drag and hold                           | Arms go up, legs dangle                                       |
 | Drag and shake left-right               | Dizzy, with stars                                             |
@@ -57,6 +77,46 @@ Quit: 🐾 → **Quit Claude Pet**.
 
 On its own it walks, blinks and sometimes waves. Landing hard squashes it and raises dust.
 The 🐾 menu can also start Dance, Wave, Jetpack, Parachute and Nap directly. Click the pet to end a nap.
+
+## On your windows
+
+When a window has free space above it, the pet leaps onto its top edge and sits there with its legs hanging over.
+It moves along with the window, follows you to another one, leaps between windows, ducks behind the active one and
+peeks out from the side. Drop the pet on an edge to put it there yourself. If the window closes, the pet falls.
+
+When Claude Code waits for your answer, the pet peeks out from the side of the active window and waves, for up to
+2 minutes. A window that fills the screen has no room around it: then the pet looks in from the side of the screen.
+It stops when you answer in the bubble, click the pet or drag it away.
+
+This needs **no Accessibility or Screen Recording permission**: macOS tells every app where windows are. The pet reads
+only their positions and which app is in front, never titles or contents. 🐾 → Quick settings → Use windows turns it
+off.
+
+## Toys
+
+Right-click the pet, or use 🐾 → Throw a toy: a ball, a ball of yarn or a paper plane. Take it with the cursor and
+throw it. The pet runs after it, sometimes hits it back (up to 3 times), then catches it and brings it to the cursor.
+
+The ball bounces high, the yarn soon stops, and the plane glides. A toy that you only put down is left alone. You can
+take a toy from the pet's arms. It goes away after 2 minutes without play, or with Put away. The pet stops playing
+when it has news for you, and does not play when the Claude session limit is used up.
+
+## Drag and drop
+
+Drop something on the pet:
+
+| What           | Buttons                                                             |
+| -------------- | ------------------------------------------------------------------- |
+| Text           | Explain, Translate, Save (a note in `~/PetNotes`)                   |
+| File or folder | What is it for?                                                     |
+| Picture        | Describe                                                            |
+
+- Nothing goes to Claude before you press a button. Save stays on the Mac.
+- Of a file Claude gets the name, type, size and up to 20,000 characters of text (also from PDF, Word and RTF). Of a
+  folder it gets the names inside. Of other files it gets no content.
+- Pictures are made smaller first, without the place and camera data of the photo.
+- Files that look like secrets (`.env`, keys, `.ssh`, names with "password" or "token") are refused.
+- Answers are in Ukrainian; `homeLanguage` changes that, see Copied text.
 
 ## Activities
 
@@ -85,9 +145,17 @@ Time counts while the pet is running and is kept between launches.
 
 Activities have persistent random variations: the skateboard can land a trick or fall, coffee can spill,
 the laptop can succeed or smoke, fishing catches several surprises, and other scenes have alternate endings.
-Between activities the pet also plays short scenes such as stretching, sneezing, sweeping, chasing the cursor,
+Between activities the pet also plays short scenes such as stretching, sneezing, sweeping, a smoke break, chasing the cursor,
 high-fiving, finding visitors and reacting to the time, season, battery and network. Rare visitors appear every
 30-90 minutes; UFOs and portals are rarer still. Poses, accessories and particle effects are mixed independently.
+
+When the sound of the Mac moves to headphones, by cable, USB or Bluetooth, the pet puts on its own and nods to the
+music. It skips this during calls, in chat and while it shows what Claude Code is doing. Bluetooth does not tell
+headphones from speakers, so a speaker without "speaker" or a similar word in its name counts as headphones too.
+
+**Too much?** 🐾 → Settings... → Scenes switches off a whole group or single scenes: activities, little
+habits, cursor games, Claude Code, rare visitors, time and season. The pet no longer starts them by itself;
+🐾 → Do something still can. The net for the cursor starts switched off. Switching off a Claude Code scene does not switch off its bubble.
 
 ## Chat
 
@@ -105,6 +173,9 @@ Esc or ⌥Space closes. The input grows with long messages.
 - Links in answers open in the browser. Hover to see the full address.
 - **Notes** are saved as `.md` files in `~/PetNotes`. The pet adds new files there and reads them
   when you ask about them. It never changes or deletes them. While it reads notes, web access is off. Click the link in the bubble or 🐾 → Open notes folder.
+- **Long answers** scroll in the bubble. **Open in a window** shows the whole text in a normal window.
+- Without Claude Code the bubble explains how to install it. Offline it says so, and a message that could not be
+  sent goes back into the input.
 - The conversation is kept in memory only. 🐾 → Forget conversation clears it.
 - The bubble closes by itself after 2 minutes without activity.
 
@@ -137,7 +208,8 @@ The pet deletes each event after reading it. It reads chat titles from the trans
 Nothing of this leaves the Mac. `python3 hooks.py remove` removes the hooks. A backup is made before each change.
 
 The pet turns tool events into local animation categories: reading, searching, coding, testing, building, Git,
-deploying and failures. Raw commands and tool input are not saved in its event files.
+deploying and failures. In plan mode it draws blueprints instead, holds the sheet up when the plan is ready and
+rolls it up when you approve it. Raw commands and tool input are not saved in its event files.
 
 ## Claude limits
 
@@ -155,8 +227,8 @@ that a new chat would be better. If you come back to a chat after 3 days or more
 context or more, it tells you that the old context may be out of date.
 
 The bubble has a **Write a summary** button: Haiku writes a short note (goal, done, open problems, next steps) from
-the end of the chat and puts it on the clipboard, so you can paste it into a new chat. 🐾 → Settings → Tips about
-chats turns the tips off. Check a transcript by hand: `ClaudePet --context path/to/chat.jsonl` (with `SUMMARY=1` it
+the end of the chat and puts it on the clipboard, so you can paste it into a new chat. 🐾 → Settings... →
+Claude turns the tips off. Check a transcript by hand: `ClaudePet --context path/to/chat.jsonl` (with `SUMMARY=1` it
 also writes the summary).
 
 ## GitHub
@@ -167,8 +239,23 @@ Every 90 seconds the pet checks the watched repositories through `gh`, which mus
 - that workflow is green again;
 - someone requests your review, in any repository.
 
-🐾 → GitHub shows the latest runs and reviews. To watch a repository, copy its link, then choose
-Watched repositories → Add from copied link.
+🐾 → GitHub shows the latest runs and reviews. To watch a repository, add it in
+🐾 → Settings... → GitHub, or copy its link and choose Watched repositories → Add from copied link.
+
+## Meetings
+
+The pet reads the calendars of the Mac: 10 minutes before a meeting it tells you about it, and 1 minute before it
+shows the link with a **Join** button. 🐾 → Meetings lists the next 24 hours; click one to join.
+
+For Google Calendar, add the account in System Settings → Internet Accounts and turn on Calendars, then allow
+Claude Pet when macOS asks.
+
+- Links: Google Meet, Zoom, Teams, Webex, Whereby, Jitsi. Other links are not offered, because anyone can send an
+  invitation.
+- Skipped: all-day events, invitations you declined, and entries with no link and no other people.
+- The link also appears during a call, so you do not miss the next one, but not in Do not disturb.
+- Changes in Google arrive with a delay, so a meeting made minutes before it starts can be missed.
+- The app is signed ad hoc, so macOS may ask for access again after each `./install.sh`.
 
 ## Copied text
 
@@ -199,17 +286,52 @@ The goal is a rough estimate, not medical advice.
 - The pet remembers facts you tell it, like your name or city (up to 40). 🐾 → Memory shows them: click to
   forget. They are stored on this Mac and sent to Claude with your chat messages.
 
+## Your data
+
+🐾 → Settings... → Privacy:
+
+- **Export** writes memory, reminders and health data into one JSON file, as plain text. **Import** reads it, on this
+  or another Mac. It replaces the current data, which is kept as a backup. Reminders from the past are skipped.
+- **Backups** are made once a day and before every import or restore, in
+  `~/Library/Application Support/ClaudePet/Backups`. The last 10 stay.
+- If `state.json` or `health.json` is damaged, the pet restores it from the newest backup, tells you, and keeps the
+  old file next to it. Both files have a `version`; a file from a newer app is copied before it is changed.
+- **Forget everything** also erases the facts in the backups. A single forgotten fact stays in older backups until
+  they are replaced. Notes, settings and unlocked activities are not part of the export.
+
 ## Do not disturb
 
 - 🐾 → Do not disturb hides the pet for an hour or until you turn it off.
 - During calls it hides by itself: when the camera is on, or an app uses the microphone for 6 seconds.
   VS Code and Apple system services are ignored, except FaceTime.
-- News and reminders wait and appear afterwards.
+- News and reminders wait and appear afterwards. Only the link of a starting meeting is shown during a call.
 - It cannot detect screen sharing without a camera or microphone. Hide it by hand then.
 
 ## Settings
 
-🐾 → Settings: size, shortcuts, playfulness, Claude Code news, Allow and Deny in the bubble, GitHub, hiding in calls, sound (choosing one plays it), start at login.
+🐾 → Settings... opens a window. Changes apply at once.
+
+| Tab     | What is there                                                                          |
+| ------- | -------------------------------------------------------------------------------------- |
+| General | Size, animation, shortcuts, sound, notifications, meetings, calls, start at login      |
+| Scenes  | Playfulness, using windows, and which scenes the pet may start by itself                              |
+| Claude  | Reactions to Claude Code, Allow and Deny in the bubble, session limit, tips about chats |
+| GitHub  | News from GitHub and the watched repositories                                          |
+| Health  | Water and exercise reminders, your data                                                |
+| Privacy | What the pet remembers, export, import, backups                                        |
+
+🐾 → Quick settings has the ones you may need on the go: sound, playfulness, windows, Claude Code,
+notifications, meetings and calls.
+
+**Animation:** in Auto the pet is drawn at 60 FPS while it moves fast and at 30 FPS at rest, in Low Power Mode and
+when the Mac is hot. Nothing is drawn while the pet is hidden or covered. Measure it (this process only, without the
+window server; a second pet appears for a moment):
+
+```sh
+SCENE=rest FPS=auto "build/Claude Pet.app/Contents/MacOS/ClaudePet" --energy 20
+```
+
+`SCENE` is `rest`, `walk`, `sleep` or `laptop`; `FPS` is `auto`, `60` or `30`. Single results vary: repeat them.
 
 ## Customize
 
@@ -218,9 +340,13 @@ Run `./install.sh` afterwards.
 - `palette`: colors. `render(_:)`: the mascot, jetpack and parachute. `heartArt`, `noteArt`, ...: effects.
 - `Activity` in `Activities.swift`: order, durations, `minutesPerUnlock`.
 - `Playfulness` in `Store.swift`: pauses between activities. `Shortcut`: available shortcuts.
-- `Brain` in `Chat.swift`: model, personality prompt, conversation length.
+- `Brain` in `Brain.swift`: model, personality prompt, conversation length.
 - `Mood` in `Moods.swift`: emotions.
 - Constants at the top of `Pet`: gravity, speeds, thresholds, `sleepAfterSeconds`.
+
+Run `./check.sh` after a change. It runs the unit tests (they need the full Xcode), builds the app, draws every preview
+picture and fails if one is missing or blank. It uses a temporary data folder (`CLAUDE_PET_DATA`), so the running pet
+is not affected.
 
 Check the artwork without running the pet (renders the poses into one image):
 
@@ -244,5 +370,5 @@ Removes the hooks and the login item, and moves the app to Trash. Your data stay
 
 - The sprite is a hand-drawn approximation, not an official Anthropic asset.
 - The pet shows on all Spaces. Drag it to another display to move it there.
-- It reads only the cursor position and the time since the last input, not what you type.
-  Only what you send in the chat bubble goes to Claude.
+- It reads only the cursor position, the time since the last input and the positions of windows, not what you type.
+  Only what you send in the chat bubble or choose for copied and dropped things goes to Claude.
