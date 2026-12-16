@@ -648,7 +648,10 @@ extension Pet {
   func stepActivity(_ activity: Activity) -> Scene {
     let t = activityTicks
     activityTicks += 1
-    if activityTicks >= activity.duration { stopActivity() }
+    if activityTicks >= activity.duration {
+      stopActivity()
+      tossCup()
+    }
     if activity == .skate && !skateFallen(seed, t) {
       let edge = CGFloat(min(t + 1, activity.duration - t, 24)) / 24
       x += dir * Pet.skateSpeed * edge

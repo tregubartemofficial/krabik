@@ -120,7 +120,7 @@ Drop something on the pet:
 
 ## Activities
 
-Every 20-50 seconds (see Settings) the pet picks something to do. Pick one yourself in the 🐾 menu.
+Every 20-50 seconds (2-5 minutes in Calm, see Settings) the pet picks something to do. Pick one yourself in the 🐾 menu.
 Grabbing or clicking the pet interrupts it.
 
 | Available after | Activities                                 |
@@ -153,7 +153,8 @@ When the sound of the Mac moves to headphones, by cable, USB or Bluetooth, the p
 music. It skips this during calls, in chat and while it shows what Claude Code is doing. Bluetooth does not tell
 headphones from speakers, so a speaker without "speaker" or a similar word in its name counts as headphones too.
 
-**Too much?** 🐾 → Settings... → Scenes switches off a whole group or single scenes: activities, little
+**Too much?** In Calm the pet also rests at least 90 seconds between cursor games and offers a high five at most once in
+5 minutes. 🐾 → Settings... → Scenes switches off a whole group or single scenes: activities, little
 habits, cursor games, Claude Code, rare visitors, time and season. The pet no longer starts them by itself;
 🐾 → Do something still can. The net for the cursor starts switched off. Switching off a Claude Code scene does not switch off its bubble.
 

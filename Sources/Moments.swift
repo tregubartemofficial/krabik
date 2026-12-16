@@ -15,7 +15,7 @@ enum MomentGroup: String, CaseIterable {
 enum Moment: String, CaseIterable {
   // Little habits
   case stretch, scratch, lookAround, tapFoot, catchFly, sneeze, hiccup, stumble, rubEyes
-  case pocketWatch, mirror, sweep, findCoin, magnifier, paperPlane, smoke
+  case pocketWatch, mirror, sweep, findCoin, magnifier, paperPlane, smoke, tossCup
   // Cursor games
   case grabCursor, dodge, leanSleep, jumpForCursor, laserPlay, hideBox, highFive, angry, net
   // Claude Code
@@ -31,7 +31,7 @@ enum Moment: String, CaseIterable {
     switch self {
     case .stretch, .scratch, .lookAround, .tapFoot, .catchFly, .sneeze, .hiccup, .stumble,
       .rubEyes, .pocketWatch, .mirror, .sweep, .findCoin, .magnifier, .paperPlane,
-      .smoke:
+      .smoke, .tossCup:
       return .micro
     case .grabCursor, .dodge, .leanSleep, .jumpForCursor, .laserPlay, .hideBox, .highFive,
       .angry, .net:
@@ -77,7 +77,8 @@ enum Moment: String, CaseIterable {
     case .meteor, .frog, .wish, .fireflies, .exercise, .disco, .leaves, .outlet, .offline: return 210
     case .glitch: return 120
     case .headphones: return 220
-    case .smoke: return 270
+    case .smoke: return 340
+    case .tossCup: return 95
     }
   }
 
@@ -232,6 +233,8 @@ struct CursorMemory {
   var lastDistance: CGFloat = 0
   var anchor = NSPoint.zero
   var cooldown: [Moment: Int] = [:]
+  /// No cursor game starts before this, whichever was the last one.
+  var restUntil = 0
 }
 
 extension Pet {
@@ -248,6 +251,7 @@ extension Pet {
     momentAim = aim
     style = Style.roll()
     if let forced = next.accessory { style.accessory = forced }
+    if next == .tossCup { style.accessory = .cup }
     nextActivity = max(nextActivity, ticks + 240)
     nextMicro = max(nextMicro, ticks + next.duration + 300)
   }
@@ -255,7 +259,16 @@ extension Pet {
   func endMoment() {
     guard let finished = moment else { return }
     moment = nil
-    if finished == .longOp && progress.isUnlocked(.coffee) && Activity.coffee.isOn { start(.coffee) }
+    if finished == .longOp && progress.isUnlocked(.coffee) && Activity.coffee.isOn {
+      start(.coffee)
+    } else {
+      tossCup()
+    }
+  }
+
+  /// A scene that ends by itself ends with the cup too: it flies away instead of vanishing.
+  func tossCup() {
+    if style.accessory == .cup && Moment.tossCup.isOn { start(.tossCup) }
   }
 
   func stepMoment(_ m: Moment) -> Scene {
@@ -276,6 +289,8 @@ extension Pet {
     switch m {
     case .stumble: if t < 40 { x += dir * walk * 1.5 }
     case .findCoin: if t < 30 { x += dir * walk }
+    // From here on the scene draws the cup itself.
+    case .tossCup: if t == cupTaken { style.accessory = .none }
     case .dodge: if t < 14 { x -= CGFloat(momentAim) * 5 }
     case .butterfly:
       x += dir * 1.1
@@ -306,11 +321,9 @@ extension Pet {
 
   private func watchHand(_ t: Int) {
     guard momentHit == nil else { return }
-    let center = x + width / 2
-    let hand = NSRect(
-      x: center + CGFloat(momentAim) * width * 0.5 - 28, y: y + height * 0.55, width: 56,
-      height: height * 0.7)
-    if hand.contains(cursor) {
+    // Coming close is enough, also when the cursor was there before the hand went up.
+    let hand = NSPoint(x: x + width / 2 + CGFloat(momentAim) * width * 0.5, y: y + height * 0.9)
+    if t >= 12 && hypot(cursor.x - hand.x, cursor.y - hand.y) < width * 1.5 {
       momentHit = t
       for _ in 0..<5 {
         fx(sparkleArt, CGFloat(momentAim > 0 ? 17 : -1), -3, CGFloat.random(in: -0.4...0.4),
@@ -330,7 +343,7 @@ extension Pet {
   }
 
   func scheduleMicro() {
-    nextMicro = ticks + Int(Double(Int.random(in: 450...1200)) * playMultiplier)
+    nextMicro = ticks + Int(Double(Int.random(in: 450...1200)) * Settings.playfulness.habitPause)
   }
 
   func scheduleRare() {
@@ -363,7 +376,7 @@ extension Pet {
     }
     guard ticks > nextMicro else { return false }
     scheduleMicro()
-    var pool = Moment.allCases.filter { $0.group == .micro }
+    var pool = Moment.allCases.filter { $0.group == .micro && $0 != .tossCup }
     if world.lowBattery && Moment.outlet.isOn && ticks > (cursorMemory.cooldown[.outlet] ?? 0) {
       cursorMemory.cooldown[.outlet] = ticks + 18_000
       start(.outlet)
@@ -499,9 +512,14 @@ extension Pet {
     let side = dx >= 0 ? 1 : -1
     let closing = memory.lastDistance - distance
     memory.lastDistance = distance
-    func ready(_ m: Moment) -> Bool { m.isOn && ticks > (memory.cooldown[m] ?? 0) }
+    let pause = Settings.playfulness.cursorPause
+    let isRested = ticks > memory.restUntil
+    func ready(_ m: Moment) -> Bool {
+      m.isOn && isRested && ticks > (memory.cooldown[m] ?? 0)
+    }
     func begin(_ m: Moment, wait: Int, aim: Int = 0) {
-      memory.cooldown[m] = ticks + wait
+      memory.cooldown[m] = ticks + wait * pause.each
+      memory.restUntil = ticks + pause.all
       memory.fastTicks = 0
       memory.handTicks = 0
       memory.overheadTicks = 0
@@ -538,14 +556,14 @@ extension Pet {
     if memory.overheadTicks > 40 && ready(.jumpForCursor) {
       return begin(.jumpForCursor, wait: 1200, aim: side)
     }
-    let canCatch = ticks > (memory.cooldown[.grabCursor] ?? 0)
+    let canCatch = isRested && ticks > (memory.cooldown[.grabCursor] ?? 0)
     // A slow cursor lingering nearby: reach for it or try the net
     let near = distance > width * 0.7 && distance < 170 && moved < 8
     memory.nearSlowTicks = near ? memory.nearSlowTicks + 1 : 0
     if memory.nearSlowTicks > 45 && canCatch, let game = catchGame() {
       teasing += 1
       // Both games share one pause, kept under the first of them.
-      memory.cooldown[.grabCursor] = ticks + 1200
+      memory.cooldown[.grabCursor] = ticks + 1200 * pause.each
       return begin(game, wait: 1200, aim: side)
     }
     // Still cursor nearby for a long time: lean on it and sleep
@@ -560,7 +578,8 @@ extension Pet {
     }
     // A fast swipe past: run after the cursor
     if memory.fastTicks > 3 && abs(dx) > 160 && low && canCatch && catchGame() != nil {
-      memory.cooldown[.grabCursor] = ticks + 900
+      memory.cooldown[.grabCursor] = ticks + 900 * pause.each
+      memory.restUntil = ticks + pause.all
       memory.fastTicks = 0
       chasing = true
       run(to: cursor.x)

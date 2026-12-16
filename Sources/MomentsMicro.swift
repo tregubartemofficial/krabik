@@ -47,6 +47,14 @@ private func flyOffset(_ t: Int) -> (Int, Int) {
 /// Lights up, then three times: breathe in, breathe out.
 private let smokeLit = 40
 private let smokeBreath = 70
+/// The butt is dropped, and a foot rubs it out.
+private let smokeDropped = smokeLit + smokeBreath * 3
+private let smokeRubbed = smokeDropped + 18..<smokeDropped + 64
+
+let cupTaken = 12
+private let cupThrown = 38
+private let cupBroken = 58
+private let cupArt = ["MMM.", "MMMM", "MMM.", "MMM."]
 
 private func isInhaling(_ t: Int) -> Bool { t < smokeLit || (t - smokeLit) % smokeBreath < 28 }
 
@@ -55,6 +63,28 @@ func microScene(_ m: Moment, _ c: MomentCtx) -> Scene {
   let t = c.t
   let side = c.aim >= 0 ? 1 : -1
   switch m {
+  case .smoke where t >= smokeDropped:
+    s.lookX = 1
+    s.lookY = 1
+    if smokeRubbed.contains(t) {
+      s.shift = [1, 2, 3, 2][(t / 4) % 4]
+      s.eyes = .blink
+    } else if t >= smokeRubbed.upperBound {
+      s.eyes = .happy
+    }
+  case .tossCup:
+    s.lookX = -1
+    switch t {
+    case ..<cupTaken: break
+    case ..<cupThrown:
+      // Swings back, then throws.
+      s.leftArm = .up
+      s.shift = t < cupThrown - 14 ? 0 : 2
+      s.eyes = t < cupThrown - 14 ? .open : .squeeze
+    case ..<cupBroken: s.shift = t < cupThrown + 6 ? -2 : 0
+    case ..<(cupBroken + 10): s.eyes = .wide
+    default: s.eyes = .happy
+    }
   case .smoke:
     s.rightArm = isInhaling(t) ? .hidden : .side
     s.leftArm = t < smokeLit ? .hidden : .side
@@ -212,6 +242,26 @@ func drawMicro(
   let side = s.aim >= 0 ? 1 : -1
   let ground = groundRow
   switch m {
+  case .smoke where t >= smokeDropped:
+    let fallen = min(1, Double(t - smokeDropped) / 12)
+    let row = top + 4 + Int((fallen * fallen * Double(ground - 1 - top - 4)).rounded())
+    let isOut = t >= smokeRubbed.lowerBound + 24
+    let butt = isOut ? "JCG" : "FCR"
+    // The foot stays in front of the butt.
+    for (i, ch) in butt.enumerated() {
+      let col = left - s.shift + 15 + i
+      if canvas.cells[row][col] == "." { canvas.set(col, row, ch) }
+    }
+  case .tossCup where t >= cupTaken && t < cupThrown:
+    let rise = min(1, Double(t - cupTaken) / 5)
+    canvas.stamp(cupArt, left - 3 + Int((rise * 2).rounded()), top + 3 - Int((rise * 10).rounded()))
+  case .tossCup where t >= cupThrown && t < cupBroken:
+    let u = Double(t - cupThrown) / Double(cupBroken - cupThrown)
+    let from = Double(top - 7)
+    let row = from + (Double(ground - 4) - from) * u * u - arc(u) * 4
+    canvas.stamp(
+      Toy.turned(cupArt, (t / 4) % 4), left - 1 - Int((u * 13).rounded()), Int(row.rounded()))
+  case .tossCup: break
   case .smoke:
     let glow: Character = isInhaling(t) && t > 22 ? ((t / 4) % 2 == 0 ? "Y" : "F") : "R"
     if isInhaling(t) {
@@ -430,6 +480,14 @@ extension Pet {
       fx(sparkleArt, random(-1...18), random(-6...6), 0, -0.1, 12)
     case .mirror where t > 100 && t % 18 == 0:
       fx(heartArt, random(8...14), -4, random(-0.1...0.1), -0.3, 26)
+    case .smoke where smokeRubbed.contains(t) && t % 8 == 0:
+      fx(t % 16 == 0 ? ["G"] : dustArt, random(15...18), 10, random(-0.15...0.15), -0.15, 16)
+    case .smoke where t >= smokeDropped: break
+    case .tossCup where t == cupBroken:
+      for _ in 0..<12 {
+        fx([Bool.random() ? "M" : "C"], random(-14 ... -10), 10, random(-0.5...0.5),
+          random(-0.6 ... -0.1), Int.random(in: 10...20))
+      }
     case .smoke where t > 30 && isInhaling(t) && t % 9 == 0:
       fx(["G"], 17, 5, random(-0.05...0.05), -0.2, 24)
     case .smoke where t > smokeLit && !isInhaling(t) && (t - smokeLit) % smokeBreath < 52 && t % 4 == 0:

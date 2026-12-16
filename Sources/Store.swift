@@ -36,6 +36,18 @@ enum Playfulness: String, CaseIterable {
     case .wild: return 150...450
     }
   }
+
+  /// How much longer the pauses between little habits are.
+  var habitPause: Double {
+    switch self {
+    case .calm: return 4
+    case .normal: return 1
+    case .wild: return 0.5
+    }
+  }
+
+  /// Cursor games: how many times longer each one waits to repeat, and the ticks between any two.
+  var cursorPause: (each: Int, all: Int) { self == .calm ? (10, 2700) : (1, 0) }
 }
 
 enum Settings {

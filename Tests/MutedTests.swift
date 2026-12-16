@@ -66,6 +66,22 @@ final class MutedTests: XCTestCase {
     XCTAssertNil(pet.moment)
   }
 
+  func testTheCupIsThrownAwayOnceAtTheEnd() {
+    let pet = makePet()
+    func finish() {
+      pet.start(Moment.mirror)
+      pet.style.accessory = .cup
+      pet.endMoment()
+    }
+    finish()
+    XCTAssertEqual(pet.moment, .tossCup)
+    while pet.moment != nil { _ = pet.stepMoment(.tossCup) }
+    XCTAssertEqual(pet.style.accessory, .none)
+    Settings.set([Moment.tossCup], on: false)
+    finish()
+    XCTAssertNil(pet.moment)
+  }
+
   func testCursorGamesCanBeOff() {
     let pet = makePet()
     func linger() -> Moment? {
