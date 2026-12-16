@@ -236,7 +236,7 @@ extension Pet {
     for row in 0..<canvasRows {
       for col in 0..<canvasCols where full.cells[row][col] != bare.cells[row][col] {
         let ch = full.cells[row][col]
-        if ch != "." { cells.append((row, col, ch)) }
+        if ch != "." { cells.append((row - whole.drop, col, ch)) }
       }
     }
     for (row, col, ch) in cells.shuffled().prefix(36) {

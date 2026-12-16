@@ -25,6 +25,8 @@ let mascotCols = 18
 let mascotRows = 15
 let mascotLeft = 17
 let groundRow = 27
+/// From the top of the canopy to the top of the body, in cells.
+let chuteHeight = 20
 var pixel = CGFloat(Settings.size)
 
 let palette: [Character: NSColor] = [
@@ -83,6 +85,9 @@ struct Scene {
   var mouthOpen = false
   var t = 0
   var lift = 0
+  /// How many cells lower the pet is drawn to make room above it.
+  /// The window moves up by the same amount, so the pet stays in place on the screen.
+  var drop = 0
   /// -3...3: how far the body is turned. Negative is left, 3 is almost a profile.
   var turn = 0
   /// 1 or 2: the front arm taps the keys. 0: not typing.
@@ -221,7 +226,7 @@ func render(_ scene: Scene) -> Canvas {
   }
   var canvas = Canvas()
   let left = mascotLeft + scene.shift
-  let top = groundRow - 12 + scene.legs.sink - scene.lift
+  let top = groundRow - 12 + scene.legs.sink - scene.lift + scene.drop
   if scene.moon { canvas.stamp(moonArt, 2, 1) }
   drawMascot(scene, on: &canvas, left: left, top: top)
   if !scene.hidden { drawAccessory(scene.accessory, on: &canvas, left: left, top: top, turn: scene.turn) }
@@ -240,18 +245,22 @@ func render(_ scene: Scene) -> Canvas {
     }
   case .chute:
     let chuteLeft = left - 5
-    let chuteTop = top - 13
-    for (row, inset) in [6, 3, 1, 0].enumerated() {
-      for c in inset..<(28 - inset) {
-        let stripe = min(c * 5 / 28, 4)
-        canvas.set(chuteLeft + c, chuteTop + row, stripe % 2 == 0 ? "R" : "C")
+    let chuteTop = top - chuteHeight
+    let insets = [9, 6, 4, 3, 2, 1, 1, 0, 0]
+    for (row, inset) in insets.enumerated() {
+      // The stripes get narrower towards the top, so the canopy looks round.
+      for c in inset..<14 {
+        let stripe = (c - inset) * 5 / (28 - inset * 2)
+        for col in [c, 27 - c] {
+          canvas.set(chuteLeft + col, chuteTop + row, stripe % 2 == 0 ? "R" : "C")
+        }
       }
     }
-    for k in 0..<6 {
-      let outer = 1 + k
-      let inner = 10 - k / 2
+    for k in 0..<8 {
+      let outer = 1 + k * 5 / 8
+      let inner = 9 - k / 3
       for c in [outer, inner, 27 - outer, 27 - inner] {
-        canvas.set(chuteLeft + c, chuteTop + 4 + k, "L")
+        canvas.set(chuteLeft + c, chuteTop + insets.count + k, "L")
       }
     }
   }
@@ -259,7 +268,7 @@ func render(_ scene: Scene) -> Canvas {
   drawMood(scene, on: &canvas, left: left, top: top)
   drawProp(scene, on: &canvas, left: left, top: top)
   drawMoment(scene, on: &canvas, left: left, top: top)
-  for p in scene.particles { canvas.stamp(p.art, Int(p.x.rounded()), Int(p.y.rounded())) }
+  for p in scene.particles { canvas.stamp(p.art, Int(p.x.rounded()), Int(p.y.rounded()) + scene.drop) }
   if scene.glitch > 0 { glitchMascot(&canvas, level: scene.glitch, seed: scene.t / 3) }
   return canvas
 }

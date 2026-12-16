@@ -139,7 +139,7 @@ final class Pet {
     let position = position ?? NSPoint(x: x, y: y)
     let origin = NSPoint(
       x: position.x - CGFloat(mascotLeft) * pixel,
-      y: position.y - CGFloat(canvasRows - groundRow) * pixel)
+      y: position.y - CGFloat(canvasRows - groundRow - view.scene.drop) * pixel)
     // Once a second the window is placed anyway, in case macOS moved it.
     guard origin != shownOrigin || ticks % 30 == 0 else { return }
     shownOrigin = origin
@@ -218,7 +218,7 @@ final class Pet {
   func parachute() {
     wake()
     stopActivity()
-    y = area.maxY - height - CGFloat(13) * pixel
+    y = area.maxY - height - CGFloat(chuteHeight) * pixel
     vx = dir * 3
     vy = 0
     gear = .chute

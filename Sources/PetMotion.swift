@@ -182,7 +182,10 @@ extension Pet {
 
     switch gear {
     case .jet: return Scene(legs: .stepA, gear: .jet)
-    case .chute: return Scene(leftArm: .up, rightArm: .up, eyes: .happy, gear: .chute)
+    case .chute:
+      return Scene(
+        leftArm: .up, rightArm: .up, eyes: .happy, gear: .chute,
+        drop: chuteHeight - (groundRow - 12))
     case .none: return Scene(leftArm: .up, rightArm: .up, eyes: vy > 0 ? .happy : .open)
     }
   }
