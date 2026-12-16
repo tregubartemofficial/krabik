@@ -1,30 +1,15 @@
 import Cocoa
 import UniformTypeIdentifiers
 
-// 🐾 → Settings → My data: export, import and backups.
+// Settings → Privacy: export, import and backups.
 
 extension AppDelegate {
-  func dataItems() -> [NSMenuItem] {
-    let copies = backups.list.map { entry in
-      ActionItem(entry.date.formatted(date: .abbreviated, time: .shortened)) { [weak self] in
-        self?.replaceData(from: entry.url, question: "Restore this backup?")
-      }
-    }
-    return [
-      ActionItem("Export...") { [weak self] in self?.exportData() },
-      ActionItem("Import...") { [weak self] in self?.importData() },
-      .separator(),
-      submenu("Restore backup", copies.isEmpty ? [caption("No backups yet")] : copies),
-      ActionItem("Back up now") { [weak self] in self?.backUpNow() },
-    ]
-  }
-
-  private func backUpNow() {
+  func backUpNow() {
     let isDone = backups.save(store, health)
     say(isDone ? "Backup saved!" : "I could not save a backup.", isGood: isDone)
   }
 
-  private func exportData() {
+  func exportData() {
     let panel = NSSavePanel()
     panel.allowedContentTypes = [.json]
     panel.nameFieldStringValue = "Claude Pet.json"
@@ -38,7 +23,7 @@ extension AppDelegate {
     } catch { say("I could not export: \(error.localizedDescription)", isGood: false) }
   }
 
-  private func importData() {
+  func importData() {
     let panel = NSOpenPanel()
     panel.allowedContentTypes = [.json]
     NSApp.activate(ignoringOtherApps: true)
@@ -46,7 +31,7 @@ extension AppDelegate {
     replaceData(from: url, question: "Import this file?")
   }
 
-  private func replaceData(from url: URL, question: String) {
+  func replaceData(from url: URL, question: String) {
     let archive: Archive
     switch Archive.read(url) {
     case .success(let found): archive = found

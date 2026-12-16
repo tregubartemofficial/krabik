@@ -231,6 +231,18 @@ func writeReaderPreview(to path: String) {
   }
 }
 
+/// One picture for each tab: out.png gives out-general.png, out-scenes.png...
+@MainActor func writeSettingsPreview(to path: String) {
+  let settings = SettingsWindow(Main.delegate)
+  let base = (path as NSString).deletingPathExtension
+  for tab in SettingsTab.allCases {
+    settings.select(tab)
+    // SwiftUI lays out its views on the next turns of the run loop.
+    RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+    savePicture(of: settings.window.contentView!, to: "\(base)-\(tab.rawValue.lowercased()).png")
+  }
+}
+
 /// For check.sh: the file is a picture and has something drawn on it.
 func isPicture(at path: String) -> Bool {
   guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)),

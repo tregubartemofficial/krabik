@@ -156,7 +156,11 @@ extension AppDelegate {
   }
 
   func meetingItems() -> [NSMenuItem] {
-    guard Settings.watchMeetings else { return [caption("Turned off in Settings")] }
+    guard Settings.watchMeetings else {
+      return [
+        ActionItem("Turned off. Open Settings...") { [weak self] in self?.showSettings(.general) }
+      ]
+    }
     guard meetings.isAllowed else {
       return [
         caption("I need access to your calendar"),

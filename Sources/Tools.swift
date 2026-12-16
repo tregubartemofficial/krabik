@@ -32,6 +32,7 @@ enum Main {
     case "--preview-form": writeFormPreview(to: value)
     case "--preview-reader": writeReaderPreview(to: value)
     case "--preview-tour": writeTourPreview(to: value)
+    case "--preview-settings": writeSettingsPreview(to: value)
     case "--check-picture": exit(isPicture(at: value) ? 0 : 1)
     case "--login":
       LoginItem.set(value != "off")

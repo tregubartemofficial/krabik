@@ -24,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   var clipboardKey: HotKey?
   var healthForm: HealthForm?
   var tour: Tour?
+  var settingsWindow: SettingsWindow?
   var hookProblem: String?
   var hiddenUntil: Date?
   var callSeconds = 0

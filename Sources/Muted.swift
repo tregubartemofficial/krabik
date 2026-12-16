@@ -53,27 +53,3 @@ extension Pet {
     queue.removeAll { !$0.isOn }
   }
 }
-
-extension AppDelegate {
-  func animationItems() -> [NSMenuItem] {
-    let moments = MomentGroup.allCases.map { group in
-      switches(group.rawValue, Moment.allCases.filter { $0.group == group })
-    }
-    return [switches("Activities", Array(Activity.allCases))] + moments
-  }
-
-  private func switches<Item: Mutable>(_ title: String, _ items: [Item]) -> NSMenuItem {
-    let count = items.filter(\.isOn).count
-    func item(_ title: String, _ changed: [Item], isOn: Bool) -> NSMenuItem {
-      ActionItem(title, checked: isOn) { [pet] in
-        Settings.set(changed, on: !isOn)
-        pet.dropMuted()
-      }
-    }
-    let state = count == items.count ? "" : count == 0 ? " (off)" : " (\(count) of \(items.count))"
-    return submenu(
-      title + state,
-      [item("All", items, isOn: count == items.count), .separator()]
-        + items.map { item($0.menuTitle, [$0], isOn: $0.isOn) })
-  }
-}

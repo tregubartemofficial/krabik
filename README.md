@@ -26,7 +26,8 @@ it again.
 | File                   | What is inside                                     |
 | ---------------------- | -------------------------------------------------- |
 | `Sources/App.swift`    | Start, news, reminders                             |
-| `Menu.swift`, `DataMenu.swift` | The 🐾 menu; export, import, backups       |
+| `Menu.swift`           | The 🐾 menu                                        |
+| `SettingsWindow.swift`, `DataActions.swift` | Settings; export, import, backups |
 | `Tools.swift`          | Command line options                               |
 | `Tour.swift`           | The tour of the first start                        |
 | `Sprite.swift`, `PetView.swift` | Drawing the mascot                        |
@@ -103,7 +104,7 @@ Between activities the pet also plays short scenes such as stretching, sneezing,
 high-fiving, finding visitors and reacting to the time, season, battery and network. Rare visitors appear every
 30-90 minutes; UFOs and portals are rarer still. Poses, accessories and particle effects are mixed independently.
 
-**Too much?** 🐾 → Settings → Scenes and games switches off a whole group (All) or single scenes: activities, little
+**Too much?** 🐾 → Settings... → Scenes switches off a whole group or single scenes: activities, little
 habits, cursor games, Claude Code, rare visitors, time and season. The pet no longer starts them by itself;
 🐾 → Do something still can. Switching off a Claude Code scene does not switch off its bubble.
 
@@ -177,8 +178,8 @@ that a new chat would be better. If you come back to a chat after 3 days or more
 context or more, it tells you that the old context may be out of date.
 
 The bubble has a **Write a summary** button: Haiku writes a short note (goal, done, open problems, next steps) from
-the end of the chat and puts it on the clipboard, so you can paste it into a new chat. 🐾 → Settings → Tips about
-chats turns the tips off. Check a transcript by hand: `ClaudePet --context path/to/chat.jsonl` (with `SUMMARY=1` it
+the end of the chat and puts it on the clipboard, so you can paste it into a new chat. 🐾 → Settings... →
+Claude turns the tips off. Check a transcript by hand: `ClaudePet --context path/to/chat.jsonl` (with `SUMMARY=1` it
 also writes the summary).
 
 ## GitHub
@@ -189,8 +190,8 @@ Every 90 seconds the pet checks the watched repositories through `gh`, which mus
 - that workflow is green again;
 - someone requests your review, in any repository.
 
-🐾 → GitHub shows the latest runs and reviews. To watch a repository, copy its link, then choose
-Watched repositories → Add from copied link.
+🐾 → GitHub shows the latest runs and reviews. To watch a repository, add it in
+🐾 → Settings... → GitHub, or copy its link and choose Watched repositories → Add from copied link.
 
 ## Meetings
 
@@ -238,7 +239,7 @@ The goal is a rough estimate, not medical advice.
 
 ## Your data
 
-🐾 → Settings → My data:
+🐾 → Settings... → Privacy:
 
 - **Export** writes memory, reminders and health data into one JSON file, as plain text. **Import** reads it, on this
   or another Mac. It replaces the current data, which is kept as a backup. Reminders from the past are skipped.
@@ -259,7 +260,19 @@ The goal is a rough estimate, not medical advice.
 
 ## Settings
 
-🐾 → Settings: size, shortcuts, playfulness, animation, scenes and games, my data, Claude Code news, Allow and Deny in the bubble, GitHub, meeting reminders, hiding in calls, sound (choosing one plays it), start at login.
+🐾 → Settings... opens a window. Changes apply at once.
+
+| Tab     | What is there                                                                          |
+| ------- | -------------------------------------------------------------------------------------- |
+| General | Size, animation, shortcuts, sound, notifications, meetings, calls, start at login      |
+| Scenes  | Playfulness, and which scenes the pet may start by itself                              |
+| Claude  | Reactions to Claude Code, Allow and Deny in the bubble, session limit, tips about chats |
+| GitHub  | News from GitHub and the watched repositories                                          |
+| Health  | Water and exercise reminders, your data                                                |
+| Privacy | What the pet remembers, export, import, backups                                        |
+
+🐾 → Quick settings has the ones you may need on the go: sound, playfulness, Claude Code, notifications, meetings
+and calls.
 
 **Animation:** in Auto the pet is drawn at 60 FPS while it moves fast and at 30 FPS at rest, in Low Power Mode and
 when the Mac is hot. Nothing is drawn while the pet is hidden or covered. Measure it (this process only, without the

@@ -82,7 +82,8 @@ extension AppDelegate {
             ActionItem("Until I turn it off") { [weak self] in self?.hide(until: .distantFuture) },
           ]))
     }
-    menu.addItem(submenu("Settings", settingsItems()))
+    menu.addItem(submenu("Quick settings", quickItems()))
+    menu.addItem(ActionItem("Settings...") { [weak self] in self?.showSettings() })
     menu.addItem(ActionItem("Welcome tour...") { [weak self] in self?.showTour() })
     menu.addItem(.separator())
     menu.addItem(ActionItem("Quit Claude Pet") { NSApp.terminate(nil) })
@@ -193,10 +194,9 @@ extension AppDelegate {
   }
 
   func addRepository() {
-    guard case .text(let text) = Clipboard.read(), let name = GitHub.repository(from: text) else {
+    guard case .text(let text) = Clipboard.read(), let name = Settings.watch(text) else {
       return chat.ask(Chat.News(text: "Copy a GitHub repository link first.", mood: .confused))
     }
-    if !Settings.repositories.contains(name) { Settings.repositories.append(name) }
     chat.ask(Chat.News(text: "Now I watch \(name).", mood: .happy))
   }
 
@@ -217,84 +217,31 @@ extension AppDelegate {
       + store.facts.map { fact in
         ActionItem(String(fact.prefix(70))) { [store] in store.forget(fact) }
       }
-      + [.separator(), ActionItem("Forget everything") { [store, backups] in
-          store.forgetEverything()
-          backups.eraseFacts()
-        }]
+      + [.separator(), ActionItem("Forget everything") { [weak self] in self?.forgetFacts() }]
   }
 
-  private func settingsItems() -> [NSMenuItem] {
-    let sizes = Settings.sizes.map { size in
-      ActionItem(size.name, checked: Settings.size == size.pixel) { [pet] in
-        Settings.size = size.pixel
-        pet.resize()
-      }
-    }
-    let shortcuts = Shortcut.all.map { shortcut in
-      ActionItem(shortcut.label, checked: Settings.shortcut.label == shortcut.label) {
-        [weak self] in
-        Settings.shortcut = shortcut
-        self?.registerShortcuts()
-      }
-    }
-    let clipboardShortcuts = Shortcut.clipboard.map { shortcut in
-      ActionItem(
-        shortcut.label, checked: Settings.clipboardShortcut.label == shortcut.label
-      ) { [weak self] in
-        Settings.clipboardShortcut = shortcut
-        self?.registerShortcuts()
-      }
-    }
-    let soundItems: [NSMenuItem] =
-      [ActionItem("Off", checked: !Settings.sounds) { Settings.sounds = false }, .separator()]
-      + Settings.soundNames.map { name in
-        ActionItem(name, checked: Settings.sounds && Settings.soundName == name) {
-          Settings.sounds = true
-          Settings.soundName = name
-          NSSound(named: name)?.play()
-        }
-      }
+  /// What people switch on the go. Everything else is in the Settings window.
+  private func quickItems() -> [NSMenuItem] {
     let moods = Playfulness.allCases.map { level in
-      ActionItem(level.rawValue, checked: Settings.playfulness == level) { [pet] in
-        Settings.playfulness = level
-        pet.scheduleActivity()
+      ActionItem(level.rawValue, checked: Settings.playfulness == level) { [weak self] in
+        self?.setPlayfulness(level)
       }
-    }
-    let frames = FrameMode.allCases.map { mode in
-      ActionItem(mode.rawValue, checked: Settings.frameMode == mode) { Settings.frameMode = mode }
     }
     return [
-      submenu("Size", sizes), submenu("Chat shortcut", shortcuts),
-      submenu("Copied text shortcut", clipboardShortcuts),
-      submenu("Playfulness", moods), submenu("Animation", frames),
-      submenu("Scenes and games", animationItems()), .separator(),
+      ActionItem("Sound", checked: Settings.sounds) { Settings.sounds.toggle() },
+      submenu("Playfulness", moods), .separator(),
       ActionItem("React to Claude Code", checked: Settings.watchClaude) { [weak self] in
-        Settings.watchClaude.toggle()
-        self?.updateListening()
-      },
-      ActionItem("Allow and Deny in the bubble", checked: Settings.answerInBubble) { [weak self] in
-        Settings.answerInBubble.toggle()
-        self?.updateListening()
+        self?.setWatchClaude(!Settings.watchClaude)
       },
       ActionItem("Mac notifications", checked: Settings.macNotifications) { [weak self] in
-        Settings.macNotifications.toggle()
-        if Settings.macNotifications { self?.notifications.start() }
+        self?.setMacNotifications(!Settings.macNotifications)
       },
-      ActionItem("Session limit in the menu bar", checked: Settings.showLimit) { [weak self] in
-        Settings.showLimit.toggle()
-        self?.updateStatus()
-      },
-      ActionItem("Tips about chats", checked: Settings.chatTips) { Settings.chatTips.toggle() },
-      ActionItem("Watch GitHub", checked: Settings.watchGitHub) { Settings.watchGitHub.toggle() },
       ActionItem("Meeting reminders", checked: Settings.watchMeetings) {
         Settings.watchMeetings.toggle()
       },
       ActionItem("Hide during calls", checked: Settings.hideInCalls) {
         Settings.hideInCalls.toggle()
       },
-      submenu("Sound", soundItems),
-      submenu("My data", dataItems()),
-      ActionItem("Start at login", checked: LoginItem.isOn) { LoginItem.set(!LoginItem.isOn) },
     ]
   }
 }

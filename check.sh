@@ -46,6 +46,8 @@ REPLY="Hello from the smoke test" shoot chat --preview-chat
 NEWS="A question" BUTTONS="Allow,Deny,Chat" shoot chat-buttons --preview-chat
 "$PET" --preview-tour "$OUT/tour.png" || echo "     tour: exit code $?"
 for page in 1 2 3 4 5; do check "tour-$page"; done
+"$PET" --preview-settings "$OUT/settings.png" || echo "     settings: exit code $?"
+for tab in general scenes claude github health privacy; do check "settings-$tab"; done
 
 echo "Pictures: $OUT"
 if [ "$failed" = 0 ]; then echo "All checks passed"; else echo "Some checks failed"; exit 1; fi
