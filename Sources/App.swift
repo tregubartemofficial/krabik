@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   let gitHub = GitHub()
   let limits = Limits()
   let notifications = Notifications()
+  let meetings = Meetings()
   let pet = Pet(progress: Progress(store: Settings.defaults))
   lazy var chat = Chat(pet: pet, store: store, health: health)
   var clock: FrameClock?
@@ -29,7 +30,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   var ticks = 0
 
   var isInCall: Bool { Settings.hideInCalls && callSeconds >= AppDelegate.callConfirmSeconds }
-  var isQuiet: Bool { isInCall || hiddenUntil.map { $0 > Date() } ?? false }
+  var isHidden: Bool { hiddenUntil.map { $0 > Date() } ?? false }
+  var isQuiet: Bool { isInCall || isHidden }
 
   override init() {
     let backups = Backups()
@@ -47,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     events.prepare()
     if Settings.macNotifications { notifications.start() }
     chat.isQuiet = { [weak self] in self?.isQuiet ?? false }
+    chat.isHidden = { [weak self] in self?.isHidden ?? false }
     chat.limits = { [limits] in limits.summary }
     chat.startPomodoro = { [weak self] in self?.startPomodoro() }
     chat.stopPomodoro = { [weak self] in self?.pomodoro.stop() }
@@ -146,6 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     for reminder in store.takeDue(now: Date()) {
       chat.announce(Chat.News(text: "Reminder: \(reminder.text)", isSticky: true))
     }
+    checkMeetings(seconds)
     switch pomodoro.advance() {
     case .rest: chat.announce(Chat.News(text: "25 minutes done! Take a 5 minute break."))
     case .focus: 

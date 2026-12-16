@@ -49,6 +49,7 @@ extension AppDelegate {
     let reviews = gitHub.reviews.count
     menu.addItem(
       submenu(reviews > 0 ? "GitHub (\(reviews) to review)" : "GitHub", gitHubItems()))
+    menu.addItem(submenu("Meetings", meetingItems()))
     menu.addItem(.separator())
 
     if let phase = pomodoro.phase {
@@ -284,6 +285,9 @@ extension AppDelegate {
       },
       ActionItem("Tips about chats", checked: Settings.chatTips) { Settings.chatTips.toggle() },
       ActionItem("Watch GitHub", checked: Settings.watchGitHub) { Settings.watchGitHub.toggle() },
+      ActionItem("Meeting reminders", checked: Settings.watchMeetings) {
+        Settings.watchMeetings.toggle()
+      },
       ActionItem("Hide during calls", checked: Settings.hideInCalls) {
         Settings.hideInCalls.toggle()
       },

@@ -101,6 +101,10 @@ enum Settings {
     get { flag("watchGitHub") }
     set { defaults.set(newValue, forKey: "watchGitHub") }
   }
+  static var watchMeetings: Bool {
+    get { flag("watchMeetings") }
+    set { defaults.set(newValue, forKey: "watchMeetings") }
+  }
   static var playfulness: Playfulness {
     get { defaults.string(forKey: "playfulness").flatMap(Playfulness.init) ?? .normal }
     set { defaults.set(newValue.rawValue, forKey: "playfulness") }

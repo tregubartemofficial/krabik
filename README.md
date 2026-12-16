@@ -45,6 +45,7 @@ it again.
 | `CallWatcher.swift`    | Detects calls                                      |
 | `Permissions.swift`    | What can be allowed from the bubble                |
 | `GitHub.swift`         | CI and review requests                             |
+| `Meetings.swift`       | Meeting reminders from the calendar                |
 | `Notifications.swift`  | Mac notifications                                  |
 | `Limits.swift`         | Claude plan limits                                 |
 | `Tips.swift`           | Tips about long and forgotten chats                |
@@ -186,6 +187,21 @@ Every 90 seconds the pet checks the watched repositories through `gh`, which mus
 🐾 → GitHub shows the latest runs and reviews. To watch a repository, copy its link, then choose
 Watched repositories → Add from copied link.
 
+## Meetings
+
+The pet reads the calendars of the Mac: 10 minutes before a meeting it tells you about it, and 1 minute before it
+shows the link with a **Join** button. 🐾 → Meetings lists the next 24 hours; click one to join.
+
+For Google Calendar, add the account in System Settings → Internet Accounts and turn on Calendars, then allow
+Claude Pet when macOS asks.
+
+- Links: Google Meet, Zoom, Teams, Webex, Whereby, Jitsi. Other links are not offered, because anyone can send an
+  invitation.
+- Skipped: all-day events, invitations you declined, and entries with no link and no other people.
+- The link also appears during a call, so you do not miss the next one, but not in Do not disturb.
+- Changes in Google arrive with a delay, so a meeting made minutes before it starts can be missed.
+- The app is signed ad hoc, so macOS may ask for access again after each `./install.sh`.
+
 ## Copied text
 
 Copy text in any app and press **⌃⌥C**: Translate, Explain, Shorten or Polish. **Copy** puts the result on the
@@ -233,12 +249,12 @@ The goal is a rough estimate, not medical advice.
 - 🐾 → Do not disturb hides the pet for an hour or until you turn it off.
 - During calls it hides by itself: when the camera is on, or an app uses the microphone for 6 seconds.
   VS Code and Apple system services are ignored, except FaceTime.
-- News and reminders wait and appear afterwards.
+- News and reminders wait and appear afterwards. Only the link of a starting meeting is shown during a call.
 - It cannot detect screen sharing without a camera or microphone. Hide it by hand then.
 
 ## Settings
 
-🐾 → Settings: size, shortcuts, playfulness, animation, my data, Claude Code news, Allow and Deny in the bubble, GitHub, hiding in calls, sound (choosing one plays it), start at login.
+🐾 → Settings: size, shortcuts, playfulness, animation, my data, Claude Code news, Allow and Deny in the bubble, GitHub, meeting reminders, hiding in calls, sound (choosing one plays it), start at login.
 
 **Animation:** in Auto the pet is drawn at 60 FPS while it moves fast and at 30 FPS at rest, in Low Power Mode and
 when the Mac is hot. Nothing is drawn while the pet is hidden or covered. Measure it (this process only, without the

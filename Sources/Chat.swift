@@ -32,6 +32,8 @@ final class Chat: NSObject, NSTextFieldDelegate {
     var isSticky = false
     var isPlain = false
     var isGuarded = false
+    /// Shown even during a call, and not replaced by ordinary news.
+    var isUrgent = false
     var choices: [Choice] = [.dismiss]
     var isStale: () -> Bool = { false }
   }
@@ -66,6 +68,8 @@ final class Chat: NSObject, NSTextFieldDelegate {
   var isNews: Bool { current != nil }
   private var deferred: (() -> Void)?
   var isQuiet: () -> Bool = { false }
+  /// The user hid the pet by hand: then even urgent news waits.
+  var isHidden: () -> Bool = { false }
   var limits: () -> String? = { nil }
   var status: () -> ClaudeStatus = { .current }
   var startPomodoro: () -> Void = {}
@@ -324,10 +328,12 @@ final class Chat: NSObject, NSTextFieldDelegate {
   private func deliverNews() {
     news.removeAll { $0.isStale() }
     if isOpen, let current, current.isStale() { close() }
-    guard !news.isEmpty, !waiting, !isQuiet(), !pet.dragging else { return }
-    if isOpen && (quietTicks < 150 || !input.stringValue.isEmpty) { return }
-    if isOpen, let current, current.isGuarded { return }
-    let next = news.removeFirst()
+    guard !news.isEmpty, !waiting, !isHidden(), !pet.dragging else { return }
+    let urgent = news.firstIndex { $0.isUrgent }
+    guard urgent != nil || !isQuiet() else { return }
+    if isOpen && (quietTicks < 150 || (urgent == nil && !input.stringValue.isEmpty)) { return }
+    if isOpen, let current, current.isGuarded || (current.isUrgent && urgent == nil) { return }
+    let next = news.remove(at: urgent ?? 0)
     pendingAction = nil
     noteURL = nil
     let plan = pet.moment == .planReady ? pet.momentAim : nil
