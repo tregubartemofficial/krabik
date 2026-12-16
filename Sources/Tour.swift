@@ -235,7 +235,7 @@ extension AppDelegate {
 
   private func connectHooks() {
     guard HookSetup.canInstall else {
-      hookProblem = "Run ./install.sh first: hooks work only with the app in ~/Applications"
+      hookProblem = "Move Claude Pet to the Applications folder and open it from there first"
       return
     }
     hookProblem = nil

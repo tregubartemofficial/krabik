@@ -17,6 +17,13 @@ cd ~/ClaudePet
 This builds `Claude Pet.app`, puts it in `~/Applications`, adds the Claude Code hooks (see below) and starts
 the pet. Run it again after every change to the source. `./build.sh` only builds, into `build/`.
 
+### Disk image
+
+`./dmg.sh` makes `build/Claude-Pet-<version>.dmg` for macOS 14 or newer, Apple Silicon and Intel. Open it, drag
+the pet to Applications and start it from there. The app is not notarized, so the first start is blocked:
+System Settings → Privacy & Security → **Open Anyway**. The Claude Code hooks need `python3` from the Command
+Line Tools.
+
 Start it later like any app: Spotlight → "Claude Pet". It has no Dock icon: look for 🐾 in the menu bar.
 Quit: 🐾 → **Quit Claude Pet**.
 

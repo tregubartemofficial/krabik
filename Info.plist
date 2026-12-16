@@ -10,6 +10,7 @@
   <key>CFBundleShortVersionString</key><string>2.0</string>
   <key>CFBundleVersion</key><string>2</string>
   <key>NSCalendarsFullAccessUsageDescription</key><string>The pet reminds you of meetings and shows their links. Your calendar stays on this Mac.</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
 </dict>

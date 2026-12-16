@@ -7,9 +7,12 @@ import sys
 import time
 
 SETTINGS = os.environ.get("CLAUDE_SETTINGS", os.path.expanduser("~/.claude/settings.json"))
-BINARY = "$HOME/Applications/Claude Pet.app/Contents/MacOS/ClaudePet"
-COMMAND = f'[ -x "{BINARY}" ] && "{BINARY}" --hook || true'
 MARK = "Claude Pet.app/Contents/MacOS/ClaudePet"
+# install.sh puts the app in ~/Applications, the .dmg in /Applications. The hook looks in both each time.
+COMMAND = (
+    f'P="$HOME/Applications/{MARK}"; [ -x "$P" ] || P="/Applications/{MARK}"; '
+    '[ -x "$P" ] && "$P" --hook || true'
+)
 EVENTS = {
     "UserPromptSubmit": {},
     "PreToolUse": {"matcher": "*"},

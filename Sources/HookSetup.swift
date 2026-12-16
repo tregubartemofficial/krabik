@@ -12,8 +12,16 @@ enum HookSetup {
   ]
   static let settings = FileManager.default.homeDirectoryForCurrentUser
     .appendingPathComponent(".claude/settings.json")
-  private static let installedApp = FileManager.default.homeDirectoryForCurrentUser
-    .appendingPathComponent("Applications/\(mark)")
+  /// The places where the hooks look for the app.
+  static let appFolders = [
+    FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications").path,
+    "/Applications",
+  ]
+
+  static func isInstalled(_ app: URL) -> Bool {
+    app.lastPathComponent == "Claude Pet.app"
+      && appFolders.contains(app.deletingLastPathComponent().path)
+  }
 
   static func status(at file: URL = settings) -> Status {
     guard FileManager.default.fileExists(atPath: file.path) else { return .missing }
@@ -32,10 +40,10 @@ enum HookSetup {
     return found.count == events.count ? .connected : found.isEmpty ? .missing : .incomplete
   }
 
-  /// The hooks start the installed app, so without it they would do nothing.
+  /// The hooks start the installed app, so from a disk image or a build folder they would do nothing.
   static var canInstall: Bool {
     Bundle.main.url(forResource: "hooks", withExtension: "py") != nil
-      && FileManager.default.isExecutableFile(atPath: installedApp.path)
+      && isInstalled(Bundle.main.bundleURL)
   }
 
   static func install(done: @escaping (Bool) -> Void) {

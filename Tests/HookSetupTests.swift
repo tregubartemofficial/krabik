@@ -29,6 +29,15 @@ final class HookSetupTests: FolderTestCase {
     XCTAssertTrue(try String(contentsOf: settings, encoding: .utf8).contains("mine"))
   }
 
+  func testOnlyAnApplicationsFolderCounts() {
+    for folder in HookSetup.appFolders {
+      XCTAssertTrue(HookSetup.isInstalled(URL(fileURLWithPath: "\(folder)/Claude Pet.app")))
+    }
+    for path in ["/Volumes/Claude Pet/Claude Pet.app", "/Applications/Claude Pet 2.app"] {
+      XCTAssertFalse(HookSetup.isInstalled(URL(fileURLWithPath: path)))
+    }
+  }
+
   func testIncompleteAndUnreadable() throws {
     let some = #"{"hooks":{"Stop":[{"hooks":[{"command":"x/\#(HookSetup.mark) --hook"}]}]}}"#
     XCTAssertEqual(HookSetup.status(at: try file("some.json", some)), .incomplete)
