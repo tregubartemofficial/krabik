@@ -145,7 +145,7 @@ Time counts while the pet is running and is kept between launches.
 
 Activities have persistent random variations: the skateboard can land a trick or fall, coffee can spill,
 the laptop can succeed or smoke, fishing catches several surprises, and other scenes have alternate endings.
-Between activities the pet also plays short scenes such as stretching, sneezing, sweeping, chasing the cursor,
+Between activities the pet also plays short scenes such as stretching, sneezing, sweeping, a smoke break, chasing the cursor,
 high-fiving, finding visitors and reacting to the time, season, battery and network. Rare visitors appear every
 30-90 minutes; UFOs and portals are rarer still. Poses, accessories and particle effects are mixed independently.
 
@@ -155,7 +155,7 @@ headphones from speakers, so a speaker without "speaker" or a similar word in it
 
 **Too much?** 🐾 → Settings... → Scenes switches off a whole group or single scenes: activities, little
 habits, cursor games, Claude Code, rare visitors, time and season. The pet no longer starts them by itself;
-🐾 → Do something still can. Switching off a Claude Code scene does not switch off its bubble.
+🐾 → Do something still can. The net for the cursor starts switched off. Switching off a Claude Code scene does not switch off its bubble.
 
 ## Chat
 

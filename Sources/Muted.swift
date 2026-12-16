@@ -16,6 +16,7 @@ extension Moment: Mutable {
   var muteKey: String { "moment.\(rawValue)" }
   var menuTitle: String {
     switch self {
+    case .smoke: return "Smoke break"
     case .net: return "Catch the cursor with a net"
     case .laserPlay: return "Chase the cursor like a cat"
     case .leanSleep: return "Sleep on the cursor"
@@ -38,6 +39,18 @@ extension Settings {
   static var muted: Set<String> {
     get { Set(defaults.stringArray(forKey: "muted") ?? []) }
     set { defaults.set(newValue.sorted(), forKey: "muted") }
+  }
+
+  /// Scenes that start switched off. Each is switched off only once, also for those who already
+  /// have the app, so switching it on again in Settings stays.
+  static let offAtFirst: [Moment] = [.net]
+
+  static func muteOffAtFirst() {
+    let done = Set(defaults.stringArray(forKey: "offAtFirst") ?? [])
+    let new = offAtFirst.filter { !done.contains($0.muteKey) }
+    guard !new.isEmpty else { return }
+    set(new, on: false)
+    defaults.set(done.union(new.map(\.muteKey)).sorted(), forKey: "offAtFirst")
   }
 
   static func set<Item: Mutable>(_ items: [Item], on: Bool) {

@@ -48,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
+    Settings.muteOffAtFirst()
     events.prepare()
     if Settings.macNotifications { notifications.start() }
     chat.isQuiet = { [weak self] in self?.isQuiet ?? false }

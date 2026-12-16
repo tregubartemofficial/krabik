@@ -170,7 +170,7 @@ final class ClaudeEvents {
 
   /// Turns raw hook data into a small, non-sensitive animation category. Command text and tool input
   /// are inspected in the short-lived hook process and are never written to the event file.
-  private static func codeAction(for event: String, json: [String: Any]) -> CodeAction? {
+  static func codeAction(for event: String, json: [String: Any]) -> CodeAction? {
     let tool = (json["tool_name"] as? String ?? "").lowercased()
     if tool == "exitplanmode" {
       switch event {
@@ -221,20 +221,30 @@ final class ClaudeEvents {
     let isBuild = has(["build", "compile", "swiftc", "xcodebuild", "make", "cmake"])
     let isDeploy = has(["deploy", "release", "publish", "vercel", "netlify"])
     let isGit = has(["git", "gh"])
-    let conflict = command.contains("conflict") || command.contains("merge --continue")
+    let isMerge = isGit && has(["merge", "rebase", "pull", "cherry", "revert", "stash", "am"])
+    if !before && isMerge && reportsConflict(json) { return .conflict }
 
     if failure {
       if isTest { return .testFailed }
       if isBuild { return .buildFailed }
-      if conflict { return .conflict }
       return .failed
     }
     if isTest { return before ? .testStarted : after ? .testPassed : nil }
     if isBuild { return before ? .buildStarted : after ? .buildFinished : nil }
     if isDeploy { return before ? .deployStarted : after ? .deployFinished : nil }
-    if conflict { return .conflict }
     if isGit { return before ? .git : nil }
     return before ? .code : nil
+  }
+
+  /// Git itself says so in its output. The word in a command means nothing: it can be a search.
+  private static func reportsConflict(_ json: [String: Any]) -> Bool {
+    let response = json["tool_response"] as? [String: Any] ?? [:]
+    let parts = [json["error"], json["tool_response"], response["stdout"], response["stderr"]]
+    return parts.compactMap { $0 as? String }.contains { text in
+      text.split(whereSeparator: \.isNewline).contains {
+        $0.hasPrefix("CONFLICT (") || $0.hasPrefix("Automatic merge failed")
+      }
+    }
   }
 
   private static func isPetListening() -> Bool {

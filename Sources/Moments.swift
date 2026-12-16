@@ -15,7 +15,7 @@ enum MomentGroup: String, CaseIterable {
 enum Moment: String, CaseIterable {
   // Little habits
   case stretch, scratch, lookAround, tapFoot, catchFly, sneeze, hiccup, stumble, rubEyes
-  case pocketWatch, mirror, sweep, findCoin, magnifier, paperPlane
+  case pocketWatch, mirror, sweep, findCoin, magnifier, paperPlane, smoke
   // Cursor games
   case grabCursor, dodge, leanSleep, jumpForCursor, laserPlay, hideBox, highFive, angry, net
   // Claude Code
@@ -30,7 +30,8 @@ enum Moment: String, CaseIterable {
   var group: MomentGroup {
     switch self {
     case .stretch, .scratch, .lookAround, .tapFoot, .catchFly, .sneeze, .hiccup, .stumble,
-      .rubEyes, .pocketWatch, .mirror, .sweep, .findCoin, .magnifier, .paperPlane:
+      .rubEyes, .pocketWatch, .mirror, .sweep, .findCoin, .magnifier, .paperPlane,
+      .smoke:
       return .micro
     case .grabCursor, .dodge, .leanSleep, .jumpForCursor, .laserPlay, .hideBox, .highFive,
       .angry, .net:
@@ -76,6 +77,7 @@ enum Moment: String, CaseIterable {
     case .meteor, .frog, .wish, .fireflies, .exercise, .disco, .leaves, .outlet, .offline: return 210
     case .glitch: return 120
     case .headphones: return 220
+    case .smoke: return 270
     }
   }
 
@@ -126,6 +128,8 @@ let glyphs: [Character: [String]] = [
   "6": ["XXX", "X..", "XXX", "X.X", "XXX"], "7": ["XXX", "..X", "..X", ".X.", ".X."],
   "8": ["XXX", "X.X", "XXX", "X.X", "XXX"], "9": ["XXX", "X.X", "XXX", "..X", "XXX"], "D": ["XX.", "X.X", "X.X", "X.X", "XX."],
   "O": ["XXX", "X.X", "X.X", "X.X", "XXX"], "N": ["XXX", "X.X", "X.X", "X.X", "X.X"],
+  "G": ["XXX", "X..", "X.X", "X.X", "XXX"], "I": ["XXX", ".X.", ".X.", ".X.", "XXX"],
+  "T": ["XXX", ".X.", ".X.", ".X.", ".X."],
   "E": ["XXX", "X..", "XXX", "X..", "XXX"], "?": ["XXX", "..X", ".XX", "...", ".X."],
 ]
 

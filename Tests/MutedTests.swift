@@ -24,6 +24,18 @@ final class MutedTests: XCTestCase {
     XCTAssertTrue(Settings.muted.isEmpty)
   }
 
+  func testOffAtFirstHappensOnlyOnce() {
+    let saved = Settings.defaults.stringArray(forKey: "offAtFirst")
+    defer { Settings.defaults.set(saved, forKey: "offAtFirst") }
+    Settings.defaults.removeObject(forKey: "offAtFirst")
+    Settings.muteOffAtFirst()
+    XCTAssertFalse(Moment.net.isOn)
+    XCTAssertTrue(Moment.grabCursor.isOn)
+    Settings.set([Moment.net], on: true)
+    Settings.muteOffAtFirst()
+    XCTAssertTrue(Moment.net.isOn)
+  }
+
   func testOnlyTheLastSceneLeftStillRepeats() {
     Settings.set(Moment.allCases.filter { $0 != .sneeze }, on: false)
     let pet = makePet()

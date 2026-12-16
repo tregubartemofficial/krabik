@@ -44,11 +44,22 @@ private func flyOffset(_ t: Int) -> (Int, Int) {
 
 // MARK: - Little habits
 
+/// Lights up, then three times: breathe in, breathe out.
+private let smokeLit = 40
+private let smokeBreath = 70
+
+private func isInhaling(_ t: Int) -> Bool { t < smokeLit || (t - smokeLit) % smokeBreath < 28 }
+
 func microScene(_ m: Moment, _ c: MomentCtx) -> Scene {
   var s = Scene()
   let t = c.t
   let side = c.aim >= 0 ? 1 : -1
   switch m {
+  case .smoke:
+    s.rightArm = isInhaling(t) ? .hidden : .side
+    s.leftArm = t < smokeLit ? .hidden : .side
+    s.eyes = t < smokeLit ? .open : isInhaling(t) ? .closed : .happy
+    s.mouthOpen = !isInhaling(t) && (t - smokeLit) % smokeBreath < 52
   case .stretch:
     let up = t < 85
     s.leftArm = up ? .up : .side
@@ -201,6 +212,16 @@ func drawMicro(
   let side = s.aim >= 0 ? 1 : -1
   let ground = groundRow
   switch m {
+  case .smoke:
+    let glow: Character = isInhaling(t) && t > 22 ? ((t / 4) % 2 == 0 ? "Y" : "F") : "R"
+    if isInhaling(t) {
+      canvas.stamp(["FCCCC" + (t > 22 ? String(glow) : "C")], left + 11, top + 6)
+      if (10..<30).contains(t) {
+        canvas.stamp([(t / 3) % 2 == 0 ? ".Y" : "Y.", "YF", "DD", "DD"], left + 16, top + 7)
+      }
+    } else {
+      canvas.stamp(["FCCC" + String(glow)], left + 17, top + 4)
+    }
   case .lookAround where (20..<44).contains(t):
     canvas.stamp(questionArt, left + 7, top - 7)
   case .catchFly:
@@ -409,6 +430,10 @@ extension Pet {
       fx(sparkleArt, random(-1...18), random(-6...6), 0, -0.1, 12)
     case .mirror where t > 100 && t % 18 == 0:
       fx(heartArt, random(8...14), -4, random(-0.1...0.1), -0.3, 26)
+    case .smoke where t > 30 && isInhaling(t) && t % 9 == 0:
+      fx(["G"], 17, 5, random(-0.05...0.05), -0.2, 24)
+    case .smoke where t > smokeLit && !isInhaling(t) && (t - smokeLit) % smokeBreath < 52 && t % 4 == 0:
+      fx(smokeArt, 12, 5, random(0.2...0.4), random(-0.3 ... -0.15), 34)
     case .stretch where t == 84:
       fx(["Z"], 11, 3, 0.1, 0.3, 12)
     default: break

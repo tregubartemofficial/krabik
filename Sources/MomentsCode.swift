@@ -27,6 +27,25 @@ private func hourglass(_ canvas: inout Canvas, _ col: Int, _ row: Int, top amoun
   if upper > 0.05 && upper < 0.95 { canvas.set(col + 2, row + 3, "Y") }
 }
 
+// MARK: - Conflict
+
+private let conflictPush = 36
+private let conflictEnd = conflictPush * 3
+
+/// How far the two versions are from the pet: they come closer, hit it and jump back.
+private func conflictGap(_ t: Int) -> Int {
+  let step = t % conflictPush
+  return step < conflictPush - 8 ? 5 * (conflictPush - 8 - step) / (conflictPush - 8) : 0
+}
+
+/// A page of code with an arrow that points at the other version.
+private func versionArt(_ color: Character) -> [String] {
+  [
+    "########", "########", "XXXXXXXX", "XLLLXXXX", "XXXX#XXX", "XXXXX#XX", "X#####XX", "XXXXX#XX",
+    "XXXX#XXX", "XLLLLLXX", "XXXXXXXX",
+  ].map { $0.replacingOccurrences(of: "#", with: String(color)) }
+}
+
 // MARK: - Blueprint
 
 /// One drawing: unroll the sheet, draw, admire it, roll the sheet up.
@@ -214,11 +233,17 @@ func codeScene(_ m: Moment, _ c: MomentCtx) -> Scene {
       s.eyes = .happy
     }
   case .conflict:
-    s.leftArm = .hidden
-    s.rightArm = .hidden
-    s.shift = t < 100 ? (t / 3) % 2 : 0
-    s.eyes = t < 100 ? .squeeze : .open
-    s.lookX = t >= 100 ? ((t / 15) % 2 == 0 ? -1 : 1) : 0
+    if t < conflictEnd {
+      let gap = conflictGap(t)
+      s.leftArm = gap > 0 ? .side : .hidden
+      s.rightArm = gap > 0 ? .side : .hidden
+      s.eyes = gap > 1 ? .wide : .squeeze
+    } else {
+      // Which of the two is right?
+      s.leftArm = .up
+      s.rightArm = .up
+      s.lookX = (t / 15) % 2 == 0 ? -1 : 1
+    }
   case .deploy:
     s.lookX = 1
     if t < 90 {
@@ -410,21 +435,12 @@ func drawCode(
     canvas.ellipse(Double(cx), Double(base - h), 2.6, 2.0, "V")
     canvas.set(cx, base - h, "H")
   case .conflict:
-    let tangled = t >= 100
-    func rope(_ from: Int, _ to: Int, _ color: Character) {
-      for col in min(from, to)...max(from, to) {
-        let wave = Int((sin(Double(col) * 0.8 + Double(t) * 0.25) * (tangled ? 2.2 : 1.2)).rounded())
-        canvas.set(col, top + 5 + wave, color)
-        canvas.set(col, top + 6 + wave, color)
-      }
-    }
-    rope(left - 14, left + 8, "R")
-    rope(left + 9, left + 32, "Z")
-    canvas.fill((left + 7)...(left + 9), (top + 4)...(top + 7), "S")
-    if tangled {
-      canvas.stamp(["NNNN", "NRZN", "NNNN"], left + 7, top + 4)
-      canvas.stamp(questionArt, left + 7 + (t / 20) % 2, top - 8)
-    }
+    // Two versions of one file push from both sides and do not fit together.
+    let gap = t < conflictEnd ? conflictGap(t) : 4
+    canvas.stamp(versionArt("R"), left - 8 - gap, top + 1)
+    canvas.stamp(mirrored(versionArt("Z")), left + 17 + gap, top + 1)
+    canvas.stamp(glyphArt("GIT", "F"), left + 1, top - 8)
+    if (t / 10) % 3 != 2 { canvas.stamp(bangArt, left + 14, top - 8) }
   case .deploy:
     let lift = t >= 90 ? (t - 90) * (t - 90) / 14 : 0
     let rocketTop = ground - rocketArt.count - lift
@@ -484,8 +500,10 @@ extension Pet {
       fx(["R"], random(22...26), 4, random(-0.4...0.4), -0.3, 8)
     case .git where t > 120 && t % 10 == 0:
       fx(sparkleArt, random(18...30), random(-5...2), 0, -0.1, 12)
-    case .conflict where t < 100 && t % 14 == 0:
-      fx(["Z"], random(3...14), 1, random(-0.1...0.1), 0.2, 10)
+    case .conflict where t < conflictEnd && t % conflictPush == conflictPush - 8:
+      for side: CGFloat in [-1, 1] {
+        for _ in 0..<3 { fx(["Y"], 8.5 + side * 9, random(0...4), side * random(0.1...0.4), -0.4, 12) }
+      }
     case .deploy where t >= 90 && t < 130 && t % 2 == 0:
       fx(smokeArt, random(22...32), 11, random(-0.6...0.6), random(-0.1...0.05), 30)
     case .taskDone where t >= 36 && t % 6 == 0:
