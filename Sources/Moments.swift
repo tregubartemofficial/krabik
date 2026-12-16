@@ -248,7 +248,7 @@ extension Pet {
     moment = next
     momentTicks = 0
     momentHit = nil
-    momentAim = aim
+    momentAim = next == .runTests ? Int.random(in: 0..<Experiment.allCases.count) : aim
     style = Style.roll()
     if let forced = next.accessory { style.accessory = forced }
     if next == .tossCup { style.accessory = .cup }

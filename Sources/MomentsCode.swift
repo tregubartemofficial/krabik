@@ -2,7 +2,6 @@ import Cocoa
 
 // Scenes that answer what Claude Code is doing: reading, searching, writing, testing, building...
 
-private let flaskArt = [".CC.", ".CC.", "CZZC", "CZZC", "CCCC"]
 private let checkArt = [
   "........V", ".......VV", "V.....VV.", "VV...VV..", ".VV.VV...", "..VVV....", "...V.....",
 ]
@@ -145,9 +144,7 @@ func codeScene(_ m: Moment, _ c: MomentCtx) -> Scene {
       s.eyes = .happy
     }
   case .runTests:
-    s.lookX = 1
-    s.rightArm = .up
-    s.legs = (t / 20) % 2 == 0 ? .stand : .kick
+    Lab(t, start: c.aim).pose(&s)
   case .build:
     s.lookX = 1
     s.rightArm = (t / 10) % 2 == 0 ? .up : .side
@@ -302,17 +299,7 @@ func drawCode(
   case .writeCode:
     drawSideLaptop(on: &canvas, left: left, side: 1, t: t, glow: t > 140 ? "V" : nil)
   case .runTests:
-    canvas.fill((left + 18)...(left + 33), (ground - 5)...(ground - 5), "W")
-    for col in [left + 19, left + 32] { canvas.fill(col...col, (ground - 4)...(ground - 1), "W") }
-    let liquids: [Character] = ["V", "H", "N"]
-    for i in 0..<3 {
-      let color = liquids[(t / 45 + i) % 3]
-      let art = flaskArt.map { $0.replacingOccurrences(of: "Z", with: String(color)) }
-      canvas.stamp(art, left + 19 + i * 5, ground - 10)
-    }
-    let own = liquids[(t / 45) % 3]
-    canvas.stamp(
-      flaskArt.map { $0.replacingOccurrences(of: "Z", with: String(own)) }, left + 15, top - 7)
+    Lab(t, start: s.aim).draw(on: &canvas, left: left - s.shift, top: groundRow - 12)
   case .build:
     let count = min(blockSpots.count, t / 45 + 1)
     for i in 0..<count {
@@ -473,10 +460,7 @@ extension Pet {
   func emitCode(_ m: Moment, _ t: Int) {
     func random(_ range: ClosedRange<CGFloat>) -> CGFloat { CGFloat.random(in: range) }
     switch m {
-    case .runTests where t % 9 == 0:
-      let liquids = ["V", "H", "N"]
-      fx([liquids[(t / 45 + Int.random(in: 0..<3)) % 3]], CGFloat(20 + Int.random(in: 0..<3) * 5), 6,
-        random(-0.05...0.05), -0.3, 16)
+    case .runTests: Lab(t, start: momentAim).emit(self)
     case .build where t % 45 == 8:
       for _ in 0..<5 { fx(["Y"], random(22...28), 9, random(-0.5...0.5), random(-0.5 ... -0.1), 10) }
     case .build where t % 20 == 10:

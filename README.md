@@ -36,6 +36,7 @@ it again.
 | `Activities.swift`, `Moments*.swift` | Activities and short scenes          |
 | `Desk.swift`, `Roaming.swift` | Windows of other apps; sitting, leaping, hiding |
 | `Drop.swift`           | Text, files and pictures dropped on the pet        |
+| `Lab.swift`            | Experiments while the tests run                    |
 | `Toy.swift`            | Toys to throw, and the game of fetch               |
 | `Muted.swift`          | Switching scenes off                               |
 | `Moods.swift`          | Emotions                                           |
@@ -153,6 +154,8 @@ When the sound of the Mac moves to headphones, by cable, USB or Bluetooth, the p
 music. It skips this during calls, in chat and while it shows what Claude Code is doing. Bluetooth does not tell
 headphones from speakers, so a speaker without "speaker" or a similar word in its name counts as headphones too.
 
+Falling snow in winter is off at first: 🐾 → Settings... → Scenes → Falling snow.
+
 **Too much?** In Calm the pet also rests at least 90 seconds between cursor games and offers a high five at most once in
 5 minutes. 🐾 → Settings... → Scenes switches off a whole group or single scenes: activities, little
 habits, cursor games, Claude Code, rare visitors, time and season. The pet no longer starts them by itself;
@@ -245,8 +248,8 @@ Every 90 seconds the pet checks the watched repositories through `gh`, which mus
 
 ## Meetings
 
-The pet reads the calendars of the Mac: 10 minutes before a meeting it tells you about it, with an **Open** button for
-the link, and 1 minute before it shows the link again with a **Join** button. 🐾 → Meetings lists the next 24 hours; click one to join.
+The pet reads the calendars of the Mac: 10 minutes before a meeting it tells you about it, with a **Join** button for
+the link, and 1 minute before it shows both again. 🐾 → Meetings lists the next 24 hours; click one to join.
 
 For Google Calendar, add the account in System Settings → Internet Accounts and turn on Calendars, then allow
 Claude Pet when macOS asks.

@@ -43,7 +43,7 @@ final class MeetingsTests: XCTestCase {
   func testTheLinkCanBeOpenedFromBothAlerts() {
     let call = Meeting(title: "Daily", start: start, link: URL(string: "https://meet.google.com/abc"))
     let bare = Meeting(title: "Daily", start: start)
-    XCTAssertEqual(MeetingAlert.soon(call).news.choices.map(\.title), ["Open", "Dismiss"])
+    XCTAssertEqual(MeetingAlert.soon(call).news.choices.map(\.title), ["Join", "Dismiss"])
     XCTAssertEqual(MeetingAlert.now(call).news.choices.map(\.title), ["Join", "Dismiss"])
     XCTAssertTrue(MeetingAlert.soon(call).news.text.hasSuffix("meet.google.com/abc"))
     XCTAssertEqual(MeetingAlert.soon(bare).news.choices.map(\.title), ["Dismiss"])

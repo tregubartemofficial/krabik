@@ -134,7 +134,7 @@ struct Style {
     switch world.season {
     case .winter:
       if Int.random(in: 0..<100) < 65 { style.accessory = .scarf }
-      if Int.random(in: 0..<100) < 30 { style.effect = .snow }
+      if Settings.snow && Int.random(in: 0..<100) < 30 { style.effect = .snow }
     case .autumn:
       if Int.random(in: 0..<100) < 35 { style.effect = .leaves }
     default: break

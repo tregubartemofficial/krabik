@@ -20,19 +20,19 @@ enum MeetingAlert: Equatable {
     case .soon(let meeting):
       return Chat.News(
         text: "Meeting soon: \(meeting.title) at \(meeting.time).\(address(meeting))",
-        isPlain: true, choices: choices(meeting, "Open"),
+        isPlain: true, choices: choices(meeting),
         isStale: { meeting.start.timeIntervalSinceNow <= Meetings.now })
     case .now(let meeting):
       return Chat.News(
         text: "Time for \(meeting.title) (\(meeting.time))!\(address(meeting))", isSticky: true,
-        isPlain: true, isUrgent: true, choices: choices(meeting, "Join"),
+        isPlain: true, isUrgent: true, choices: choices(meeting),
         isStale: { meeting.start.timeIntervalSinceNow <= -Meetings.late })
     }
   }
 
-  private func choices(_ meeting: Meeting, _ title: String) -> [Chat.Choice] {
+  private func choices(_ meeting: Meeting) -> [Chat.Choice] {
     let open = meeting.link.map { link in
-      Chat.Choice(title: title) { NSWorkspace.shared.open(link) }
+      Chat.Choice(title: "Join") { NSWorkspace.shared.open(link) }
     }
     return [open, .dismiss].compactMap { $0 }
   }
