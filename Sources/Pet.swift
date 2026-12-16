@@ -269,12 +269,14 @@ final class Pet {
   }
 
   func startRandomActivity() {
-    if queue.isEmpty { queue = Activity.allCases.filter(progress.isUnlocked).shuffled() }
-    if let next = queue.popLast() { start(next) }
+    if queue.isEmpty { queue = Activity.allCases.filter { progress.isUnlocked($0) && $0.isOn }.shuffled() }
+    // Without a new time the short scenes would wait for an activity forever.
+    if let next = queue.popLast() { start(next) } else { scheduleActivity() }
   }
 
   func celebrate(_ unlocked: Activity) {
     queue.removeAll()
+    guard unlocked.isOn else { return }
     start(unlocked)
     for _ in 0..<8 {
       emit(

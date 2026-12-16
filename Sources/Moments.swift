@@ -247,7 +247,7 @@ extension Pet {
   func endMoment() {
     guard let finished = moment else { return }
     moment = nil
-    if finished == .longOp && progress.isUnlocked(.coffee) { start(.coffee) }
+    if finished == .longOp && progress.isUnlocked(.coffee) && Activity.coffee.isOn { start(.coffee) }
   }
 
   func stepMoment(_ m: Moment) -> Scene {
@@ -338,32 +338,40 @@ extension Pet {
     let world = World.shared
     if ticks > nextVeryRare {
       scheduleVeryRare()
-      start([Moment.ufo, .portal].randomElement()!)
-      return true
+      if let visitor = [Moment.ufo, .portal].filter(\.isOn).randomElement() {
+        start(visitor)
+        return true
+      }
     }
     if ticks > nextRare {
       scheduleRare()
-      start(
-        [Moment.meteor, .ghost, .chest, .butterfly, .clone, .frog, .glitch, .wish].randomElement()!)
-      return true
+      let visitors: [Moment] = [
+        .meteor, .ghost, .chest, .butterfly, .clone, .frog, .glitch, .wish,
+      ]
+      if let visitor = visitors.filter(\.isOn).randomElement() {
+        start(visitor)
+        return true
+      }
     }
     guard ticks > nextMicro else { return false }
     scheduleMicro()
     var pool = Moment.allCases.filter { $0.group == .micro }
-    if world.lowBattery && ticks > (cursorMemory.cooldown[.outlet] ?? 0) {
+    if world.lowBattery && Moment.outlet.isOn && ticks > (cursorMemory.cooldown[.outlet] ?? 0) {
       cursorMemory.cooldown[.outlet] = ticks + 18_000
       start(.outlet)
       return true
     }
-    if world.isOffline && ticks > (cursorMemory.cooldown[.offline] ?? 0) {
+    if world.isOffline && Moment.offline.isOn && ticks > (cursorMemory.cooldown[.offline] ?? 0) {
       cursorMemory.cooldown[.offline] = ticks + 9_000
       start(.offline)
       return true
     }
     let flavour = timeFlavour(world)
     pool += flavour + flavour
-    pool.removeAll { lastMicro.contains($0) }
-    guard let pick = pool.randomElement() else { return false }
+    pool.removeAll { !$0.isOn }
+    // With only a few scenes left on, all of them can be recent.
+    let fresh = pool.filter { !lastMicro.contains($0) }
+    guard let pick = (fresh.isEmpty ? pool : fresh).randomElement() else { return false }
     lastMicro = Array((lastMicro + [pick]).suffix(4))
     start(pick, aim: cursor.x > x + width / 2 ? 1 : -1)
     return true
@@ -388,16 +396,21 @@ extension Pet {
     // The raised plan stays up under an open bubble, so it must also hear the answer.
     guard !dragging, mood == nil || moment == .planReady, energy != .empty else { return }
     func light(_ m: Moment) {
-      guard !asleep, moment == nil, ticks - reactionAt > 360 else { return }
+      guard m.isOn, !asleep, moment == nil, ticks - reactionAt > 360 else { return }
       reactionAt = ticks
       start(m)
     }
     func loop(_ m: Moment) {
-      guard !asleep, moment == nil || !(moment?.group == .code) else { return }
+      guard m.isOn, !asleep, moment == nil || !(moment?.group == .code) else { return }
       reactionAt = ticks
       start(m)
     }
     func result(_ m: Moment) {
+      guard m.isOn else {
+        // The work is over, so its endless scene must not go on.
+        if let moment, [.runTests, .build, .blueprint, .planReady].contains(moment) { endMoment() }
+        return
+      }
       reactionAt = ticks
       start(m)
     }
@@ -432,10 +445,12 @@ extension Pet {
       if moment == .planReady { result(.blueprint) } else { loop(.blueprint) }
     case .planReady:
       guard moment != .planReady else { return }
+      guard Moment.planReady.isOn else { return result(.planReady) }
       let drawing = moment == .blueprint ? momentTicks / blueprintCycle : 0
       reactionAt = ticks
       start(.planReady, aim: drawing)
     case .planApproved:
+      guard Moment.planApproved.isOn else { return result(.planApproved) }
       reactionAt = ticks
       start(.planApproved, aim: moment == .planReady ? momentAim : 0)
     case .done:
@@ -445,7 +460,7 @@ extension Pet {
   }
 
   func checkLongOperation() {
-    guard let begin = workStart, !longOpShown, ticks - begin > 3600, moment == nil, mood == nil
+    guard Moment.longOp.isOn, let begin = workStart, !longOpShown, ticks - begin > 3600, moment == nil, mood == nil
     else { return }
     longOpShown = true
     start(.longOp)
@@ -457,9 +472,11 @@ extension Pet {
     clicks = clicks.filter { ticks - $0 < 200 } + [ticks]
     if clicks.count >= 5 {
       clicks = []
-      start(.hideBox)
+      if Moment.hideBox.isOn { start(.hideBox) }
     }
   }
+
+  func catchGame() -> Moment? { [Moment.grabCursor, .net].filter(\.isOn).randomElement() }
 
   func watchCursor(moved: CGFloat, hovering: Bool) {
     var memory = cursorMemory
@@ -474,7 +491,7 @@ extension Pet {
     let side = dx >= 0 ? 1 : -1
     let closing = memory.lastDistance - distance
     memory.lastDistance = distance
-    func ready(_ m: Moment) -> Bool { ticks > (memory.cooldown[m] ?? 0) }
+    func ready(_ m: Moment) -> Bool { m.isOn && ticks > (memory.cooldown[m] ?? 0) }
     func begin(_ m: Moment, wait: Int, aim: Int = 0) {
       memory.cooldown[m] = ticks + wait
       memory.fastTicks = 0
@@ -500,7 +517,7 @@ extension Pet {
     // Teasing too much makes it angry
     if teasing >= 4 {
       teasing = 0
-      return begin(.angry, wait: 600)
+      if Moment.angry.isOn { return begin(.angry, wait: 600) }
     }
     // Hand held out to the side: high five
     let hand = abs(dx) > width * 0.6 && abs(dx) < width * 0.6 + 90 && dy > -height * 0.2
@@ -513,12 +530,15 @@ extension Pet {
     if memory.overheadTicks > 40 && ready(.jumpForCursor) {
       return begin(.jumpForCursor, wait: 1200, aim: side)
     }
+    let canCatch = ticks > (memory.cooldown[.grabCursor] ?? 0)
     // A slow cursor lingering nearby: reach for it or try the net
     let near = distance > width * 0.7 && distance < 170 && moved < 8
     memory.nearSlowTicks = near ? memory.nearSlowTicks + 1 : 0
-    if memory.nearSlowTicks > 45 && ready(.grabCursor) {
+    if memory.nearSlowTicks > 45 && canCatch, let game = catchGame() {
       teasing += 1
-      return begin(Bool.random() ? .grabCursor : .net, wait: 1200, aim: side)
+      // Both games share one pause, kept under the first of them.
+      memory.cooldown[.grabCursor] = ticks + 1200
+      return begin(game, wait: 1200, aim: side)
     }
     // Still cursor nearby for a long time: lean on it and sleep
     if memory.stillTicks > 240 && distance < 110 && !hovering && ready(.leanSleep) {
@@ -531,7 +551,7 @@ extension Pet {
       return begin(.laserPlay, wait: 2400, aim: side)
     }
     // A fast swipe past: run after the cursor
-    if memory.fastTicks > 3 && abs(dx) > 160 && low && ready(.grabCursor) {
+    if memory.fastTicks > 3 && abs(dx) > 160 && low && canCatch && catchGame() != nil {
       memory.cooldown[.grabCursor] = ticks + 900
       memory.fastTicks = 0
       chasing = true

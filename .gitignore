@@ -3,3 +3,5 @@
 .DS_Store
 *.png
 __pycache__/
+/.build/
+/.vscode/

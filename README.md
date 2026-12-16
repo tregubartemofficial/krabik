@@ -33,6 +33,7 @@ it again.
 | `Pet.swift`, `PetMotion.swift`, `PetActions.swift` | State, physics and behaviour |
 | `FrameClock.swift`, `EnergyMeter.swift` | 60 or 30 FPS, and what it costs   |
 | `Activities.swift`, `Moments*.swift` | Activities and short scenes          |
+| `Muted.swift`          | Switching scenes off                               |
 | `Moods.swift`          | Emotions                                           |
 | `Transitions.swift`    | Smooth changes between scenes and poses            |
 | `Brain.swift`, `Reply.swift` | Talks to Claude, reads the answer            |
@@ -101,6 +102,10 @@ the laptop can succeed or smoke, fishing catches several surprises, and other sc
 Between activities the pet also plays short scenes such as stretching, sneezing, sweeping, chasing the cursor,
 high-fiving, finding visitors and reacting to the time, season, battery and network. Rare visitors appear every
 30-90 minutes; UFOs and portals are rarer still. Poses, accessories and particle effects are mixed independently.
+
+**Too much?** 🐾 → Settings → Scenes and games switches off a whole group (All) or single scenes: activities, little
+habits, cursor games, Claude Code, rare visitors, time and season. The pet no longer starts them by itself;
+🐾 → Do something still can. Switching off a Claude Code scene does not switch off its bubble.
 
 ## Chat
 
@@ -254,7 +259,7 @@ The goal is a rough estimate, not medical advice.
 
 ## Settings
 
-🐾 → Settings: size, shortcuts, playfulness, animation, my data, Claude Code news, Allow and Deny in the bubble, GitHub, meeting reminders, hiding in calls, sound (choosing one plays it), start at login.
+🐾 → Settings: size, shortcuts, playfulness, animation, scenes and games, my data, Claude Code news, Allow and Deny in the bubble, GitHub, meeting reminders, hiding in calls, sound (choosing one plays it), start at login.
 
 **Animation:** in Auto the pet is drawn at 60 FPS while it moves fast and at 30 FPS at rest, in Low Power Mode and
 when the Mac is hot. Nothing is drawn while the pet is hidden or covered. Measure it (this process only, without the

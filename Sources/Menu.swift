@@ -266,7 +266,8 @@ extension AppDelegate {
     return [
       submenu("Size", sizes), submenu("Chat shortcut", shortcuts),
       submenu("Copied text shortcut", clipboardShortcuts),
-      submenu("Playfulness", moods), submenu("Animation", frames), .separator(),
+      submenu("Playfulness", moods), submenu("Animation", frames),
+      submenu("Scenes and games", animationItems()), .separator(),
       ActionItem("React to Claude Code", checked: Settings.watchClaude) { [weak self] in
         Settings.watchClaude.toggle()
         self?.updateListening()

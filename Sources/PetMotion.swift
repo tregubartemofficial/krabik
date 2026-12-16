@@ -47,7 +47,7 @@ extension Pet {
     }
     scene.moon = World.shared.isNight && !dragging
     if ticks % 300 == 0 { World.shared.refresh() }
-    if ticks == 240 && World.shared.isBirthday {
+    if ticks == 240 && World.shared.isBirthday && Activity.cake.isOn {
       World.shared.markBirthday()
       start(.cake)
       seed = -1
@@ -279,7 +279,7 @@ extension Pet {
         runTarget = nil
         if chasing {
           chasing = false
-          start(Bool.random() ? .grabCursor : .net, aim: cursor.x > x + width / 2 ? 1 : -1)
+          if let game = catchGame() { start(game, aim: cursor.x > x + width / 2 ? 1 : -1) }
         }
       } else {
         dir = distance > 0 ? 1 : -1
@@ -316,8 +316,10 @@ extension Pet {
       if let moment { return stepMoment(moment) }
       if let pending = pendingMoment {
         pendingMoment = nil
-        start(pending)
-        return Scene()
+        if pending.isOn {
+          start(pending)
+          return Scene()
+        }
       }
       if !hovering && ticks < nextActivity && maybeStartMoment() { return Scene() }
     }
