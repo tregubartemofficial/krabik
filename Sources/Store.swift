@@ -147,6 +147,10 @@ enum Settings {
     get { flag("hideInCalls") }
     set { defaults.set(newValue, forKey: "hideInCalls") }
   }
+  static var hideInVideos: Bool {
+    get { flag("hideInVideos") }
+    set { defaults.set(newValue, forKey: "hideInVideos") }
+  }
   static var sounds: Bool {
     get { flag("sounds") }
     set { defaults.set(newValue, forKey: "sounds") }

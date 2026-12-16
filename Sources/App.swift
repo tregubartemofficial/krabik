@@ -28,12 +28,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   var hookProblem: String?
   var hiddenUntil: Date?
   var callSeconds = 0
+  var videos = VideoWatcher()
+  var isInVideo = false
   var headphones = Headphones()
   var ticks = 0
 
   var isInCall: Bool { Settings.hideInCalls && callSeconds >= AppDelegate.callConfirmSeconds }
   var isHidden: Bool { hiddenUntil.map { $0 > Date() } ?? false }
-  var isQuiet: Bool { isInCall || isHidden }
+  var isQuiet: Bool { isInCall || isInVideo || isHidden }
 
   override init() {
     let backups = Backups()
@@ -145,6 +147,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
       let calling = Settings.hideInCalls && CallWatcher.isInCall()
       callSeconds = calling ? callSeconds + 2 : 0
     }
+    isInVideo =
+      Settings.hideInVideos && (pet.screen.map { videos.isWatching(on: $0) } ?? false)
     if headphones.isJustConnected(Headphones.areConnected()) && !isQuiet { pet.joinListening() }
     if let until = hiddenUntil, until <= Date() { hiddenUntil = nil }
 

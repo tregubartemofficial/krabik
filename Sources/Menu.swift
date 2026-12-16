@@ -258,6 +258,9 @@ extension AppDelegate {
       ActionItem("Hide during calls", checked: Settings.hideInCalls) {
         Settings.hideInCalls.toggle()
       },
+      ActionItem("Hide during full screen videos", checked: Settings.hideInVideos) {
+        Settings.hideInVideos.toggle()
+      },
     ]
   }
 }

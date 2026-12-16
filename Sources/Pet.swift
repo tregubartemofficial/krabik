@@ -136,12 +136,12 @@ final class Pet {
     moveWindow()
   }
 
-  var area: NSRect {
+  var screen: NSScreen? {
     let center = NSPoint(x: x + width / 2, y: y + height / 2)
-    let screen =
-      NSScreen.screens.first { $0.frame.contains(center) } ?? window.screen ?? NSScreen.screens[0]
-    return screen.visibleFrame
+    return NSScreen.screens.first { $0.frame.contains(center) } ?? window.screen
   }
+
+  var area: NSRect { (screen ?? NSScreen.screens[0]).visibleFrame }
 
   func moveWindow(to position: NSPoint? = nil) {
     let position = position ?? NSPoint(x: x, y: y)

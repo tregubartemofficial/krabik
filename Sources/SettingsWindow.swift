@@ -235,6 +235,9 @@ private struct GeneralPage: View {
       Switch(
         "Hide during calls", "When the camera is on or an app uses the microphone.",
         isOn: model.bind(Settings.hideInCalls) { Settings.hideInCalls = $0 })
+      Switch(
+        "Hide during full screen videos", "Comes back when you leave the full screen.",
+        isOn: model.bind(Settings.hideInVideos) { Settings.hideInVideos = $0 })
     }
   }
 

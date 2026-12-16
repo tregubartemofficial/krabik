@@ -28,19 +28,25 @@ enum Desk {
   /// Lower edges are too close to the Dock to be worth a jump.
   static let minimumHeight: CGFloat = 100
 
-  /// From the front to the back.
-  static func windows() -> [DeskWindow] {
+  /// The windows of other apps with their processes, from the front to the back.
+  static func owners() -> [VideoWatcher.Window] {
     let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
     let list = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] ?? []
-    let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
-    var found: [(window: DeskWindow, isFront: Bool)] = []
-    for info in list {
+    return list.compactMap { info in
       guard let owner = info[kCGWindowOwnerPID as String] as? Int32, owner != getpid(),
         info[kCGWindowLayer as String] as? Int == 0,
         info[kCGWindowAlpha as String] as? Double ?? 1 > 0.1,
         let id = info[kCGWindowNumber as String] as? Int, let frame = frame(in: info)
-      else { continue }
-      found.append((DeskWindow(id: id, frame: frame), owner == front))
+      else { return nil }
+      return VideoWatcher.Window(id: id, owner: owner, frame: frame)
+    }
+  }
+
+  /// From the front to the back.
+  static func windows() -> [DeskWindow] {
+    let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
+    var found = owners().map {
+      (window: DeskWindow(id: $0.id, frame: $0.frame), isFront: $0.owner == front)
     }
     let active =
       found.firstIndex { $0.isFront && isBigEnough($0.window.frame) }

@@ -60,6 +60,7 @@ it again.
 | `Archive.swift`        | File versions, backups                             |
 | `ClaudeEvents.swift`, `HookSetup.swift` | News from Claude Code, its hooks  |
 | `CallWatcher.swift`    | Detects calls                                      |
+| `VideoWatcher.swift`   | Notices a video on the full screen                 |
 | `Headphones.swift`     | Notices connected headphones                       |
 | `Permissions.swift`    | What can be allowed from the bubble                |
 | `GitHub.swift`         | CI and review requests                             |
@@ -319,7 +320,9 @@ The goal is a rough estimate, not medical advice.
 - 🐾 → Do not disturb hides the pet for an hour or until you turn it off.
 - During calls it hides by itself: when the camera is on, or an app uses the microphone for 6 seconds.
   VS Code and Apple system services are ignored, except FaceTime.
-- News and reminders wait and appear afterwards. Only the link of a starting meeting is shown during a call.
+- It also hides while a video fills the screen the pet is on, and stays away during a pause until you leave the
+  full screen. Other full screen apps, like an editor, do not hide it.
+- News and reminders wait and appear afterwards. Only the link of a starting meeting is shown meanwhile.
 - It cannot detect screen sharing without a camera or microphone. Hide it by hand then.
 
 ## Settings
@@ -328,7 +331,7 @@ The goal is a rough estimate, not medical advice.
 
 | Tab     | What is there                                                                          |
 | ------- | -------------------------------------------------------------------------------------- |
-| General | Size, animation, shortcuts, sound, notifications, meetings, calls, start at login      |
+| General | Size, animation, shortcuts, sound, notifications, meetings, calls, videos, start at login |
 | Scenes  | Playfulness, using windows, and which scenes the pet may start by itself                              |
 | Claude  | Reactions to Claude Code, Allow and Deny in the bubble, session limit, tips about chats |
 | GitHub  | News from GitHub and the watched repositories                                          |
@@ -336,7 +339,7 @@ The goal is a rough estimate, not medical advice.
 | Privacy | What the pet remembers, export, import, backups                                        |
 
 🐾 → Quick settings has the ones you may need on the go: sound, playfulness, windows, Claude Code,
-notifications, meetings and calls.
+notifications, meetings, calls and videos.
 
 **Animation:** in Auto the pet is drawn at 60 FPS while it moves fast and at 30 FPS at rest, in Low Power Mode and
 when the Mac is hot. Nothing is drawn while the pet is hidden or covered. Measure it (this process only, without the
