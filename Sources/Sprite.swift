@@ -52,6 +52,7 @@ let palette: [Character: NSColor] = [
   "X": NSColor(srgbRed: 1, green: 1, blue: 1, alpha: 1),
   "I": NSColor(srgbRed: 0.76, green: 0.86, blue: 0.96, alpha: 1),
   "B": NSColor(srgbRed: 0.2, green: 0.3, blue: 0.62, alpha: 1),
+  "U": NSColor(srgbRed: 0.05, green: 0.2, blue: 0.82, alpha: 1),
   "Q": NSColor(srgbRed: 0.62, green: 0.86, blue: 0.4, alpha: 1),
   "J": NSColor(srgbRed: 0.92, green: 0.8, blue: 0.55, alpha: 1),
   "K": NSColor(srgbRed: 0.1, green: 0.1, blue: 0.2, alpha: 1),

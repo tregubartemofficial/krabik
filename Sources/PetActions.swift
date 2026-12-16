@@ -13,6 +13,7 @@ extension Pet {
     case "Jetpack": launch()
     case "Parachute": parachute()
     case "Nap": nap()
+    case "Snus": start(.snus)
     default:
       if let activity = Activity(rawValue: action), progress.isUnlocked(activity) {
         start(activity)

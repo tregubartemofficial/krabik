@@ -17,6 +17,7 @@ extension Moment: Mutable {
   var menuTitle: String {
     switch self {
     case .smoke: return "Smoke break"
+    case .snus: return "Snus"
     case .tossCup: return "Throw the empty cup away"
     case .net: return "Catch the cursor with a net"
     case .laserPlay: return "Chase the cursor like a cat"

@@ -15,7 +15,7 @@ enum MomentGroup: String, CaseIterable {
 enum Moment: String, CaseIterable {
   // Little habits
   case stretch, scratch, lookAround, tapFoot, catchFly, sneeze, hiccup, stumble, rubEyes
-  case pocketWatch, mirror, sweep, findCoin, magnifier, paperPlane, smoke, tossCup
+  case pocketWatch, mirror, sweep, findCoin, magnifier, paperPlane, smoke, tossCup, snus
   // Cursor games
   case grabCursor, dodge, leanSleep, jumpForCursor, laserPlay, hideBox, highFive, angry, net
   // Claude Code
@@ -31,7 +31,7 @@ enum Moment: String, CaseIterable {
     switch self {
     case .stretch, .scratch, .lookAround, .tapFoot, .catchFly, .sneeze, .hiccup, .stumble,
       .rubEyes, .pocketWatch, .mirror, .sweep, .findCoin, .magnifier, .paperPlane,
-      .smoke, .tossCup:
+      .smoke, .tossCup, .snus:
       return .micro
     case .grabCursor, .dodge, .leanSleep, .jumpForCursor, .laserPlay, .hideBox, .highFive,
       .angry, .net:
@@ -79,6 +79,7 @@ enum Moment: String, CaseIterable {
     case .headphones: return 220
     case .smoke: return 340
     case .tossCup: return 95
+    case .snus: return 280
     }
   }
 
@@ -94,6 +95,8 @@ enum Moment: String, CaseIterable {
     case .disco: return .headphones
     // The scene draws them itself, because they come down from above.
     case .headphones: return Accessory.none
+    // A hat would be in the way of the can.
+    case .snus: return Accessory.none
     default: return nil
     }
   }

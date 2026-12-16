@@ -47,6 +47,7 @@ it again.
 | `Toy.swift`            | Toys to throw, and the game of fetch               |
 | `Snowball.swift`       | The snowball: its flight, the splash, the melting  |
 | `PaperPlane.swift`     | The paper plane that the pet throws by itself      |
+| `Snus.swift`           | The can of VELO and the pouch caught with the mouth |
 | `Spaces.swift`         | Keeps the windows on every desktop                 |
 | `Muted.swift`          | Switching scenes off                               |
 | `Moods.swift`          | Emotions                                           |
@@ -87,7 +88,7 @@ it again.
 | No mouse or keyboard input for 60 s     | Falls asleep; opens its eyes and stretches                    |
 
 On its own it walks, blinks and sometimes waves. Landing hard squashes it and raises dust.
-The 🐾 menu can also start Dance, Wave, Jetpack, Parachute and Nap directly. Click the pet to end a nap.
+The 🐾 menu can also start Dance, Wave, Jetpack, Parachute, Nap and Snus directly. Click the pet to end a nap.
 
 ## On your windows
 
@@ -156,7 +157,7 @@ Time counts while the pet is running and is kept between launches.
 
 Activities have persistent random variations: the skateboard can land a trick or fall, coffee can spill,
 the laptop can succeed or smoke, fishing catches several surprises, and other scenes have alternate endings.
-Between activities the pet also plays short scenes such as stretching, sneezing, sweeping, a smoke break, chasing the cursor,
+Between activities the pet also plays short scenes such as stretching, sneezing, sweeping, a smoke break, a pouch of snus, chasing the cursor,
 high-fiving, finding visitors and reacting to the time, season, battery and network. Rare visitors appear every
 30-90 minutes; UFOs and portals are rarer still. Poses, accessories and particle effects are mixed independently.
 

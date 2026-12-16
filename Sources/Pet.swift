@@ -13,7 +13,7 @@ final class Pet {
   static let walkSpeed: CGFloat = 1.2
   static let skateSpeed: CGFloat = 4
   static let runSpeed: CGFloat = 8
-  static let moves = ["Dance", "Wave", "Jump", "Jetpack", "Parachute", "Nap"]
+  static let moves = ["Dance", "Wave", "Jump", "Jetpack", "Parachute", "Nap", "Snus"]
   static let lookRadius: CGFloat = 300
   static let strokeDistance: CGFloat = 160
   static let shakesToDizzy = 5
