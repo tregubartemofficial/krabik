@@ -88,7 +88,7 @@ final class Chat: NSObject, NSTextFieldDelegate {
     panel.hasShadow = false
     panel.level = .floating
     panel.hidesOnDeactivate = false
-    panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+    panel.collectionBehavior = NSWindow.onEveryDesktop
     panel.contentView = bubble
 
     let ink = palette["E"]!

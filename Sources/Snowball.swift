@@ -81,7 +81,7 @@ final class Snowball {
     window.hasShadow = false
     window.ignoresMouseEvents = true
     window.level = .floating
-    window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+    window.collectionBehavior = NSWindow.onEveryDesktop
     window.contentView = view
     view.cells = cells()
     present(1)

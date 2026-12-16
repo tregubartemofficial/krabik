@@ -158,6 +158,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
       }
     }
 
+    for window in NSApp.windows { window.rejoinDesktops() }
+
     for reminder in store.takeDue(now: Date()) {
       chat.announce(Chat.News(text: "Reminder: \(reminder.text)", isSticky: true))
     }

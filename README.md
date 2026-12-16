@@ -47,6 +47,7 @@ it again.
 | `Toy.swift`            | Toys to throw, and the game of fetch               |
 | `Snowball.swift`       | The snowball: its flight, the splash, the melting  |
 | `PaperPlane.swift`     | The paper plane that the pet throws by itself      |
+| `Spaces.swift`         | Keeps the windows on every desktop                 |
 | `Muted.swift`          | Switching scenes off                               |
 | `Moods.swift`          | Emotions                                           |
 | `Transitions.swift`    | Smooth changes between scenes and poses            |

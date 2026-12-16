@@ -127,7 +127,7 @@ final class Pet {
     window.backgroundColor = .clear
     window.hasShadow = false
     window.level = .floating
-    window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+    window.collectionBehavior = NSWindow.onEveryDesktop
     window.contentView = view
     view.pet = self
     scheduleMicro()
