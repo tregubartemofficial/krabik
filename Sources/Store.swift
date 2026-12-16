@@ -118,6 +118,10 @@ enum Settings {
     get { defaults.bool(forKey: "didTour") }
     set { defaults.set(newValue, forKey: "didTour") }
   }
+  static var usesWindows: Bool {
+    get { flag("usesWindows") }
+    set { defaults.set(newValue, forKey: "usesWindows") }
+  }
   static var watchClaude: Bool {
     get { flag("watchClaude") }
     set { defaults.set(newValue, forKey: "watchClaude") }

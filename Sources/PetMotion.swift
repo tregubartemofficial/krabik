@@ -26,10 +26,15 @@ extension Pet {
     cursor = newCursor
     let hovering = NSRect(x: x, y: y, width: width, height: height).contains(cursor)
 
+    roam()
     var scene = Scene()
     if dragging {
       scene = heldScene()
-    } else if y > area.minY + 0.5 || vy > 0 {
+    } else if let leap = roaming.leap {
+      scene = leapScene(leap)
+    } else if roaming.hide != nil {
+      scene = hideScene()
+    } else if y > floor + 0.5 || vy > 0 {
       scene = airborneScene()
     } else {
       scene = groundScene(hovering: hovering, moved: moved, idleSeconds: idleSeconds)
@@ -45,7 +50,7 @@ extension Pet {
     } else {
       scene.accessory = ambientAccessory()
     }
-    scene.moon = World.shared.isNight && !dragging
+    scene.moon = World.shared.isNight && !dragging && roaming.hide == nil
     if ticks % 300 == 0 { World.shared.refresh() }
     if ticks == 240 && World.shared.isBirthday && Activity.cake.isOn {
       World.shared.markBirthday()
@@ -149,6 +154,7 @@ extension Pet {
   }
 
   private func airborneScene() -> Scene {
+    roaming.perch = nil
     if gear == .jet {
       jetTicks -= 1
       if jetTicks <= 0 { gear = .none }
@@ -163,6 +169,7 @@ extension Pet {
       x += sin(CGFloat(ticks) * 0.12) * 1.2
     }
     x += vx
+    let before = y
     y += vy
     if gear == .jet && ticks % 3 == 0 {
       for col: CGFloat in [8, 26] {
@@ -178,7 +185,12 @@ extension Pet {
       y = bounds.maxY - height
       vy = min(vy, 0)
     }
-    if y <= bounds.minY + 0.5 { land(on: bounds.minY) }
+    if y <= bounds.minY + 0.5 {
+      land(on: bounds.minY)
+    } else if vy < 0, let ledge = ledge(from: before, to: y) {
+      land(on: ledge.y)
+      stand(on: ledge)
+    }
 
     switch gear {
     case .jet: return Scene(legs: .stepA, gear: .jet)
@@ -195,19 +207,31 @@ extension Pet {
     y = floor
     vy = 0
     gear = .none
+    roaming.isPassing = false
     if impact > 6 && Int.random(in: 0..<100) < 45 { pendingMoment = .sweep }
-    if impact > 4 {
-      squashTicks = 7
-      for i in 0..<4 {
-        let side: CGFloat = i % 2 == 0 ? -1 : 1
-        emit(
-          dustArt, 17.5 + side * 8, 26, side * CGFloat.random(in: 0.3...0.7),
-          CGFloat.random(in: -0.3 ... -0.05), 12)
-      }
+    if impact > 4 { thud() }
+  }
+
+  func thud() {
+    squashTicks = 7
+    for i in 0..<4 {
+      let side: CGFloat = i % 2 == 0 ? -1 : 1
+      emit(
+        dustArt, 17.5 + side * 8, 26, side * CGFloat.random(in: 0.3...0.7),
+        CGFloat.random(in: -0.3 ... -0.05), 12)
     }
   }
 
   func keepInside(_ bounds: NSRect) {
+    // The free part of an edge can shrink at any moment: the pet steps aside, it does not jump.
+    if roaming.perch != nil {
+      let goal = max(bounds.minX, min(bounds.maxX - width, x))
+      guard goal != x else { return }
+      dir = goal > x ? 1 : -1
+      vx = 0
+      x += max(-8, min(8, goal - x))
+      return
+    }
     if x < bounds.minX {
       x = bounds.minX
       vx = abs(vx) * 0.6
@@ -221,10 +245,10 @@ extension Pet {
   }
 
   private func groundScene(hovering: Bool, moved: CGFloat, idleSeconds: Double) -> Scene {
-    y = area.minY
+    y = floor
     x += vx
     vx *= 0.8
-    defer { keepInside(area) }
+    defer { keepInside(walkBounds) }
     // The old scene is being put away: the next one waits.
     if transition.leaving > 0 { return Scene() }
 
@@ -234,6 +258,11 @@ extension Pet {
     }
     if dizzyTicks > 0 {
       return Scene(shift: (ticks / 8) % 2)
+    }
+
+    if isCatching {
+      wake()
+      return Scene(leftArm: .up, rightArm: .up, eyes: .happy)
     }
 
     stroke = hovering ? stroke * 0.97 + moved : 0
@@ -274,7 +303,7 @@ extension Pet {
     }
 
     if let target = runTarget {
-      let bounds = area
+      let bounds = walkBounds
       let goal = max(bounds.minX, min(bounds.maxX - width, target - width / 2))
       let distance = goal - x
       runTicks -= 1
@@ -326,6 +355,7 @@ extension Pet {
       }
       if !hovering && ticks < nextActivity && maybeStartMoment() { return Scene() }
     }
+    if energy == .full && !hovering && maybeMove() { return Scene() }
     if ticks > nextActivity && !hovering {
       startRandomActivity()
       return Scene()
@@ -335,8 +365,17 @@ extension Pet {
       let roll = Int.random(in: 0..<10)
       walking = roll < 6
       if roll == 9 { waveTicks = 60 }
+      roaming.isSitting = !walking && roll != 9
+      if roaming.perch != nil && roll >= 3 {
+        walking = false
+        roaming.isSitting = true
+      }
       if Bool.random() { dir = -dir }
       nextChange = ticks + Int.random(in: 60...180)
+    }
+    if roaming.perch != nil && roaming.isSitting {
+      stride = 0
+      return Scene(legs: (ticks / 20) % 2 == 0 ? .dangleA : .dangleB)
     }
     let pace = walking && !hovering ? dir * Pet.walkSpeed * (energy == .low ? 0.5 : 1) : 0
     stride += (pace - stride) * 0.15

@@ -34,6 +34,8 @@ it again.
 | `Pet.swift`, `PetMotion.swift`, `PetActions.swift` | State, physics and behaviour |
 | `FrameClock.swift`, `EnergyMeter.swift` | 60 or 30 FPS, and what it costs   |
 | `Activities.swift`, `Moments*.swift` | Activities and short scenes          |
+| `Desk.swift`, `Roaming.swift` | Windows of other apps; sitting, leaping, hiding |
+| `Drop.swift`           | Text, files and pictures dropped on the pet        |
 | `Muted.swift`          | Switching scenes off                               |
 | `Moods.swift`          | Emotions                                           |
 | `Transitions.swift`    | Smooth changes between scenes and poses            |
@@ -72,6 +74,37 @@ it again.
 
 On its own it walks, blinks and sometimes waves. Landing hard squashes it and raises dust.
 The 🐾 menu can also start Dance, Wave, Jetpack, Parachute and Nap directly. Click the pet to end a nap.
+
+## On your windows
+
+When a window has free space above it, the pet leaps onto its top edge and sits there with its legs hanging over.
+It moves along with the window, follows you to another one, leaps between windows, ducks behind the active one and
+peeks out from the side. Drop the pet on an edge to put it there yourself. If the window closes, the pet falls.
+
+When Claude Code waits for your answer, the pet peeks out from the side of the active window and waves, for up to
+2 minutes. A window that fills the screen has no room around it: then the pet looks in from the side of the screen.
+It stops when you answer in the bubble, click the pet or drag it away.
+
+This needs **no Accessibility or Screen Recording permission**: macOS tells every app where windows are. The pet reads
+only their positions and which app is in front, never titles or contents. 🐾 → Quick settings → Use windows turns it
+off.
+
+## Drag and drop
+
+Drop something on the pet:
+
+| What           | Buttons                                                             |
+| -------------- | ------------------------------------------------------------------- |
+| Text           | Explain, Translate, Save (a note in `~/PetNotes`)                   |
+| File or folder | What is it for?                                                     |
+| Picture        | Describe                                                            |
+
+- Nothing goes to Claude before you press a button. Save stays on the Mac.
+- Of a file Claude gets the name, type, size and up to 20,000 characters of text (also from PDF, Word and RTF). Of a
+  folder it gets the names inside. Of other files it gets no content.
+- Pictures are made smaller first, without the place and camera data of the photo.
+- Files that look like secrets (`.env`, keys, `.ssh`, names with "password" or "token") are refused.
+- Answers are in Ukrainian; `homeLanguage` changes that, see Copied text.
 
 ## Activities
 
@@ -265,14 +298,14 @@ The goal is a rough estimate, not medical advice.
 | Tab     | What is there                                                                          |
 | ------- | -------------------------------------------------------------------------------------- |
 | General | Size, animation, shortcuts, sound, notifications, meetings, calls, start at login      |
-| Scenes  | Playfulness, and which scenes the pet may start by itself                              |
+| Scenes  | Playfulness, using windows, and which scenes the pet may start by itself                              |
 | Claude  | Reactions to Claude Code, Allow and Deny in the bubble, session limit, tips about chats |
 | GitHub  | News from GitHub and the watched repositories                                          |
 | Health  | Water and exercise reminders, your data                                                |
 | Privacy | What the pet remembers, export, import, backups                                        |
 
-🐾 → Quick settings has the ones you may need on the go: sound, playfulness, Claude Code, notifications, meetings
-and calls.
+🐾 → Quick settings has the ones you may need on the go: sound, playfulness, windows, Claude Code,
+notifications, meetings and calls.
 
 **Animation:** in Auto the pet is drawn at 60 FPS while it moves fast and at 30 FPS at rest, in Low Power Mode and
 when the Mac is hot. Nothing is drawn while the pet is hidden or covered. Measure it (this process only, without the
@@ -321,5 +354,5 @@ Removes the hooks and the login item, and moves the app to Trash. Your data stay
 
 - The sprite is a hand-drawn approximation, not an official Anthropic asset.
 - The pet shows on all Spaces. Drag it to another display to move it there.
-- It reads only the cursor position and the time since the last input, not what you type.
-  Only what you send in the chat bubble goes to Claude.
+- It reads only the cursor position, the time since the last input and the positions of windows, not what you type.
+  Only what you send in the chat bubble or choose for copied and dropped things goes to Claude.

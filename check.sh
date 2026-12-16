@@ -37,6 +37,7 @@ shoot() {
 shoot poses --preview
 shoot activities --preview-activities
 shoot change --preview-change
+shoot windows --preview-windows
 for group in micro cursor code rare world; do
   GROUP=$group shoot "moments-$group" --preview-moments
 done
@@ -44,6 +45,7 @@ shoot form --preview-form
 shoot reader --preview-reader
 REPLY="Hello from the smoke test" shoot chat --preview-chat
 NEWS="A question" BUTTONS="Allow,Deny,Chat" shoot chat-buttons --preview-chat
+BELOW=1 NEWS="A question" BUTTONS="Explain,Translate,Save,Dismiss" shoot chat-below --preview-chat
 "$PET" --preview-tour "$OUT/tour.png" || echo "     tour: exit code $?"
 for page in 1 2 3 4 5; do check "tour-$page"; done
 "$PET" --preview-settings "$OUT/settings.png" || echo "     settings: exit code $?"

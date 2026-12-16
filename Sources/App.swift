@@ -54,6 +54,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     chat.limits = { [limits] in limits.summary }
     chat.startPomodoro = { [weak self] in self?.startPomodoro() }
     chat.stopPomodoro = { [weak self] in self?.pomodoro.stop() }
+    pet.roaming.read = Desk.windows
+    pet.roaming.frame = Desk.frame
+    pet.onDrop = { [weak self] in self?.take($0) ?? false }
     pet.window.orderFrontRegardless()
 
     let anyInput = CGEventType(rawValue: ~0)!
@@ -161,6 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     if seconds % 30 == 0 { notifications.refresh() }
     if seconds % 600 == 0 { backups.saveDaily(store, health) }
     for news in events.poll() where Settings.watchClaude { react(to: news) }
+    pet.roaming.isClaudeWaiting = Settings.watchClaude && events.isWaiting()
     if seconds % Limits.interval == 8 { checkLimits() }
     if Settings.watchGitHub && seconds % GitHub.interval == 5 {
       gitHub.poll(Settings.repositories) { [weak self] alerts in
@@ -282,13 +286,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   }
 
   private func askPermission(_ event: ClaudeEvent) {
+    pet.roaming.isCalledOff = false
     let intro = "Claude Code is waiting for you in \(event.project)."
     guard let request = event.request else {
-      return chat.announce(Chat.News(text: intro, choices: goChoices(event)))
+      return chat.announce(Chat.News(text: intro, choices: answers(goChoices(event))))
     }
     let text = "\(intro)\n\n\(request.detail)"
     guard let id = event.answerID, request.canAllow else {
-      return chat.announce(Chat.News(text: text, isPlain: true, choices: goChoices(event)))
+      return chat.announce(Chat.News(text: text, isPlain: true, choices: answers(goChoices(event))))
     }
     let choices = [
       Chat.Choice(title: "Allow") { PermissionAnswer.allow.send(to: id) },
@@ -300,8 +305,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     ]
     chat.announce(
       Chat.News(
-        text: text, isSticky: true, isPlain: true, isGuarded: true, choices: choices,
+        text: text, isSticky: true, isPlain: true, isGuarded: true, choices: answers(choices),
         isStale: { !event.isHookWaiting }))
+  }
+
+  /// After any answer the pet stops calling and comes out from behind the window.
+  private func answers(_ choices: [Chat.Choice]) -> [Chat.Choice] {
+    choices.map { choice in
+      var choice = choice
+      let run = choice.run
+      choice.run = { [pet] in
+        pet.callOff()
+        run()
+      }
+      return choice
+    }
   }
 
   private func react(to alert: GitHubAlert) {

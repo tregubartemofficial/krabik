@@ -229,7 +229,9 @@ extension AppDelegate {
     }
     return [
       ActionItem("Sound", checked: Settings.sounds) { Settings.sounds.toggle() },
-      submenu("Playfulness", moods), .separator(),
+      submenu("Playfulness", moods),
+      ActionItem("Use windows", checked: Settings.usesWindows) { Settings.usesWindows.toggle() },
+      .separator(),
       ActionItem("React to Claude Code", checked: Settings.watchClaude) { [weak self] in
         self?.setWatchClaude(!Settings.watchClaude)
       },

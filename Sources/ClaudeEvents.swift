@@ -112,6 +112,7 @@ final class ClaudeEvents {
   static let staleAfter: Double = 60
   static let forgetAfter: Double = 12 * 3600
   static let maxWaiting = 100
+  static let callFor: Double = 120
 
   private(set) var sessions: [String: ClaudeSession] = [:]
   private var started: [String: Double] = [:]
@@ -298,6 +299,13 @@ final class ClaudeEvents {
       let left = order.firstIndex(of: $0.state)!
       let right = order.firstIndex(of: $1.state)!
       return left == right ? $0.last.time > $1.last.time : left < right
+    }
+  }
+
+  /// Whether a chat has been waiting for the user, but not for so long that it was seen already.
+  func isWaiting(now: Double = Date().timeIntervalSince1970) -> Bool {
+    sessions.values.contains {
+      $0.state == .waiting && now - $0.last.time < ClaudeEvents.callFor
     }
   }
 

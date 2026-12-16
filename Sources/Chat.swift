@@ -283,6 +283,26 @@ final class Chat: NSObject, NSTextFieldDelegate {
     }
   }
 
+  func explain(_ file: URL) {
+    guard let report = FileReader.report(file) else {
+      return ask(News(text: "There is a private key inside, so I won't send it.", mood: .confused))
+    }
+    work(
+      "Looking at \(file.lastPathComponent)...",
+      { [brain] in brain.look(report, system: FileReader.system, done: $0) }) { $0.text }
+  }
+
+  func describe(_ source: CGImageSource) {
+    guard let image = Picture.jpeg(source) else {
+      return ask(News(text: "I can't open this picture.", mood: .confused))
+    }
+    work(
+      "Looking at the picture...",
+      { [brain] in
+        brain.look("Describe this picture.", image: image, system: Picture.system, done: $0)
+      }) { $0.text }
+  }
+
   /// Writes a note for a new chat and puts it on the clipboard.
   func summarize(_ conversation: String) {
     work("Writing a summary...", { [brain] in brain.handoff(conversation, done: $0) }) { reply in
@@ -331,6 +351,7 @@ final class Chat: NSObject, NSTextFieldDelegate {
     guard !news.isEmpty, !waiting, !isHidden(), !pet.dragging else { return }
     let urgent = news.firstIndex { $0.isUrgent }
     guard urgent != nil || !isQuiet() else { return }
+    guard pet.isSettled else { return pet.comeOutOfHiding() }
     if isOpen && (quietTicks < 150 || (urgent == nil && !input.stringValue.isEmpty)) { return }
     if isOpen, let current, current.isGuarded || (current.isUrgent && urgent == nil) { return }
     let next = news.remove(at: urgent ?? 0)

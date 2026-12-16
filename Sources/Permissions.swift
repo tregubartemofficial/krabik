@@ -84,7 +84,7 @@ enum Permissions {
       + "... (open the chat to see everything)"
   }
 
-  private static func mentionsSecrets(_ text: String) -> Bool {
+  static func mentionsSecrets(_ text: String) -> Bool {
     let text = text.lowercased()
     return sensitive.contains { text.contains($0) }
   }

@@ -3,13 +3,15 @@ import Cocoa
 enum Arm { case side, half, up, hidden }
 enum Legs {
   case stand, stepA, stepB, crouch, short, shortTap, tucked, kick
+  /// Sitting on an edge, with the legs hanging over it.
+  case dangleA, dangleB
 
   /// How many cells the body sits lower than when standing.
   var sink: Int {
     switch self {
     case .crouch: return 1
     case .short, .shortTap: return 2
-    case .tucked: return 3
+    case .tucked, .dangleA, .dangleB: return 3
     default: return 0
     }
   }
@@ -144,6 +146,8 @@ func drawMascot(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
   case .shortTap: legLengths = [1, 1, 1, 0]
   case .tucked: legLengths = [0, 0, 0, 0]
   case .kick: legLengths = [3, 3, 3, 1]
+  case .dangleA: legLengths = [3, 2, 3, 2]
+  case .dangleB: legLengths = [2, 3, 2, 3]
   }
   let skin = scene.body
   if !scene.hidden {

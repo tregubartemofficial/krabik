@@ -6,7 +6,7 @@ import Cocoa
 
 /// What the pet is doing, as far as transitions care.
 enum SceneKind: Equatable {
-  case idle, sleep, love, dance, wave, held, landed, dizzy, run
+  case idle, behind, sleep, love, dance, wave, held, landed, dizzy, run
   case air(Gear)
   case activity(Activity)
   case moment(Moment)
@@ -206,7 +206,9 @@ func blend(_ bare: Canvas, _ full: Canvas, reveal: Double) -> Canvas {
 extension Pet {
   var sceneKind: SceneKind {
     if dragging { return .held }
-    if y > area.minY + 0.5 || vy > 0 { return .air(gear) }
+    if roaming.leap != nil { return .air(.none) }
+    if roaming.hide != nil { return .behind }
+    if y > floor + 0.5 || vy > 0 { return .air(gear) }
     if squashTicks > 0 { return .landed }
     if dizzyTicks > 0 { return .dizzy }
     if asleep { return .sleep }

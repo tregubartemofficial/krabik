@@ -235,6 +235,32 @@ final class Brain {
       progress: { _ in }, done: done)
   }
 
+  /// `image` is a JPEG.
+  func look(
+    _ text: String, image: Data? = nil, system: String,
+    done: @escaping (Result<Reply, ChatError>) -> Void
+  ) {
+    run(
+      text, image: image, system: system, allowWeb: false,
+      parse: { Reply(text: $0.trimmingCharacters(in: .whitespacesAndNewlines), mood: .proud) },
+      progress: { _ in }, done: done)
+  }
+
+  /// One line of the stream-json input: the only way to send a picture without a file.
+  static func message(_ text: String, image: Data) -> Data {
+    let content: [[String: Any]] = [
+      [
+        "type": "image",
+        "source": [
+          "type": "base64", "media_type": "image/jpeg", "data": image.base64EncodedString(),
+        ],
+      ],
+      ["type": "text", "text": text],
+    ]
+    let line: [String: Any] = ["type": "user", "message": ["role": "user", "content": content]]
+    return (try! JSONSerialization.data(withJSONObject: line)) + Data("\n".utf8)
+  }
+
   func handoff(
     _ conversation: String, done: @escaping (Result<Reply, ChatError>) -> Void
   ) {
@@ -245,7 +271,7 @@ final class Brain {
   }
 
   private func run(
-    _ text: String, system: String, allowWeb: Bool, parse: @escaping (String) -> Reply,
+    _ text: String, image: Data? = nil, system: String, allowWeb: Bool, parse: @escaping (String) -> Reply,
     progress: @escaping (String) -> Void, done: @escaping (Result<Reply, ChatError>) -> Void
   ) {
     let tools = allowWeb ? "WebSearch,WebFetch" : ""
@@ -259,6 +285,7 @@ final class Brain {
       "--verbose",
       "--system-prompt", system,
     ]
+    if image != nil { process.arguments! += ["--input-format", "stream-json"] }
     if allowWeb { process.arguments! += ["--allowedTools", tools] }
     process.currentDirectoryURL = FileManager.default.temporaryDirectory
     let input = Pipe()
@@ -270,9 +297,10 @@ final class Brain {
       return done(.failure(.failed(error.localizedDescription)))
     }
     running = process
+    let message = image.map { Brain.message(text, image: $0) } ?? Data(text.utf8)
 
     DispatchQueue.global().async {
-      try? input.fileHandleForWriting.write(contentsOf: Data(text.utf8))
+      try? input.fileHandleForWriting.write(contentsOf: message)
       try? input.fileHandleForWriting.close()
       var timedOut = false
       let lock = NSLock()

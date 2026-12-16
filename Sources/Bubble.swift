@@ -5,7 +5,23 @@ final class BubbleView: NSView {
   static let tail: CGFloat = 12
   var tailX: CGFloat = 150 { didSet { if tailX != oldValue { needsDisplay = true } } }
 
+  /// The bubble hangs under the pet, with the tail at the top.
+  var isBelow = false {
+    didSet {
+      guard isBelow != oldValue else { return }
+      // Moves the content down by the height of the tail.
+      setBoundsOrigin(NSPoint(x: 0, y: isBelow ? BubbleView.tail : 0))
+      needsDisplay = true
+    }
+  }
+
   override func draw(_ dirtyRect: NSRect) {
+    if isBelow {
+      let flip = NSAffineTransform()
+      flip.translateX(by: 0, yBy: bounds.height + BubbleView.tail)
+      flip.scaleX(by: 1, yBy: -1)
+      flip.concat()
+    }
     let u = BubbleView.unit
     let box = NSRect(
       x: 0, y: BubbleView.tail, width: bounds.width, height: bounds.height - BubbleView.tail)

@@ -28,6 +28,7 @@ enum Main {
     case "--preview-activities": writeActivityPreview(to: value)
     case "--preview-change": writeChangePreview(to: value)
     case "--preview-chat": writeChatPreview(to: value)
+    case "--preview-windows": writeWindowPreview(to: value)
     case "--icon": writeIcon(to: value)
     case "--preview-form": writeFormPreview(to: value)
     case "--preview-reader": writeReaderPreview(to: value)
@@ -71,6 +72,7 @@ enum Main {
       }
       RunLoop.main.run()
     case "--transform": transform(value)
+    case "--look": look(value)
     case "--github": checkGitHub(value)
     default: print("Unknown option \(command)")
     }
@@ -84,6 +86,30 @@ enum Main {
       case .failure(let error): print(error.message)
       }
       exit(0)
+    }
+    RunLoop.main.run()
+  }
+
+  /// The same as dropping a file or a picture on the pet and pressing the button.
+  @MainActor private static func look(_ path: String) {
+    let board = NSPasteboard(name: NSPasteboard.Name("ClaudePetLook"))
+    board.clearContents()
+    board.writeObjects([URL(fileURLWithPath: path) as NSURL])
+    let done: (Result<Reply, ChatError>) -> Void = { result in
+      switch result {
+      case .success(let reply): print(reply.text)
+      case .failure(let error): print(error.message)
+      }
+      exit(0)
+    }
+    switch Dropped.read(board) {
+    case .file(let file):
+      guard let report = FileReader.report(file) else { return print("private key inside") }
+      Brain().look(report, system: FileReader.system, done: done)
+    case .image(let source, _):
+      Brain().look(
+        "Describe this picture.", image: Picture.jpeg(source), system: Picture.system, done: done)
+    case .text(let text), .problem(let text): return print(text)
     }
     RunLoop.main.run()
   }

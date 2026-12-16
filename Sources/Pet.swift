@@ -105,6 +105,10 @@ final class Pet {
   var swinging = false
   var pendingMoment: Moment?
   var cursorMemory = CursorMemory()
+  var roaming = Roaming()
+  /// Something is being dragged over the pet and could be dropped.
+  var isCatching = false
+  var onDrop: ((NSPasteboard) -> Bool)?
 
   init(progress: Progress) {
     self.progress = progress
@@ -140,6 +144,7 @@ final class Pet {
     let origin = NSPoint(
       x: position.x - CGFloat(mascotLeft) * pixel,
       y: position.y - CGFloat(canvasRows - groundRow - view.scene.drop) * pixel)
+    view.cover = cover.map { view.flip($0, origin: origin) }
     // Once a second the window is placed anyway, in case macOS moved it.
     guard origin != shownOrigin || ticks % 30 == 0 else { return }
     shownOrigin = origin
@@ -164,6 +169,8 @@ final class Pet {
   }
 
   func drag(to point: NSPoint) {
+    if roaming.hide?.isCalling == true { roaming.isCalledOff = true }
+    detach()
     x = point.x - grabOffset.x
     y = point.y - grabOffset.y
   }
@@ -178,6 +185,10 @@ final class Pet {
   func click(count: Int) {
     dragging = false
     if onClick?() == true { return }
+    if roaming.hide != nil {
+      roaming.isCalledOff = true
+      return comeOut()
+    }
     noteClick()
     if moment == .hideBox { return }
     if count >= 2 { dance() } else { jump() }
@@ -191,7 +202,7 @@ final class Pet {
   func jump() {
     wake()
     stopActivity()
-    if y <= area.minY + 0.5 { vy = 9 }
+    if y <= floor + 0.5 && roaming.leap == nil && roaming.hide == nil { vy = 9 }
   }
 
   func dance() {
@@ -208,6 +219,7 @@ final class Pet {
   }
 
   func launch() {
+    detach()
     wake()
     stopActivity()
     vx = dir * 5
@@ -216,6 +228,7 @@ final class Pet {
   }
 
   func parachute() {
+    detach()
     wake()
     stopActivity()
     y = area.maxY - height - CGFloat(chuteHeight) * pixel

@@ -203,6 +203,7 @@ func writeChatPreview(to path: String) {
         text: news, isPlain: true,
         choices: titles.enumerated().map { Chat.Choice(title: $1, isPrimary: $0 == 0) }))
   }
+  if environment["BELOW"] != nil { chat.pet.y = chat.pet.area.maxY - chat.pet.height }
   chat.reveal()
   savePicture(of: chat.bubble, to: path)
 }

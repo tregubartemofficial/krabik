@@ -282,7 +282,7 @@ extension Pet {
     case .portal, .clone: break
     default: break
     }
-    keepInside(area)
+    keepInside(walkBounds)
   }
 
   private func followCursorLikeACat(_ t: Int) {

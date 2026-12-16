@@ -105,7 +105,11 @@ extension Chat {
     let center = pet.x + pet.width / 2
     let x = max(area.minX + 6, min(area.maxX - Chat.width - 6, center - Chat.width / 2))
     let above = pet.y + 24 * pixel
-    let y = min(above, area.maxY - panel.frame.height)
+    // High up on a window there is no room above the pet, so the bubble hangs below it.
+    let below = pet.y - 4 * pixel - panel.frame.height
+    let isBelow = above + panel.frame.height > area.maxY && below >= area.minY
+    bubble.isBelow = isBelow
+    let y = isBelow ? below : min(above, area.maxY - panel.frame.height)
     panel.setFrameOrigin(NSPoint(x: x, y: y))
     bubble.tailX = max(24, min(Chat.width - 24, center - x))
   }

@@ -273,6 +273,13 @@ private struct ScenesPage: View {
       Text("How often the pet starts an activity by itself.")
     }
     Section {
+      Switch(
+        "Use the windows of other apps",
+        "Sits on their edges, leaps between them, hides behind them, and peeks out from the side "
+          + "when Claude waits. Only positions are read, so macOS asks for no permission.",
+        isOn: model.bind(Settings.usesWindows) { Settings.usesWindows = $0 })
+    }
+    Section {
       SceneGroup(title: "Activities", items: Array(Activity.allCases), model: model)
       ForEach(MomentGroup.allCases, id: \.self) { group in
         SceneGroup(
