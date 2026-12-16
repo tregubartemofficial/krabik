@@ -272,7 +272,7 @@ extension Pet {
     game = Game()
   }
 
-  private func toyArea(_ toy: Toy) -> NSRect {
+  func toyArea(_ toy: Toy) -> NSRect {
     let middle = NSPoint(x: toy.x, y: toy.y + toy.size.height / 2)
     return NSScreen.screens.first { $0.frame.contains(middle) }?.visibleFrame ?? area
   }

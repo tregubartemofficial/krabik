@@ -35,7 +35,6 @@ extension Canvas {
 private let watchArt = [".YYY.", "YCCCY", "YCECY", "YCCCY", ".YYY."]
 private let mirrorArt = [".DDD.", "DZCZD", "DCZCD", "DZCZD", ".DDD.", "..W..", "..W.."]
 private let coinArt = ["YY", "YC"]
-private let planeArt = ["C....", "CCCC.", "CCCCC", "CCCC.", "C...."]
 private let boxArt = (0..<13).map { _ in String(repeating: "M", count: 18) }
 
 private func flyOffset(_ t: Int) -> (Int, Int) {
@@ -221,12 +220,15 @@ func microScene(_ m: Moment, _ c: MomentCtx) -> Scene {
     s.lookX = side
     s.lookY = -1
   case .paperPlane:
-    if t < 50 {
+    if t < planeFolded {
       s.leftArm = .hidden
       s.rightArm = .hidden
       s.lookY = 1
     } else {
-      if side > 0 { s.rightArm = t < 70 ? .up : .side } else { s.leftArm = t < 70 ? .up : .side }
+      let arm: Arm = t < planeThrown ? .up : .side
+      if side > 0 { s.rightArm = arm } else { s.leftArm = arm }
+      // Swings back, then throws.
+      if t >= planeThrown - 8 && t < planeThrown + 6 { s.shift = t < planeThrown ? -side : side }
       s.eyes = .happy
       s.lookX = side
     }
@@ -313,18 +315,17 @@ func drawMicro(
     canvas.set(col + 3, top - 5, "W")
     if t > 60 && t < 120 { canvas.stamp(questionArt, left + 7, top - 10) }
   case .paperPlane:
-    if t < 50 {
+    if t < planeFolded {
       let stage = t / 17
       let art =
         stage == 0
         ? ["CCCCCC", "CCCCCC", "CCCCCC"]
         : stage == 1 ? ["CCCCC.", "CCCCCC", "CCCCC."] : ["C....", "CCCC.", "CCCCC", "CCCC.", "C...."]
       canvas.stamp(art, left + 6, top + 5)
-    } else if t >= 60 {
-      let k = t - 60
-      let col = (side > 0 ? left + 17 : left - 4) + side * (k * 3 / 5)
-      let row = top - 4 - k / 7 + Int((2 * sin(Double(k) * 0.2)).rounded())
-      canvas.stamp(side > 0 ? planeArt : mirrored(planeArt), col, row)
+    } else if t < planeThrown {
+      let hand = Pet.planeHand(side)
+      let art = ToyKind.plane.art
+      canvas.stamp(side > 0 ? art : mirrored(art), left + hand.col, top + hand.row)
     }
   default: break
   }
@@ -492,6 +493,7 @@ extension Pet {
       fx(["G"], 17, 5, random(-0.05...0.05), -0.2, 24)
     case .smoke where t > smokeLit && !isInhaling(t) && (t - smokeLit) % smokeBreath < 52 && t % 4 == 0:
       fx(smokeArt, 12, 5, random(0.2...0.4), random(-0.3 ... -0.15), 34)
+    case .paperPlane where t == planeThrown: throwPaperPlane()
     case .stretch where t == 84:
       fx(["Z"], 11, 3, 0.1, 0.3, 12)
     default: break

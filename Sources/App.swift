@@ -150,7 +150,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     let visible = !isQuiet || chat.isOpen
     if visible != pet.window.isVisible {
-      for window in [pet.window, pet.toy?.window, pet.snowball?.window].compactMap({ $0 }) {
+      let windows = [
+        pet.window, pet.toy?.window, pet.snowball?.window, pet.paperPlane?.toy.window,
+      ]
+      for window in windows.compactMap({ $0 }) {
         if visible { window.orderFrontRegardless() } else { window.orderOut(nil) }
       }
     }

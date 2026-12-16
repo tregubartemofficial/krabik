@@ -109,6 +109,7 @@ final class Pet {
   var toy: Toy?
   var game: Game?
   var snowball: Snowball?
+  var paperPlane: PaperPlane?
   /// Something is being dragged over the pet and could be dropped.
   var isCatching = false
   var onDrop: ((NSPasteboard) -> Bool)?

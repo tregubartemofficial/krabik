@@ -39,6 +39,7 @@ it again.
 | `Lab.swift`            | Experiments while the tests run                    |
 | `Toy.swift`            | Toys to throw, and the game of fetch               |
 | `Snowball.swift`       | The snowball: its flight, the splash, the melting  |
+| `PaperPlane.swift`     | The paper plane that the pet throws by itself      |
 | `Muted.swift`          | Switching scenes off                               |
 | `Moods.swift`          | Emotions                                           |
 | `Transitions.swift`    | Smooth changes between scenes and poses            |
