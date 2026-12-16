@@ -15,6 +15,19 @@ final class ActionItem: NSMenuItem {
   @objc private func run() { handler() }
 }
 
+extension Pet {
+  /// For the 🐾 menu and for a right click on the pet.
+  func toyItems() -> [NSMenuItem] {
+    var items: [NSMenuItem] = ToyKind.allCases.map { kind in
+      ActionItem(kind.rawValue, checked: toy?.kind == kind) { [weak self] in self?.bring(kind) }
+    }
+    if toy != nil {
+      items += [.separator(), ActionItem("Put away") { [weak self] in self?.putToyAway() }]
+    }
+    return items
+  }
+}
+
 extension AppDelegate {
 
   func menuNeedsUpdate(_ menu: NSMenu) {
@@ -38,6 +51,7 @@ extension AppDelegate {
     }
     if chat.isBusy { menu.addItem(ActionItem("Stop thinking") { [chat] in chat.stop() }) }
     menu.addItem(submenu("Do something", activityItems()))
+    menu.addItem(submenu("Throw a toy", pet.toyItems()))
     menu.addItem(.separator())
     let waiting = events.list.filter { $0.state == .waiting }.count
     menu.addItem(

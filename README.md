@@ -36,6 +36,7 @@ it again.
 | `Activities.swift`, `Moments*.swift` | Activities and short scenes          |
 | `Desk.swift`, `Roaming.swift` | Windows of other apps; sitting, leaping, hiding |
 | `Drop.swift`           | Text, files and pictures dropped on the pet        |
+| `Toy.swift`            | Toys to throw, and the game of fetch               |
 | `Muted.swift`          | Switching scenes off                               |
 | `Moods.swift`          | Emotions                                           |
 | `Transitions.swift`    | Smooth changes between scenes and poses            |
@@ -65,6 +66,7 @@ it again.
 | Move the cursor nearby                  | Eyes follow it                                                |
 | Rub the cursor over the pet (no button) | Happy eyes and hearts                                         |
 | Click                                   | Jump                                                          |
+| Right-click                             | Choose a toy to throw                                         |
 | Double-click                            | Dance with notes                                              |
 | Drag and hold                           | Arms go up, legs dangle                                       |
 | Drag and shake left-right               | Dizzy, with stars                                             |
@@ -88,6 +90,15 @@ It stops when you answer in the bubble, click the pet or drag it away.
 This needs **no Accessibility or Screen Recording permission**: macOS tells every app where windows are. The pet reads
 only their positions and which app is in front, never titles or contents. 🐾 → Quick settings → Use windows turns it
 off.
+
+## Toys
+
+Right-click the pet, or use 🐾 → Throw a toy: a ball, a ball of yarn or a paper plane. Take it with the cursor and
+throw it. The pet runs after it, sometimes hits it back (up to 3 times), then catches it and brings it to the cursor.
+
+The ball bounces high, the yarn soon stops, and the plane glides. A toy that you only put down is left alone. You can
+take a toy from the pet's arms. It goes away after 2 minutes without play, or with Put away. The pet stops playing
+when it has news for you, and does not play when the Claude session limit is used up.
 
 ## Drag and drop
 

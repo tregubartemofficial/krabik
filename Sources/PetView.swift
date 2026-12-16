@@ -38,6 +38,13 @@ final class PetView: NSView {
     paint(canvas)
   }
 
+  override func rightMouseDown(with event: NSEvent) {
+    guard let pet else { return }
+    let menu = NSMenu()
+    pet.toyItems().forEach(menu.addItem)
+    NSMenu.popUpContextMenu(menu, with: event, for: self)
+  }
+
   // MARK: Things dropped on the pet
 
   override init(frame: NSRect) {

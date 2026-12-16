@@ -26,6 +26,7 @@ extension Pet {
     cursor = newCursor
     let hovering = NSRect(x: x, y: y, width: width, height: height).contains(cursor)
 
+    stepToy()
     roam()
     var scene = Scene()
     if dragging {
@@ -92,6 +93,7 @@ extension Pet {
     frameStart = origin
     previousScene = currentScene
     currentScene = scene
+    carryToy()
     shownX = x
     shownY = y
     needsInBetween = isFastMotion
@@ -102,7 +104,7 @@ extension Pet {
   private var isFastMotion: Bool {
     let old = previousScene
     let new = currentScene
-    return dragging || hypot(x - frameStart.x, y - frameStart.y) > 0.1
+    return dragging || toy?.isMoving == true || hypot(x - frameStart.x, y - frameStart.y) > 0.1
       || abs(new.lift - old.lift) > 1 || abs(new.shift - old.shift) > 1
       || particles.contains { max(abs($0.vx), abs($0.vy)) >= Pet.fastParticle }
   }
@@ -127,6 +129,7 @@ extension Pet {
     }
     if isOnScreen() { view.scene = scene }
     moveWindow(to: position)
+    toy?.present(part)
   }
 
   private func heldScene() -> Scene {
@@ -302,6 +305,7 @@ extension Pet {
       return Scene(rightArm: (waveTicks / 8) % 2 == 0 ? .up : .side, eyes: .happy)
     }
 
+    if let scene = gameScene() { return scene }
     if let target = runTarget {
       let bounds = walkBounds
       let goal = max(bounds.minX, min(bounds.maxX - width, target - width / 2))

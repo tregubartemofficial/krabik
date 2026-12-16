@@ -38,6 +38,7 @@ shoot poses --preview
 shoot activities --preview-activities
 shoot change --preview-change
 shoot windows --preview-windows
+shoot toys --preview-toys
 for group in micro cursor code rare world; do
   GROUP=$group shoot "moments-$group" --preview-moments
 done

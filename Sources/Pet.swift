@@ -106,6 +106,8 @@ final class Pet {
   var pendingMoment: Moment?
   var cursorMemory = CursorMemory()
   var roaming = Roaming()
+  var toy: Toy?
+  var game: Game?
   /// Something is being dragged over the pet and could be dropped.
   var isCatching = false
   var onDrop: ((NSPasteboard) -> Bool)?

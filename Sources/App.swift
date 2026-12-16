@@ -147,7 +147,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     let visible = !isQuiet || chat.isOpen
     if visible != pet.window.isVisible {
-      if visible { pet.window.orderFrontRegardless() } else { pet.window.orderOut(nil) }
+      for window in [pet.window, pet.toy?.window].compactMap({ $0 }) {
+        if visible { window.orderFrontRegardless() } else { window.orderOut(nil) }
+      }
     }
 
     for reminder in store.takeDue(now: Date()) {
