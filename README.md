@@ -244,8 +244,8 @@ Every 90 seconds the pet checks the watched repositories through `gh`, which mus
 
 ## Meetings
 
-The pet reads the calendars of the Mac: 10 minutes before a meeting it tells you about it, and 1 minute before it
-shows the link with a **Join** button. 🐾 → Meetings lists the next 24 hours; click one to join.
+The pet reads the calendars of the Mac: 10 minutes before a meeting it tells you about it, with an **Open** button for
+the link, and 1 minute before it shows the link again with a **Join** button. 🐾 → Meetings lists the next 24 hours; click one to join.
 
 For Google Calendar, add the account in System Settings → Internet Accounts and turn on Calendars, then allow
 Claude Pet when macOS asks.

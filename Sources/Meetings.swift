@@ -14,6 +14,33 @@ struct Meeting: Equatable {
 enum MeetingAlert: Equatable {
   case soon(Meeting)
   case now(Meeting)
+
+  var news: Chat.News {
+    switch self {
+    case .soon(let meeting):
+      return Chat.News(
+        text: "Meeting soon: \(meeting.title) at \(meeting.time).\(address(meeting))",
+        isPlain: true, choices: choices(meeting, "Open"),
+        isStale: { meeting.start.timeIntervalSinceNow <= Meetings.now })
+    case .now(let meeting):
+      return Chat.News(
+        text: "Time for \(meeting.title) (\(meeting.time))!\(address(meeting))", isSticky: true,
+        isPlain: true, isUrgent: true, choices: choices(meeting, "Join"),
+        isStale: { meeting.start.timeIntervalSinceNow <= -Meetings.late })
+    }
+  }
+
+  private func choices(_ meeting: Meeting, _ title: String) -> [Chat.Choice] {
+    let open = meeting.link.map { link in
+      Chat.Choice(title: title) { NSWorkspace.shared.open(link) }
+    }
+    return [open, .dismiss].compactMap { $0 }
+  }
+
+  /// Shows where the button leads.
+  private func address(_ meeting: Meeting) -> String {
+    meeting.link.map { "\n\n\($0.host() ?? "")\($0.path())" } ?? ""
+  }
 }
 
 /// Reads the calendars of the Mac. A Google account shows up there once it is added in
@@ -132,27 +159,7 @@ extension AppDelegate {
     if seconds % 30 == 1 { meetings.ask() }
     if seconds % 300 == 2 { meetings.sync() }
     if seconds % 30 == 3 { meetings.refresh() }
-    for alert in meetings.due(meetings.list, now: Date()) { announce(alert) }
-  }
-
-  private func announce(_ alert: MeetingAlert) {
-    switch alert {
-    case .soon(let meeting):
-      chat.announce(
-        Chat.News(
-          text: "Meeting soon: \(meeting.title) at \(meeting.time).", isPlain: true,
-          isStale: { meeting.start.timeIntervalSinceNow <= Meetings.now }))
-    case .now(let meeting):
-      let join = meeting.link.map { link in
-        Chat.Choice(title: "Join") { NSWorkspace.shared.open(link) }
-      }
-      let address = meeting.link.map { "\n\n\($0.host() ?? "")\($0.path())" } ?? ""
-      chat.announce(
-        Chat.News(
-          text: "Time for \(meeting.title) (\(meeting.time))!\(address)", isSticky: true,
-          isPlain: true, isUrgent: true, choices: [join, .dismiss].compactMap { $0 },
-          isStale: { meeting.start.timeIntervalSinceNow <= -Meetings.late }))
-    }
+    for alert in meetings.due(meetings.list, now: Date()) { chat.announce(alert.news) }
   }
 
   func meetingItems() -> [NSMenuItem] {
