@@ -13,13 +13,13 @@ private func frame(_ beat: Int) -> Int { Int((Double(beat) * 60 / bpm * Double(f
 private func span(_ from: Int, _ to: Int) -> Int { frame(to) - frame(from) }
 
 func shortStory(_ film: Film) {
-  // After the drop the picture kicks on every beat, and flashes at the start of every four bars.
+  // After the drop the picture kicks on every beat, and flashes when a new part starts.
   film.beat = { now in
     let beats = Double(now) / Double(fps) * bpm / 60
     guard beats >= Double(drop) - 0.02 else { return (1, 0) }
     let since = max(0, beats - beats.rounded(.down))
-    let section = (beats - Double(drop)).truncatingRemainder(dividingBy: 16)
-    return (1 + 0.025 * CGFloat(exp(-since * 7)), section < 0.5 ? CGFloat(0.7 - section * 1.4) : 0)
+    let section = beats - Double([drop, 32, 44, 60, 72].last { Double($0) <= beats + 0.02 } ?? drop)
+    return (1 + 0.025 * CGFloat(exp(-since * 7)), section < 0.5 ? CGFloat(min(0.7, 0.7 - section * 1.4)) : 0)
   }
 
   // The riff: say hello.
@@ -75,20 +75,9 @@ func shortStory(_ film: Film) {
   hobbyReel(film)
   withClaude(film)
 
-  talk(film, span(64, 72), "⌥Space  can you fix my life?", "I can juggle. Your life is above my pay grade. Water first?", .laugh, "TALK TO IT", "it answers. with feelings.", .plum)
-  runnerShot(film, span(72, 76), "SECRET GAME", "ignore your deadline")
-
-  for (moment, skip, from, title, look) in [
-    (Moment.hideBox, 100, 76, "CARDBOARD BOX", Look.slate), (.ufo, 66, 78, "UFOs", Look.night),
-  ] {
-    pet = scriptPet()
-    pet.start(moment, aim: 1)
-    pet.style = Style()
-    for _ in 0..<skip { pet.tick(cursor: nowhere, idleSeconds: 5) }
-    shot(film, pet, span(from, from + 2), look, title, "", zoom: 4.6)
-  }
-
-  ending(film, span(80, 88))
+  talk(film, span(60, 68), "⌥Space  can you fix my life?", "I can juggle. Your life is above my pay grade. Water first?", .laugh, "TALK TO IT", "it answers. with feelings.", .plum)
+  runnerShot(film, span(68, 72), "SECRET GAME", "ignore your deadline")
+  ending(film, span(72, 80))
 }
 
 private func onWindows(_ film: Film) {
@@ -116,13 +105,12 @@ private func onWindows(_ film: Film) {
   }
 }
 
-/// Two beats for each hobby.
+/// A bar for the skateboard, then two beats for each hobby.
 private func hobbyReel(_ film: Film) {
   let reel: [(Activity, Int, String, Look)] = [
-    (.skate, 180, "SKATES", .sea), (.guitar, 60, "SHREDS", .brick),
-    (.coffee, 60, "DRINKS COFFEE", .sand), (.laptop, 90, "SHIPS TO PROD", .night),
-    (.weights, 128, "LIFTS", .slate), (.fishing, 80, "FISHES", .sea),
-    (.rubik, 110, "SOLVES CUBES", .plum), (.dj, 100, "DROPS THE BASS", .brick),
+    (.skate, 180, "SKATES", .sea), (.coffee, 60, "DRINKS COFFEE", .sand),
+    (.laptop, 90, "SHIPS TO PROD", .night), (.weights, 128, "LIFTS", .slate),
+    (.fishing, 80, "FISHES", .sea),
   ]
   for (i, entry) in reel.enumerated() {
     let pet = scriptPet()
@@ -131,8 +119,8 @@ private func hobbyReel(_ film: Film) {
     if entry.0 == .skate { pet.seed = 242 }
     for _ in 0..<entry.1 { pet.tick(cursor: nowhere, idleSeconds: 5) }
     let view = Camera(zoom: 5, focus: NSPoint(x: pet.x + pet.width / 2, y: pet.area.minY))
-    let from = 32 + i * 2
-    shot(film, pet, span(from, from + 2), entry.3, entry.2, "33 hobbies. how many do you have?", view: view)
+    let from = i == 0 ? 32 : 34 + i * 2
+    shot(film, pet, span(from, from + (i == 0 ? 4 : 2)), entry.3, entry.2, "33 hobbies. how many do you have?", view: view)
   }
 }
 
@@ -152,10 +140,10 @@ private func withClaude(_ film: Film) {
     lines.append(step.2)
     let view = Camera(zoom: 4.7, focus: NSPoint(x: pet.x + pet.width / 2 - 95, y: pet.area.minY))
     let shown = lines
-    let from = 48 + i * 4
+    let from = 44 + i * 4
     shot(film, pet, span(from, from + 4), .slate, step.3, step.4, view: view, over: { _, _ in terminal(shown) })
   }
-  permissionShot(film, span(60, 64), lines, "ALLOW? ONE CLICK.", "right from the pet")
+  permissionShot(film, span(56, 60), lines, "ALLOW? ONE CLICK.", "right from the pet")
 }
 
 private func ending(_ film: Film, _ length: Int) {

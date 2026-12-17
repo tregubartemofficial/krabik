@@ -4,6 +4,10 @@ A small pixel-art pet that lives above the Dock of your Mac. It walks, plays the
 acts out what Claude Code is doing. It tells you when Claude is finished or waits for you, when CI breaks, and when a
 meeting starts. You can also just talk to it.
 
+[![Krabik: a 37 second demo](docs/demo/krabik.gif)](docs/demo/krabik.mp4)
+
+The preview has no sound. Click it for the [video with music](docs/demo/krabik.mp4).
+
 ## Install
 
 Needs macOS 14 or newer, Apple Silicon or Intel. Paste this into Terminal:
