@@ -44,7 +44,8 @@ enum ChatError: Error, Equatable {
 }
 
 final class Brain {
-  static let model = "haiku"
+  static let model = "claude-haiku-5-5"
+  static let effort = "low"
   static let timeout: TimeInterval = 300
   static let rememberedTurns = 10
   static let pomodoroActions = ["Start pomodoro", "Stop pomodoro"]
@@ -280,7 +281,7 @@ final class Brain {
     let process = Process()
     process.executableURL = URL(fileURLWithPath: claude)
     process.arguments = [
-      "-p", "--model", Brain.model, "--tools", tools, "--strict-mcp-config",
+      "-p", "--model", Brain.model, "--effort", Brain.effort, "--tools", tools, "--strict-mcp-config",
       "--setting-sources", "", "--no-session-persistence", "--output-format", "stream-json",
       "--verbose",
       "--system-prompt", system,
