@@ -67,7 +67,7 @@ func sheet(_ shots: [Canvas], columns: Int, to path: String) {
 }
 
 /// Frames of one scene at equal steps.
-/// Run: ClaudePet --preview-scene out.png  (SCENE=bulbulator or SCENE="Take a photo", STEP=12)
+/// Run: ClaudePet --preview-scene out.png  (SCENE=bulbulator or SCENE="Take a photo", STEP=12, SEED=1)
 func writeScenePreview(to path: String) {
   let environment = ProcessInfo.processInfo.environment
   let name = environment["SCENE"] ?? "bulbulator"
@@ -86,6 +86,7 @@ func writeScenePreview(to path: String) {
     length = activity.duration
   }
   pet.style = Style()
+  if let seed = environment["SEED"].flatMap(Int.init) { pet.seed = seed }
   var shots: [Canvas] = []
   for i in 0..<(length + Transition.carryTicks + 4) {
     pet.tick(cursor: NSPoint(x: -9999, y: -9999), idleSeconds: 5)

@@ -57,7 +57,7 @@ private let storyMoments: [Moment: [Int]] = [
   .highFive: [10, 20, 45, 50, 56, 70],
 ]
 private let storyActivities: [Activity: [Int]] = [
-  .skate: [6, 12, 46, 54, 62, 76], .weights: [112, 128, 145, 158, 175, 195],
+  .skate: [20, 34, 50, 190, 280, 372, 420, 434], .weights: [112, 128, 145, 158, 175, 195],
   .fishing: [44, 58, 78, 88, 97, 125],
 ]
 private let storyMoves = ["Jump": [2, 7, 14, 21, 30, 37]]
@@ -110,7 +110,8 @@ private func strip(_ activity: Activity) -> Strip {
   let pet = quietPet()
   pet.start(activity)
   pet.style = Style()
-  pet.seed = 1
+  // A ride with a manual, a kickflip and a shove-it.
+  pet.seed = activity == .skate ? 242 : 1
   return Strip(title: activity.menuTitle, frames: film(pet, activity.duration, storyActivities[activity]))
 }
 

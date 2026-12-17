@@ -116,17 +116,23 @@ extension AppDelegate {
   }
 
   private func activityItems() -> [NSMenuItem] {
-    var items: [NSMenuItem] = Activity.allCases.map { activity in
-      if pet.progress.isUnlocked(activity) {
-        return ActionItem(activity.rawValue) { [pet] in pet.start(activity) }
-      }
-      return caption("🔒 \(activity.rawValue) (in \(pet.progress.minutesLeft(activity)) min)")
+    let unlocked = Activity.allCases.filter(pet.progress.isUnlocked)
+    let locked = Activity.allCases.filter { !unlocked.contains($0) }
+    var items: [NSMenuItem] = ActivityGroup.allCases.compactMap { group in
+      let own = unlocked.filter { $0.group == group }
+      guard !own.isEmpty else { return nil }
+      return submenu(
+        group.rawValue,
+        own.map { activity in ActionItem(activity.rawValue) { [pet] in pet.start(activity) } })
     }
-    if !Activity.allCases.allSatisfy(pet.progress.isUnlocked) {
-      items.append(ActionItem("Unlock everything now") { [pet] in pet.progress.unlockAll() })
+    items.append(
+      submenu("Moves", Pet.moves.map { move in ActionItem(move) { [pet] in pet.perform(move) } }))
+    if let next = locked.map(pet.progress.minutesLeft).min() {
+      items += [
+        .separator(), caption("🔒 \(locked.count) more, the next in \(next) min"),
+        ActionItem("Unlock everything now") { [pet] in pet.progress.unlockAll() },
+      ]
     }
-    items.append(.separator())
-    items += Pet.moves.map { move in ActionItem(move) { [pet] in pet.perform(move) } }
     return items
   }
 

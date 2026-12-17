@@ -47,9 +47,32 @@ enum Activity: String, CaseIterable {
 
   var duration: Int {
     switch self {
+    case .skate: return skateDuration
     case .hookah: return 540
     case .cake, .knit, .sandcastle, .treasure, .rubik, .magic: return 360
     default: return 300
+    }
+  }
+}
+
+/// The submenus of 🐾 → Do something.
+enum ActivityGroup: String, CaseIterable {
+  case play = "Sport and play"
+  case outdoors = "Outdoors"
+  case rest = "Food and rest"
+  case making = "Making things"
+  case music = "Music"
+}
+
+extension Activity {
+  var group: ActivityGroup {
+    switch self {
+    case .skate, .ball, .weights, .bubbles, .kite, .rubik, .chess, .magic: return .play
+    case .umbrella, .campfire, .fishing, .telescope, .picnic, .hammock, .treasure, .sandcastle:
+      return .outdoors
+    case .coffee, .hookah, .cake, .cook, .read, .meditate: return .rest
+    case .laptop, .paint, .photo, .origami, .knit, .water, .flower, .robot: return .making
+    case .guitar, .headphones, .dj: return .music
     }
   }
 }
@@ -86,11 +109,6 @@ let cakeArt = [
 ]
 
 func arc(_ u: Double) -> Double { 4 * u * (1 - u) }
-
-func ollieHeight(_ t: Int) -> Int {
-  let phase = t % 90
-  return (50..<70).contains(phase) ? Int((arc(Double(phase - 50) / 20) * 9).rounded()) : 0
-}
 
 private let hookahSetup = 70
 private let hookahBreath = 100
@@ -136,14 +154,6 @@ private let candlesOutAt = 150
 
 /// A choice that stays the same for one seed and one cycle of an activity.
 func pick(_ seed: Int, _ cycle: Int, _ count: Int) -> Int { scramble(seed, cycle) % count }
-
-enum Trick { case ollie, flip, fall }
-func skateTrick(_ seed: Int, _ t: Int) -> Trick {
-  [Trick.ollie, .flip, .fall][pick(seed, t / 90, 3)]
-}
-func skateFallen(_ seed: Int, _ t: Int) -> Bool {
-  skateTrick(seed, t) == .fall && (64..<90).contains(t % 90)
-}
 
 enum Juggle { case normal, drop, three }
 func juggle(_ seed: Int, _ t: Int) -> Juggle {
@@ -197,58 +207,7 @@ private func poseForActivity(_ activity: Activity, t: Int, dir: CGFloat, seed: I
   let beat = (t / 10) % 2 == 0
   let f = finale(activity, t)
   switch activity {
-  case .skate:
-    let height = ollieHeight(t) + (skateTrick(seed, t) == .flip ? ollieHeight(t) / 3 : 0)
-    let side = dir > 0 ? 1 : -1
-    let phase = t % 90
-    scene.lift = 5 + height
-    scene.turn = side * 2
-    scene.aim = side
-    scene.lookX = side
-    switch phase {
-    case ..<30:
-      // Two pushes with the back leg, leaning into them.
-      scene.legs = .push
-      scene.lean = phase % 15 < 9 ? side * 2 : side
-      scene.rightArm = side > 0 ? .side : .half
-      scene.leftArm = side > 0 ? .half : .side
-    case 40..<50:
-      scene.legs = .short
-      scene.stretch = -1
-      scene.eyes = .angry
-    case 50..<70:
-      scene.leftArm = .up
-      scene.rightArm = .up
-      scene.eyes = .happy
-      scene.stretch = phase < 56 ? 2 : 0
-      scene.legs = phase < 56 ? .stand : .crouch
-    case 70..<84:
-      // A shaky landing.
-      scene.legs = .short
-      scene.stretch = phase < 74 ? -2 : 0
-      scene.lean = phase < 74 ? 0 : (phase / 3) % 2 == 0 ? 2 : -2
-      scene.leftArm = (phase / 3) % 2 == 0 ? .up : .side
-      scene.rightArm = (phase / 3) % 2 == 0 ? .side : .up
-      scene.eyes = .wide
-    default: break
-    }
-    if skateTrick(seed, t) == .fall && t % 90 >= 60 {
-      let k = t % 90
-      scene.lift = k < 64 ? scene.lift : 0
-      scene.stretch = (64..<68).contains(k) ? -2 : 0
-      scene.lean = 0
-      if k < 64 {
-        scene.eyes = .wide
-        scene.leftArm = .up
-        scene.rightArm = .up
-      } else if k < 90 {
-        scene.legs = .tucked
-        scene.eyes = k < 82 ? .dizzy : .blink
-        scene.leftArm = .up
-        scene.rightArm = .side
-        scene.turn = 0
-      }
-    }
+  case .skate: return skateScene(t, dir: dir, seed: seed)
   case .ball:
     let phase = t % 26
     let kind = juggle(seed, t)
@@ -508,39 +467,7 @@ func drawProp(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
   let t = scene.t
   let ground = groundRow
   switch activity {
-  case .skate:
-    let trick = skateTrick(scene.variant, t)
-    let k = t % 90
-    var deck = ground - scene.lift
-    var base = left
-    if trick == .fall && k >= 64 {
-      deck = ground - 4
-      base = left + min(24, (k - 64) * 2) * (scene.aim >= 0 ? 1 : -1)
-    }
-    let frame = trick == .flip && ollieHeight(t) > 0 ? (t / 2) % 4 : 0
-    let wheel =
-      (t / 3) % 2 == 0
-      ? [".YY.", "YYPY", "YPYY", ".YY."] : [".YY.", "YPYY", "YYPY", ".YY."]
-    if frame == 1 || frame == 3 {
-      canvas.fill((base + 8)...(base + 9), (deck - 3)...(deck + 3), "P")
-    } else {
-      canvas.fill((base + 1)...(base + 16), deck...deck, "P")
-      canvas.fill((base - 1)...base, (deck - 1)...(deck - 1), "P")
-      canvas.fill((base + 17)...(base + 18), (deck - 1)...(deck - 1), "P")
-      let wheelRow = frame == 2 ? deck - 4 : deck + 1
-      canvas.stamp(wheel, base + 2, wheelRow)
-      canvas.stamp(wheel, base + 12, wheelRow)
-    }
-    if scene.legs == .push {
-      // The leg reaches for the ground in front, and pushes it back.
-      let k = t % 90 % 15
-      let side = scene.aim >= 0 ? 1 : -1
-      let hip = side > 0 ? left + 3 : left + 14
-      let foot = k < 10 ? hip - side * (k * 9 / 10) : hip - side * (15 - k) * 8 / 5
-      let height = k < 10 ? ground - 1 : ground - 4
-      canvas.line(hip, top + 9, foot, height, "O")
-      canvas.set(foot + side, height, "O")
-    }
+  case .skate: drawSkate(scene, on: &canvas, left: left, top: top)
   case .ball:
     let kind = juggle(scene.variant, t)
     let round = t % 104
@@ -781,10 +708,7 @@ extension Pet {
       stopActivity()
       tossCup()
     }
-    if activity == .skate && !skateFallen(seed, t) {
-      let edge = CGFloat(min(t + 1, activity.duration - t, 24)) / 24
-      x += dir * Pet.skateSpeed * edge
-    }
+    if activity == .skate { x += dir * Pet.skateSpeed * skatePace(seed, t) }
     emitEffects(activity, t)
     return activityScene(activity, t: t, dir: dir, seed: seed)
   }
@@ -801,17 +725,7 @@ extension Pet {
           art: art, x: left + c, y: top + r, vx: CGFloat.random(in: dx), vy: dy, life: life))
     }
     switch activity {
-    case .skate:
-      if ollieHeight(t) == 0 && t % 8 == 0 && !skateFallen(seed, t) {
-        spray(dustArt, dir > 0 ? 0 : 17, 11, -0.2...0.2, -0.15, 10)
-      }
-      if skateTrick(seed, t) == .flip && ollieHeight(t) >= 8 && t % 3 == 0 {
-        spray(sparkleArt, CGFloat.random(in: 2...14), 2, -0.1...0.1, -0.1, 10)
-      }
-      if skateTrick(seed, t) == .fall && t % 90 == 64 {
-        for _ in 0..<3 { spray(starArt, CGFloat.random(in: 4...14), -2, -0.3...0.3, -0.15, 22) }
-        for _ in 0..<4 { spray(dustArt, CGFloat.random(in: 2...16), 11, -0.5...0.5, -0.2, 12) }
-      }
+    case .skate: emitSkate(t)
     case .ball: break
     case .coffee:
       if t % 90 < 45 && t % 12 == 0 { spray(steamArt, 20, -2, -0.05...0.05, -0.2, 22) }

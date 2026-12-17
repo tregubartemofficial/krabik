@@ -46,6 +46,7 @@ func carriedItem(_ scene: Scene, left: Int, top: Int) -> CarriedItem? {
     }
   }
   switch scene.prop {
+  case .skate: return carriedBoard(scene, left: left)
   case .ball:
     let round = t % 104
     if juggle(scene.variant, t) == .drop && round >= 58 {

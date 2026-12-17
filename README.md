@@ -143,7 +143,7 @@ Drop something on the pet:
 
 ## Activities
 
-Every 20-50 seconds (2-5 minutes in Calm, see Settings) the pet picks something to do. Pick one yourself in the 🐾 menu.
+Every 20-50 seconds (2-5 minutes in Calm, see Settings) the pet picks something to do. Pick one yourself in 🐾 → Do something, where they are sorted into groups.
 Grabbing or clicking the pet interrupts it.
 
 | Available after | Activities                                 |
@@ -173,9 +173,9 @@ Time counts while the pet is running and is kept between launches.
 **Unlock everything now** in the menu skips the wait. To start over, quit the pet and run
 `defaults delete ClaudePet`.
 
-Things the pet holds, such as the hookah, the guitar or the magnifier, come out from behind its back and go back there.
+Things the pet holds, such as the skateboard, the hookah, the guitar or the magnifier, come out from behind its back and go back there.
 
-Activities have persistent random variations: the skateboard can land a trick or fall, coffee can spill,
+Activities have persistent random variations: most of a skateboard ride is calm, with a rare ollie, kickflip, shove-it, manual or fall, coffee can spill,
 the laptop can succeed or smoke, fishing catches several surprises, and other scenes have alternate endings.
 Between activities the pet also plays short scenes such as stretching, sneezing, sweeping, a smoke break, a pouch of snus, a bulbulator, chasing the cursor,
 high-fiving, finding visitors and reacting to the time, season, battery and network. Rare visitors appear every
