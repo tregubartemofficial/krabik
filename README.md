@@ -52,6 +52,7 @@ it again.
 | `Rubik.swift`, `Photo.swift`, `Painting.swift` | The cube that is really solved; the instant camera; the easel |
 | `Stage.swift`          | Meditation and the DJ set                          |
 | `CursorGames.swift`    | Grabbing the cursor, jumping for it, the pounce     |
+| `Box.swift`            | The cardboard box it unfolds after eight quick clicks        |
 | `Reading.swift`        | The big book and the page under the magnifier      |
 | `Catalog.swift`        | Pictures of all animations                         |
 | `Carry.swift`          | Taking things out from behind the back, and hiding them there |

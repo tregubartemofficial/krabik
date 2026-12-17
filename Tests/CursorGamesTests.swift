@@ -85,6 +85,52 @@ final class CursorGamesTests: XCTestCase {
       [.notice, .aim, .dash, .flop, .glare, .turnAway])
   }
 
+  func testClicksKnockOnTheBoxAndDraggingTakesThePetOut() {
+    for _ in 1..<Pet.clicksToBox { pet.noteClick() }
+    XCTAssertNil(pet.moment)
+    pet.noteClick()
+    XCTAssertEqual(pet.moment, .hideBox)
+    let point = NSPoint(x: pet.x, y: pet.y)
+    for _ in 0..<(boxLanded + 10) { _ = pet.stepMoment(.hideBox) }
+    pet.grab(at: point)
+    pet.click(count: 1)
+    XCTAssertEqual(pet.moment, .hideBox)
+    XCTAssertEqual(pet.momentHit, boxLanded + 10)
+    pet.grab(at: point)
+    pet.drag(to: NSPoint(x: point.x + 5, y: point.y))
+    XCTAssertNil(pet.moment)
+    XCTAssertTrue(pet.dragging)
+    pet.release()
+  }
+
+  func testClickingOnAndOnLeadsToTheBoxAndDoesNotEndIt() {
+    pet.nextActivity = .max
+    pet.nextMicro = .max
+    pet.roaming.nextMove = .max
+    var longest = 0
+    for t in 0..<400 {
+      // Four clicks a second, the way they come from the mouse, on a pet that jumps and dances.
+      let point = NSPoint(x: pet.x + pet.width / 2, y: pet.y + pet.height / 2)
+      pet.tick(cursor: point, idleSeconds: 0)
+      if t % 8 == 0 { pet.grab(at: point) }
+      if t % 8 == 2 { pet.click(count: t / 8 + 1) }
+      if pet.moment == .hideBox { longest = max(longest, pet.momentTicks) }
+    }
+    XCTAssertGreaterThan(longest, boxLanded + 60)
+  }
+
+  func testThePetSneaksAwayFromTheCursorInTheBox() {
+    for side in [-1, 1] as [CGFloat] {
+      pet.start(.hideBox)
+      let start = pet.x
+      for _ in 0..<boxLength where pet.moment == .hideBox {
+        pet.cursor = NSPoint(x: pet.x + pet.width / 2 + side * 100, y: pet.y)
+        _ = pet.stepMoment(.hideBox)
+      }
+      XCTAssertLessThan((pet.x - start) * side, -40)
+    }
+  }
+
   func testAJumpStartsWithASquatAndEndsFlat() {
     pet.nextActivity = .max
     pet.nextMicro = .max

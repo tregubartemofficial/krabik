@@ -21,7 +21,7 @@ extension Moment: Mutable {
     case .tossCup: return "Throw the empty cup away"
     case .laserPlay: return "Chase the cursor like a cat"
     case .leanSleep: return "Sleep on the cursor"
-    case .hideBox: return "Hide in a box (5 clicks)"
+    case .hideBox: return "Hide in a box (\(Pet.clicksToBox) clicks)"
     case .dodge: return "Dodge a fast cursor"
     case .angry: return "Get angry when teased"
     case .error: return "Error siren"

@@ -35,7 +35,6 @@ extension Canvas {
 let watchArt = [".YYY.", "YCCCY", "YCECY", "YCCCY", ".YYY."]
 let mirrorArt = [".DDD.", "DZCZD", "DCZCD", "DZCZD", ".DDD.", "..W..", "..W.."]
 private let coinArt = ["YY", "YC"]
-private let boxArt = (0..<13).map { _ in String(repeating: "M", count: 18) }
 
 private func flyOffset(_ t: Int) -> (Int, Int) {
   (Int((12 * sin(Double(t) * 0.11)).rounded()), Int((5 * sin(Double(t) * 0.23 + 1)).rounded()))
@@ -368,7 +367,7 @@ func cursorScene(_ m: Moment, _ c: MomentCtx) -> Scene {
       s.shift = (t / 3) % 2 * side
       s.lookX = side
     }
-  case .hideBox: s.eyes = .wide
+  case .hideBox: s = boxScene(c)
   case .highFive:
     let hitAt = c.hit
     let offered = hitAt == nil || t - hitAt! < 18
@@ -399,21 +398,7 @@ func drawCursor(
   let side = s.aim >= 0 ? 1 : -1
   let ground = groundRow
   switch m {
-  case .hideBox:
-    var drop = 0
-    if t < 12 { drop = (12 - t) * 3 } else if t > 125 { drop = (t - 125) * 2 }
-    let boxTop = top + 1 - drop
-    for r in 0..<13 { canvas.stamp([boxArt[r]], left, boxTop + r) }
-    canvas.fill(left...(left + 17), boxTop...boxTop, "W")
-    canvas.fill(left...(left + 17), (boxTop + 12)...(boxTop + 12), "W")
-    canvas.fill(left...left, boxTop...(boxTop + 12), "W")
-    canvas.fill((left + 17)...(left + 17), boxTop...(boxTop + 12), "W")
-    canvas.fill((left + 4)...(left + 13), (boxTop + 5)...(boxTop + 7), "E")
-    if t > 12 && t < 125 && (t / 30) % 2 == 0 {
-      canvas.fill((left + 6)...(left + 6), (boxTop + 6)...(boxTop + 6), "C")
-      canvas.fill((left + 11)...(left + 11), (boxTop + 6)...(boxTop + 6), "C")
-    }
-    _ = ground
+  case .hideBox: drawBoxScene(s, on: &canvas, left: left, top: top)
   case .angry:
     if (t / 6) % 2 == 0 { canvas.stamp(["R.R", ".R.", "R.R"], left + 13, top - 6) }
   case .grabCursor: drawGrab(s, &canvas, left, top)
@@ -492,8 +477,7 @@ extension Pet {
     case .dodge where t == 1:
       fx(dustArt, 8, 11, -0.3, -0.1, 10)
       fx(bangArt, 8, -6, 0, -0.1, 24)
-    case .hideBox where t == 12:
-      for _ in 0..<5 { fx(dustArt, random(-2...20), 11, random(-0.6...0.6), -0.2, 14) }
+    case .hideBox: emitBox(t)
     case .angry where t % 10 == 0:
       fx(puffArt, t % 20 == 0 ? 2 : 14, 5, t % 20 == 0 ? -0.3 : 0.3, -0.3, 18)
     case .highFive:

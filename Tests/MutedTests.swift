@@ -63,7 +63,7 @@ final class MutedTests: XCTestCase {
       pet.react(to: action)
       XCTAssertNil(pet.moment, "\(action)")
     }
-    for _ in 0..<5 { pet.noteClick() }
+    for _ in 0..<Pet.clicksToBox { pet.noteClick() }
     XCTAssertNil(pet.moment)
   }
 

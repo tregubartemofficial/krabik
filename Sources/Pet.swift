@@ -17,6 +17,9 @@ final class Pet {
   static let lookRadius: CGFloat = 300
   static let strokeDistance: CGFloat = 160
   static let shakesToDizzy = 5
+  static let clicksToBox = 8
+  /// All the clicks must come within this time.
+  static let boxClickTicks = 300
   static let sleepAfterSeconds: Double = 60
   /// In cells per step. Slower particles do not need frames in between.
   static let fastParticle: CGFloat = 0.5
@@ -167,6 +170,12 @@ final class Pet {
   // MARK: Interaction
 
   func grab(at point: NSPoint) {
+    // A click only knocks on the box. Dragging takes the pet out of it, see `drag`.
+    if moment == .hideBox && !dragging { return }
+    pickUp(at: point)
+  }
+
+  private func pickUp(at point: NSPoint) {
     dragging = true
     wake()
     stopActivity()
@@ -183,6 +192,7 @@ final class Pet {
   }
 
   func drag(to point: NSPoint) {
+    if !dragging { pickUp(at: point) }
     if roaming.hide?.isCalling == true { roaming.isCalledOff = true }
     detach()
     x = point.x - grabOffset.x
@@ -202,6 +212,10 @@ final class Pet {
     if roaming.hide != nil {
       roaming.isCalledOff = true
       return comeOut()
+    }
+    if moment == .hideBox {
+      if momentTicks >= boxLanded { momentHit = momentTicks }
+      return
     }
     noteClick()
     if moment == .hideBox { return }

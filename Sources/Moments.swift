@@ -66,7 +66,7 @@ enum Moment: String, CaseIterable {
     case .leanSleep: return 300
     case .jumpForCursor: return leapCycle * leapCount + 40
     case .laserPlay: return 240
-    case .hideBox: return 160
+    case .hideBox: return boxLength
     case .readFile, .search, .testsPass, .taskDone, .error: return 140
     case .writeCode, .git, .conflict, .deploy, .testsFail, .snowball: return 170
     case .runTests, .build, .blueprint: return 1800
@@ -311,6 +311,7 @@ extension Pet {
       if t % 70 == 69 { dir = -dir }
     case .outlet: if t < 90 { x += dir * 0.8 }
     case .grabCursor: playGrab(t)
+    case .hideBox: playBox(t)
     case .jumpForCursor: playLeap(t)
     case .laserPlay where momentFreed == nil: followCursorLikeACat(t)
     case .leanSleep where momentFreed == nil:
@@ -507,10 +508,15 @@ extension Pet {
   // MARK: Cursor
 
   func noteClick() {
-    clicks = clicks.filter { ticks - $0 < 200 } + [ticks]
-    if clicks.count >= 5 {
+    clicks = clicks.filter { ticks - $0 < Pet.boxClickTicks } + [ticks]
+    if clicks.count >= Pet.clicksToBox {
       clicks = []
-      if Moment.hideBox.isOn { start(.hideBox) }
+      guard Moment.hideBox.isOn else { return }
+      // Enough: nothing left from the earlier clicks may hold the box up.
+      loveTicks = 0
+      dizzyTicks = 0
+      windup = 0
+      start(.hideBox)
     }
   }
 

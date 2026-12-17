@@ -61,6 +61,13 @@ let palette: [Character: NSColor] = [
   "J": NSColor(srgbRed: 0.92, green: 0.8, blue: 0.55, alpha: 1),
   "T": NSColor(srgbRed: 0.12, green: 0.33, blue: 0.36, alpha: 1),
   "A": NSColor(srgbRed: 0.64, green: 0.7, blue: 0.9, alpha: 1),
+  // The cardboard box: lid, lit side, dark side, edges, tape in the light and in the shadow.
+  "a": NSColor(srgbRed: 0.9, green: 0.65, blue: 0.44, alpha: 1),
+  "b": NSColor(srgbRed: 0.73, green: 0.44, blue: 0.31, alpha: 1),
+  "c": NSColor(srgbRed: 0.46, green: 0.25, blue: 0.22, alpha: 1),
+  "d": NSColor(srgbRed: 0.26, green: 0.15, blue: 0.2, alpha: 1),
+  "e": NSColor(srgbRed: 0.55, green: 0.62, blue: 0.73, alpha: 1),
+  "f": NSColor(srgbRed: 0.24, green: 0.28, blue: 0.42, alpha: 1),
   "K": NSColor(srgbRed: 0.1, green: 0.1, blue: 0.2, alpha: 1),
 ]
 

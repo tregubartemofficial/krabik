@@ -13,6 +13,9 @@ final class PetView: NSView {
   private var canvas = Canvas()
   weak var pet: Pet?
   private var dragged = false
+  private var pressed = NSPoint.zero
+  /// The hand shakes during quick clicks: a shorter way than this is still a click.
+  private static let dragDistance: CGFloat = 4
 
   override var isFlipped: Bool { true }
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -70,12 +73,15 @@ final class PetView: NSView {
 
   override func mouseDown(with event: NSEvent) {
     dragged = false
-    pet?.grab(at: NSEvent.mouseLocation)
+    pressed = NSEvent.mouseLocation
+    pet?.grab(at: pressed)
   }
 
   override func mouseDragged(with event: NSEvent) {
+    let point = NSEvent.mouseLocation
+    guard dragged || hypot(point.x - pressed.x, point.y - pressed.y) >= PetView.dragDistance else { return }
     dragged = true
-    pet?.drag(to: NSEvent.mouseLocation)
+    pet?.drag(to: point)
   }
 
   override func mouseUp(with event: NSEvent) {

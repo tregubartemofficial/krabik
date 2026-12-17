@@ -53,6 +53,7 @@ private let arrowArt = ["E.....", "EE....", "EXE...", "EXXE..", "EXXXE.", "EXXEE
 private let storyMoments: [Moment: [Int]] = [
   .grabCursor: [10, 34, 49, 80, 137, 170, 220], .jumpForCursor: [6, 11, 15, 23, 41, 60],
   .laserPlay: [4, 30, 60, 80, 100, 125], .leanSleep: [60, 120, 180, 208, 220, 235],
+  .hideBox: [8, 34, 47, 54, 90, 130, 226, 252],
   .highFive: [10, 20, 45, 50, 56, 70],
 ]
 private let storyActivities: [Activity: [Int]] = [
