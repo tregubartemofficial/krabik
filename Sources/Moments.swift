@@ -433,7 +433,7 @@ extension Pet {
 
   func react(to action: CodeAction) {
     // The raised plan stays up under an open bubble, so it must also hear the answer.
-    guard !dragging, game == nil, toy?.isHeld != true, mood == nil || moment == .planReady, energy != .empty else { return }
+    guard !dragging, game == nil, cactus == nil, toy?.isHeld != true, mood == nil || moment == .planReady, energy != .empty else { return }
     func light(_ m: Moment) {
       guard m.isOn, !asleep, moment == nil, ticks - reactionAt > 360 else { return }
       reactionAt = ticks
@@ -499,7 +499,7 @@ extension Pet {
   }
 
   func checkLongOperation() {
-    guard Moment.longOp.isOn, let begin = workStart, !longOpShown, ticks - begin > 3600, moment == nil, mood == nil
+    guard Moment.longOp.isOn, let begin = workStart, !longOpShown, ticks - begin > 3600, cactus == nil, moment == nil, mood == nil
     else { return }
     longOpShown = true
     start(.longOp)

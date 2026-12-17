@@ -61,6 +61,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     pet.roaming.read = Desk.windows
     pet.roaming.frame = Desk.frame
     pet.onDrop = { [weak self] in self?.take($0) ?? false }
+    pet.onRunStart = { [chat] in chat.closeBrief() }
+    pet.onRunOver = { [weak self] result in
+      guard let self, !self.isQuiet, !self.chat.isOpen, !self.chat.isBusy else { return }
+      let again = Chat.Choice(title: "Again") { [pet] in
+        if pet.cactus == nil { pet.startCactusRun() } else { pet.pressCactusRun() }
+      }
+      self.chat.ask(
+        Chat.News(text: result.text, isPlain: true, isBrief: true, choices: [again, .dismiss]))
+    }
     pet.window.orderFrontRegardless()
 
     let anyInput = CGEventType(rawValue: ~0)!
@@ -154,6 +163,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     let visible = !isQuiet || chat.isOpen
     if visible != pet.window.isVisible {
+      if !visible { pet.endCactusRun() }
       let windows = [
         pet.window, pet.toy?.window, pet.snowball?.window, pet.paperPlane?.toy.window,
       ]

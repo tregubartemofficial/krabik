@@ -130,6 +130,11 @@ enum Settings {
     get { defaults.bool(forKey: "didTour") }
     set { defaults.set(newValue, forKey: "didTour") }
   }
+  /// The best score of the hidden game.
+  static var runRecord: Int {
+    get { defaults.integer(forKey: "runRecord") }
+    set { defaults.set(newValue, forKey: "runRecord") }
+  }
   /// Off until the user wants it: on a dark screen the flakes look like random dots.
   static var snow: Bool {
     get { defaults.bool(forKey: "snow") }

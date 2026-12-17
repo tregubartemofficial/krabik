@@ -122,6 +122,11 @@ final class Pet {
   var game: Game?
   var snowball: Snowball?
   var paperPlane: PaperPlane?
+  /// The hidden game with the cacti.
+  var cactus: CactusGame?
+  var onRunOver: ((RunResult) -> Void)?
+  /// Played again right after the end.
+  var onRunStart: (() -> Void)?
   /// Something is being dragged over the pet and could be dropped.
   var isCatching = false
   var onDrop: ((NSPasteboard) -> Bool)?
@@ -170,6 +175,10 @@ final class Pet {
   // MARK: Interaction
 
   func grab(at point: NSPoint) {
+    if cactus != nil {
+      cactus?.pressed = point
+      return pressCactusRun()
+    }
     // A click only knocks on the box. Dragging takes the pet out of it, see `drag`.
     if moment == .hideBox && !dragging { return }
     pickUp(at: point)
@@ -192,6 +201,11 @@ final class Pet {
   }
 
   func drag(to point: NSPoint) {
+    if let cactus {
+      let pressed = cactus.pressed
+      guard hypot(point.x - pressed.x, point.y - pressed.y) > Pet.runDragDistance else { return }
+      endCactusRun()
+    }
     if !dragging { pickUp(at: point) }
     if roaming.hide?.isCalling == true { roaming.isCalledOff = true }
     detach()
@@ -200,6 +214,7 @@ final class Pet {
   }
 
   func release() {
+    guard cactus == nil else { return }
     dragging = false
     vx = max(-25, min(25, vx))
     vy = max(-25, min(25, vy))
@@ -208,6 +223,8 @@ final class Pet {
 
   func click(count: Int) {
     dragging = false
+    // The press was already a jump.
+    if cactus != nil { return }
     if onClick?() == true { return }
     if roaming.hide != nil {
       roaming.isCalledOff = true
@@ -217,6 +234,8 @@ final class Pet {
       if momentTicks >= boxLanded { momentHit = momentTicks }
       return
     }
+    // Exactly two: a row of quick clicks moves the pet under the cursor, strokes it, and means the box.
+    if count == 2 && loveTicks > 0 && mood == nil { return startCactusRun() }
     noteClick()
     if moment == .hideBox { return }
     if count >= 2 { dance() } else { jump() }

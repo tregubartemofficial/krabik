@@ -31,6 +31,7 @@ final class MutedTests: XCTestCase {
     Settings.muteOffAtFirst()
     XCTAssertFalse(Activity.origami.isOn)
     XCTAssertFalse(Activity.kite.isOn)
+    XCTAssertFalse(Activity.read.isOn)
     XCTAssertTrue(Activity.paint.isOn)
     Settings.set([Activity.kite], on: true)
     Settings.muteOffAtFirst()

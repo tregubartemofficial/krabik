@@ -9,6 +9,7 @@ final class Chat: NSObject, NSTextFieldDelegate {
   static let maxTextHeight: CGFloat = 260
   static let idleCloseTicks = 30 * 120
   static let newsCloseTicks = 30 * 60
+  static let briefCloseTicks = 30 * 6
   static let buttonHeight: CGFloat = 30
   static let buttonGap: CGFloat = 10
   static let buttonPadding: CGFloat = 9
@@ -34,6 +35,8 @@ final class Chat: NSObject, NSTextFieldDelegate {
     var isGuarded = false
     /// Shown even during a call, and not replaced by ordinary news.
     var isUrgent = false
+    /// Goes away by itself after a few seconds.
+    var isBrief = false
     var choices: [Choice] = [.dismiss]
     var isStale: () -> Bool = { false }
   }
@@ -273,8 +276,12 @@ final class Chat: NSObject, NSTextFieldDelegate {
     noteURL = nil
     showNews(item)
     quietTicks = 0
-    closeAfter = Chat.newsCloseTicks
+    closeAfter = item.isBrief ? Chat.briefCloseTicks : Chat.newsCloseTicks
     panel.orderFrontRegardless()
+  }
+
+  func closeBrief() {
+    if isOpen, current?.isBrief == true { close() }
   }
 
   func transform(_ text: String, _ action: ClipboardAction) {

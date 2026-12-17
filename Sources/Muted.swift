@@ -44,7 +44,7 @@ extension Settings {
 
   /// Scenes that start switched off. Each is switched off only once, also for those who already
   /// have the app, so switching it on again in Settings stays.
-  static let offAtFirst = [Activity.origami.muteKey, Activity.kite.muteKey]
+  static let offAtFirst = [Activity.origami.muteKey, Activity.kite.muteKey, Activity.read.muteKey]
 
   static func muteOffAtFirst() {
     let done = Set(defaults.stringArray(forKey: "offAtFirst") ?? [])

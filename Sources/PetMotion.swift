@@ -12,7 +12,7 @@ extension Pet {
   func tick(cursor newCursor: NSPoint, idleSeconds: Double) {
     ticks += 1
     let origin = NSPoint(x: shownX ?? x, y: shownY ?? y)
-    if ticks % 30 == 0, let unlocked = progress.addSecond() { celebrate(unlocked) }
+    if ticks % 30 == 0, let unlocked = progress.addSecond(), cactus == nil { celebrate(unlocked) }
     particles = particles.compactMap { p in
       guard p.life > 1 else { return nil }
       var next = p
@@ -30,10 +30,13 @@ extension Pet {
     stepToy()
     stepSnowball()
     stepPaperPlane()
-    roam()
+    if cactus == nil { roam() }
+    stepCactusRun()
     var scene = Scene()
     if dragging {
       scene = heldScene()
+    } else if cactus != nil {
+      scene = cactusScene()
     } else if let leap = roaming.leap {
       scene = leapScene(leap)
     } else if roaming.hide != nil {
@@ -55,7 +58,7 @@ extension Pet {
     } else {
       scene.accessory = ambientAccessory()
     }
-    scene.moon = World.shared.isNight && !dragging && roaming.hide == nil
+    scene.moon = World.shared.isNight && !dragging && cactus == nil && roaming.hide == nil
     if ticks % 300 == 0 { World.shared.refresh() }
     if ticks == 240 && World.shared.isBirthday && Activity.cake.isOn {
       World.shared.markBirthday()
@@ -109,7 +112,7 @@ extension Pet {
     let old = previousScene
     let new = currentScene
     return dragging || toy?.isMoving == true || snowball?.isMoving == true
-      || paperPlane?.toy.isMoving == true
+      || paperPlane?.toy.isMoving == true || cactus?.run?.phase == .running
       || hypot(x - frameStart.x, y - frameStart.y) > 0.1
       || abs(new.lift - old.lift) > 1 || abs(new.shift - old.shift) > 1
       || particles.contains { max(abs($0.vx), abs($0.vy)) >= Pet.fastParticle }
@@ -138,6 +141,7 @@ extension Pet {
     toy?.present(part)
     snowball?.present(part)
     paperPlane?.toy.present(part)
+    if let run = cactus?.run { cactus?.track?.show(run, record: Settings.runRecord, part: part) }
   }
 
   private func heldScene() -> Scene {
@@ -290,7 +294,9 @@ extension Pet {
     }
 
     // In a game the cursor is a toy, not a hand that strokes.
-    stroke = hovering && moment?.group != .cursor ? stroke * 0.97 + moved : 0
+    // The way to the pet is not a stroke: only a move that begins on it counts.
+    let wasOver = NSRect(x: x, y: y, width: width, height: height).contains(lastCursor)
+    stroke = hovering && moment?.group != .cursor ? stroke * 0.97 + (wasOver ? moved : 0) : 0
     if stroke > Pet.strokeDistance {
       stroke = 0
       loveTicks = 50

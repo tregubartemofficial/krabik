@@ -86,7 +86,7 @@ struct Headphones {
 extension Pet {
   /// Puts on headphones together with the user, unless the pet is busy with something important.
   func joinListening() {
-    guard Moment.headphones.isOn, !dragging, !napping, game == nil, toy?.isHeld != true,
+    guard Moment.headphones.isOn, !dragging, !napping, game == nil, cactus == nil, toy?.isHeld != true,
       mood == nil, energy != .empty, roaming.hide == nil, roaming.leap == nil,
       moment?.group != .code
     else { return }

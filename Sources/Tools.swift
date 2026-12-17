@@ -32,6 +32,7 @@ enum Main {
     case "--preview-chat": writeChatPreview(to: value)
     case "--preview-windows": writeWindowPreview(to: value)
     case "--preview-toys": writeToyPreview(to: value)
+    case "--preview-run": writeRunPreview(to: value)
     case "--icon": writeIcon(to: value)
     case "--preview-form": writeFormPreview(to: value)
     case "--preview-reader": writeReaderPreview(to: value)

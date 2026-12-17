@@ -53,6 +53,7 @@ it again.
 | `Stage.swift`          | Meditation and the DJ set                          |
 | `CursorGames.swift`    | Grabbing the cursor, jumping for it, the pounce     |
 | `Box.swift`            | The cardboard box it unfolds after eight quick clicks        |
+| `CactusRun.swift`      | A small secret                                     |
 | `Reading.swift`        | The big book and the page under the magnifier      |
 | `Catalog.swift`        | Pictures of all animations                         |
 | `Carry.swift`          | Taking things out from behind the back, and hiding them there |
@@ -98,6 +99,7 @@ it again.
 
 On its own it walks, blinks and sometimes waves. Landing hard squashes it and raises dust.
 The 🐾 menu can also start Dance, Wave, Jetpack, Parachute, Nap, Snus and Bulbulator directly. Click the pet to end a nap.
+It likes to be stroked before a dance.
 
 ## On your windows
 
@@ -188,7 +190,7 @@ Falling snow in winter is off at first: 🐾 → Settings... → Scenes → Fall
 **Too much?** In Calm the pet also rests at least 90 seconds between cursor games and offers a high five at most once in
 5 minutes. 🐾 → Settings... → Scenes switches off a whole group or single scenes: activities, little
 habits, cursor games, Claude Code, rare visitors, time and season. The pet no longer starts them by itself;
-🐾 → Do something still can. Origami and the kite start switched off. Switching off a Claude Code scene does not switch off its bubble.
+🐾 → Do something still can. Origami, the kite and reading a book start switched off. Switching off a Claude Code scene does not switch off its bubble.
 
 ## Chat
 
