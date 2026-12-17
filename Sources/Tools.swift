@@ -17,6 +17,7 @@ enum Main {
       runTool(command, arguments.count > 1 ? arguments[1] : "")
       return
     }
+    Legacy.takeOver()
     app.delegate = delegate
     app.run()
   }
@@ -41,8 +42,21 @@ enum Main {
     case "--preview-settings": writeSettingsPreview(to: value)
     case "--check-picture": exit(isPicture(at: value) ? 0 : 1)
     case "--login":
-      LoginItem.set(value != "off")
+      if ["on", "off"].contains(value) { LoginItem.set(value == "on") }
       print("Start at login: \(LoginItem.isOn ? "on" : "off")")
+    case "--hooks":
+      guard let action = HookSetup.Action(rawValue: value) else {
+        print("Usage: --hooks install|remove")
+        exit(2)
+      }
+      do {
+        let backup = try HookSetup.apply(action)
+        print("Claude Code hooks: \(action) done", backup.map { "Backup: \($0.path)" } ?? "")
+      } catch {
+        print("Can't change \(HookSetup.settings.path): \(error)")
+        exit(1)
+      }
+    case "--disk-image": writeDiskImageBackground(to: value)
     case "--calls":
       print("camera: \(CallWatcher.isCameraRunning()), microphone: \(CallWatcher.microphoneApps())")
     case "--ask": ask(value)
@@ -97,7 +111,7 @@ enum Main {
 
   /// The same as dropping a file or a picture on the pet and pressing the button.
   @MainActor private static func look(_ path: String) {
-    let board = NSPasteboard(name: NSPasteboard.Name("ClaudePetLook"))
+    let board = NSPasteboard(name: NSPasteboard.Name("KrabikLook"))
     board.clearContents()
     board.writeObjects([URL(fileURLWithPath: path) as NSURL])
     let done: (Result<Reply, ChatError>) -> Void = { result in

@@ -1,6 +1,6 @@
 import XCTest
 
-@testable import ClaudePet
+@testable import Krabik
 
 final class LedgeTests: XCTestCase {
   private let area = NSRect(x: 0, y: 80, width: 1600, height: 900)

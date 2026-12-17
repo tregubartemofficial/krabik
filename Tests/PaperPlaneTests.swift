@@ -1,6 +1,6 @@
 import XCTest
 
-@testable import ClaudePet
+@testable import Krabik
 
 final class PaperPlaneTests: XCTestCase {
   private let area = NSRect(x: 0, y: 50, width: 1000, height: 700)

@@ -4,8 +4,6 @@ import Cocoa
 enum ClaudeStatus {
   case ready, offline, notInstalled
 
-  static let installCommand = "curl -fsSL https://claude.ai/install.sh | bash"
-
   static var current: ClaudeStatus {
     Brain.findClaude() == nil ? .notInstalled : World.shared.online ? .ready : .offline
   }
@@ -23,7 +21,7 @@ enum ChatError: Error, Equatable {
     switch self {
     case .notInstalled: return "I can't find Claude Code. Install it, then talk to me again."
     case .notSignedIn:
-      return "Claude Code is not signed in. Run claude in Terminal, sign in, then try again."
+      return "I'm not signed in to Claude yet. Sign in, then try again."
     case .offline:
       return "I'm offline: no internet connection. Your message is still here, send it again later."
     case .timedOut: return "I was thinking for too long and got lost. Try again?"
@@ -61,9 +59,7 @@ final class Brain {
   }
 
   static func findClaude() -> String? {
-    let home = NSHomeDirectory()
-    let fixed = ["\(home)/.local/bin/claude", "/opt/homebrew/bin/claude", "/usr/local/bin/claude"]
-    return fixed.first { FileManager.default.isExecutableFile(atPath: $0) }
+    Tool.find("claude")
   }
 
   static func systemPrompt(_ context: Context, now: Date = Date()) -> String {
@@ -75,7 +71,7 @@ final class Brain {
       .joined(separator: "\n")
     let notes = context.notes.map { "- \($0.name): \($0.title)" }.joined(separator: "\n")
     return """
-    You are Claude Pet: a tiny orange pixel crab who lives on the user's Mac desktop, above the Dock.
+    You are Krabik: a tiny orange pixel crab who lives on the user's Mac desktop, above the Dock.
     You are playful, warm and a little cheeky. Reply in the language of the user's last message.
     Ukrainian and Russian are different languages: answer a Ukrainian message in Ukrainian only, even if
     earlier replies were in another language, and use Russian only when the last message is in Russian.

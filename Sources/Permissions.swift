@@ -180,7 +180,7 @@ enum PermissionAnswer: String {
       return #"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}"#
     case .deny:
       return
-        #"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"The user denied this from Claude Pet."}}}"#
+        #"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"The user denied this from Krabik."}}}"#
     case .skip: return nil
     }
   }

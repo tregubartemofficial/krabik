@@ -46,13 +46,13 @@ struct StateFile<State: VersionedState> {
     var state = state
     state.version = State.currentVersion
     do { try Archive.write(state, to: url) } catch {
-      NSLog("Claude Pet could not save \(url.lastPathComponent): \(error.localizedDescription)")
+      NSLog("Krabik could not save \(url.lastPathComponent): \(error.localizedDescription)")
     }
   }
 }
 
 struct Archive: Codable {
-  static let format = "claude-pet"
+  static let format = "krabik"
   static let currentVersion = 1
   static let maxBytes = 5_000_000
 
@@ -61,8 +61,8 @@ struct Archive: Codable {
 
     var message: String {
       switch self {
-      case .notAnArchive: return "This is not a Claude Pet export, or it is damaged."
-      case .tooNew: return "This file was made by a newer Claude Pet. Update the app first."
+      case .notAnArchive: return "This is not a Krabik export, or it is damaged."
+      case .tooNew: return "This file was made by a newer Krabik. Update the app first."
       case .unreadable: return "I can't read this file."
       }
     }
@@ -106,7 +106,8 @@ struct Archive: Codable {
   }
 
   static func parse(_ data: Data) -> Result<Archive, Problem> {
-    guard let header = try? decoder.decode(Header.self, from: data), header.format == format
+    guard let header = try? decoder.decode(Header.self, from: data),
+      [format, Legacy.archiveFormat].contains(header.format)
     else { return .failure(.notAnArchive) }
     guard header.version <= currentVersion else { return .failure(.tooNew) }
     guard let archive = try? decoder.decode(Archive.self, from: data) else {
@@ -168,7 +169,7 @@ final class Backups {
     do {
       try Archive.write(archive, to: folder.appendingPathComponent("\(name).json"))
     } catch {
-      NSLog("Claude Pet could not save a backup: \(error.localizedDescription)")
+      NSLog("Krabik could not save a backup: \(error.localizedDescription)")
       return false
     }
     for old in list.dropFirst(Backups.kept) { try? FileManager.default.removeItem(at: old.url) }

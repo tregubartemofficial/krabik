@@ -1,6 +1,6 @@
 import XCTest
 
-@testable import ClaudePet
+@testable import Krabik
 
 final class MutedTests: XCTestCase {
   private var before: Set<String> = []

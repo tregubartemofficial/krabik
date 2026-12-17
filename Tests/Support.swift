@@ -6,7 +6,7 @@ class FolderTestCase: XCTestCase {
 
   override func setUpWithError() throws {
     folder = FileManager.default.temporaryDirectory
-      .appendingPathComponent("ClaudePetTests-\(UUID().uuidString)", isDirectory: true)
+      .appendingPathComponent("KrabikTests-\(UUID().uuidString)", isDirectory: true)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
   }
 

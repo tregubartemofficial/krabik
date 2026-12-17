@@ -1,7 +1,7 @@
 import Cocoa
 
 /// The toys, and the pet that waits, runs, carries and gives back, taken from the real simulation.
-/// Run: ClaudePet --preview-toys out.png
+/// Run: Krabik --preview-toys out.png
 func writeToyPreview(to path: String) {
   let room = NSSize(width: 260, height: 170)
   var shots: [NSImage] = []

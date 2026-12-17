@@ -1,34 +1,67 @@
-# Claude Pet
+# Krabik
 
-A small pixel-art mascot that walks along the bottom of your macOS screen, above the Dock.
-Plain Swift, no libraries. Chat is optional and is the only part that uses the network. Independent of any other project.
+A small pixel-art pet that lives above the Dock of your Mac. It walks, plays the guitar, sits on your windows and
+acts out what Claude Code is doing. It tells you when Claude is finished or waits for you, when CI breaks, and when a
+meeting starts. You can also just talk to it.
 
-## Requirements
-
-- macOS with Xcode Command Line Tools (`xcode-select --install`), which provide `swiftc`.
+![Some of its activities](docs/animations/1-activities.png)
 
 ## Install
 
+Needs macOS 14 or newer, Apple Silicon or Intel. Paste this into Terminal:
+
 ```sh
-cd ~/ClaudePet
+curl -fsSL https://raw.githubusercontent.com/tregubartemofficial/krabik/main/get.sh | bash
+```
+
+**Or download** [Krabik.dmg](https://github.com/tregubartemofficial/krabik/releases/latest/download/Krabik.dmg),
+open it and drag the pet to Applications. The app is not notarized by Apple, so macOS blocks its first start: click
+Done, then System Settings → Privacy & Security → **Open Anyway**. The command above avoids this step, because macOS
+only blocks apps that a browser downloaded.
+
+The first start opens a short tour. It has a button for each connection, and all of them are optional:
+
+| Button             | What it does                                                                              |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| **Connect Claude** | Installs Claude Code if it is missing and signs you in, in the browser. For chat and limits |
+| **Connect**        | Adds hooks to Claude Code, so the pet knows what it is doing                              |
+| **Connect GitHub** | Installs the GitHub CLI if it is missing and signs you in, in the browser                 |
+
+The sign-ins run in a Terminal window, so you see every step. The pet never gets your passwords or tokens.
+🐾 → **Welcome tour...** opens the tour again.
+
+## Updates
+
+The pet looks for a new version once a day and tells you about it: press **Update**. Or check with
+🐾 → **Check for updates...**. 🐾 → Settings... → General → **Install updates by itself** skips the question. Each update
+has a signature that the installed app checks. macOS may ask for access to the calendar again after an update.
+
+Start it later like any app: Spotlight → "Krabik". It has no Dock icon: look for 🐾 in the menu bar.
+Quit: 🐾 → **Quit Krabik**.
+
+## Build it yourself
+
+Needs the Xcode Command Line Tools (`xcode-select --install`). Plain Swift; the only library is
+[Sparkle](https://sparkle-project.org), for the updates.
+
+```sh
+git clone https://github.com/tregubartemofficial/krabik.git
+cd krabik
 ./install.sh
 ```
 
-This builds `Claude Pet.app`, puts it in `~/Applications`, adds the Claude Code hooks (see below) and starts
-the pet. Run it again after every change to the source. `./build.sh` only builds, into `build/`.
+This builds `Krabik.app`, puts it in `~/Applications`, adds the Claude Code hooks and starts the pet. Run it again
+after every change to the source. `./build.sh` only builds, into `build/`; `./dmg.sh` makes `build/Krabik.dmg`.
 
-### Disk image
+### Release
 
-`./dmg.sh` makes `build/Claude-Pet-<version>.dmg` for macOS 14 or newer, Apple Silicon and Intel. Open it, drag
-the pet to Applications and start it from there. The app is not notarized, so the first start is blocked:
-System Settings → Privacy & Security → **Open Anyway**. The Claude Code hooks need `python3` from the Command
-Line Tools.
+1. Change `CFBundleShortVersionString` in `Info.plist` and add a section to `CHANGELOG.md`. Commit and push.
+2. `git tag v2.1.0 && git push origin v2.1.0`. GitHub Actions tests, builds and publishes it, and installed pets find it.
 
-Start it later like any app: Spotlight → "Claude Pet". It has no Dock icon: look for 🐾 in the menu bar.
-Quit: 🐾 → **Quit Claude Pet**.
+The secret `SPARKLE_PRIVATE_KEY` signs the updates. Keep a copy: without the key, installed pets accept no more updates.
+With an Apple Developer ID, add the secrets named in `.github/workflows/release.yml` to notarize the app.
 
-The first start opens a short tour: the pet, chat, Claude Code, GitHub and health. 🐾 → **Welcome tour...** opens
-it again.
+### Files
 
 | File                   | What is inside                                     |
 | ---------------------- | -------------------------------------------------- |
@@ -81,7 +114,10 @@ it again.
 | `Clipboard.swift`      | Actions for copied text                            |
 | `Health.swift`, `HealthForm.swift` | Water and exercise, window with your data |
 | `Tests/`, `check.sh`   | Unit tests and the smoke check                     |
-| `hooks.py`             | Adds or removes hooks in `~/.claude/settings.json` |
+| `Connect.swift`        | Installs and signs in Claude Code and gh; finds them |
+| `Updates.swift`        | New versions, with Sparkle                         |
+| `get.sh`               | The install command                                |
+| `dmg.sh`, `appcast.sh`, `sparkle.sh` | Disk image, update feed, Sparkle     |
 
 ## Controls
 
@@ -140,7 +176,7 @@ Drop something on the pet:
   folder it gets the names inside. Of other files it gets no content.
 - Pictures are made smaller first, without the place and camera data of the photo.
 - Files that look like secrets (`.env`, keys, `.ssh`, names with "password" or "token") are refused.
-- Answers are in Ukrainian; `homeLanguage` changes that, see Copied text.
+- Answers are in your language, see Copied text.
 
 ## Activities
 
@@ -168,11 +204,11 @@ Every animation with its name, as pictures: [activities](docs/animations/1-activ
 [Claude Code](docs/animations/4-claude-code.png), [rare visitors](docs/animations/5-rare-visitors.png),
 [time and season](docs/animations/6-time-and-season.png), [moods](docs/animations/7-moods.png),
 [moves](docs/animations/8-moves.png). After a change, draw them again:
-`"build/Claude Pet.app/Contents/MacOS/ClaudePet" --catalog docs/animations`.
+`"build/Krabik.app/Contents/MacOS/Krabik" --catalog docs/animations`.
 
 Time counts while the pet is running and is kept between launches.
 **Unlock everything now** in the menu skips the wait. To start over, quit the pet and run
-`defaults delete ClaudePet`.
+`defaults delete Krabik`.
 
 Things the pet holds, such as the skateboard, the hookah, the guitar or the magnifier, come out from behind its back and go back there.
 The winter scarf does too: the pet pulls it over the head and throws the loose end over. With busy hands it just winds itself on.
@@ -201,7 +237,7 @@ Esc or ⌥Space closes. The input grows with long messages.
 
 - The pet thinks, then answers with one of 12 emotions. It can also do things you ask for:
   "play the guitar", "dance", "put the hookah on". Locked activities stay locked.
-- Needs Claude Code, signed in: `curl -fsSL https://claude.ai/install.sh | bash`, then run `claude`.
+- Needs Claude Code, signed in: the **Connect** button does both.
 - Runs `claude -p` with the Haiku model, so messages count towards your Claude plan limits.
 - Claude gets your messages and the last 10 exchanges. It can search the web and read web pages,
   and read its own notes. Nothing else: no other files, no commands, no screen.
@@ -211,13 +247,13 @@ Esc or ⌥Space closes. The input grows with long messages.
 - **Notes** are saved as `.md` files in `~/PetNotes`. The pet adds new files there and reads them
   when you ask about them. It never changes or deletes them. While it reads notes, web access is off. Click the link in the bubble or 🐾 → Open notes folder.
 - **Long answers** scroll in the bubble. **Open in a window** shows the whole text in a normal window.
-- Without Claude Code the bubble explains how to install it. Offline it says so, and a message that could not be
+- Without Claude Code the bubble offers to install it. Offline it says so, and a message that could not be
   sent goes back into the input.
 - The conversation is kept in memory only. 🐾 → Forget conversation clears it.
 - The bubble closes by itself after 2 minutes without activity.
 
 Test the answers from a terminal (add `STATE=file.json` to try memory and reminders):
-`"build/Claude Pet.app/Contents/MacOS/ClaudePet" --ask "How are you?"`
+`"build/Krabik.app/Contents/MacOS/Krabik" --ask "How are you?"`
 
 ## Claude Code news
 
@@ -242,7 +278,7 @@ Eight hooks in `~/.claude/settings.json` (UserPromptSubmit, PreToolUse, PostTool
 SessionEnd, Notification, PermissionRequest) tell the pet what happens. They pass the event, project folder,
 app, session ID, transcript path, the first line of the answer and, for a permission, the requested action.
 The pet deletes each event after reading it. It reads chat titles from the transcripts when you open the menu.
-Nothing of this leaves the Mac. `python3 hooks.py remove` removes the hooks. A backup is made before each change.
+Nothing of this leaves the Mac. 🐾 → Settings... → Claude → Disconnect removes the hooks. A backup is made before each change.
 
 The pet turns tool events into local animation categories: reading, searching, coding, testing, building, Git,
 deploying and failures. In plan mode it draws blueprints instead, holds the sheet up when the plan is ready and
@@ -265,19 +301,19 @@ context or more, it tells you that the old context may be out of date.
 
 The bubble has a **Write a summary** button: Haiku writes a short note (goal, done, open problems, next steps) from
 the end of the chat and puts it on the clipboard, so you can paste it into a new chat. 🐾 → Settings... →
-Claude turns the tips off. Check a transcript by hand: `ClaudePet --context path/to/chat.jsonl` (with `SUMMARY=1` it
+Claude turns the tips off. Check a transcript by hand: `Krabik --context path/to/chat.jsonl` (with `SUMMARY=1` it
 also writes the summary).
 
 ## GitHub
 
-Every 90 seconds the pet checks the watched repositories through `gh`, which must be signed in. It tells you when:
+Every 90 seconds the pet checks the watched repositories through the GitHub CLI, `gh`: press **Connect GitHub** in the tour or in Settings. It tells you when:
 
 - a workflow fails on `dev`, `stage`, `staging`, `prod`, `main` or `master`, or a run started by you fails on any branch;
 - that workflow is green again;
 - someone requests your review, in any repository.
 
-🐾 → GitHub shows the latest runs and reviews. To watch a repository, add it in
-🐾 → Settings... → GitHub, or copy its link and choose Watched repositories → Add from copied link.
+🐾 → GitHub shows the latest runs and reviews. To watch a repository, pick it in
+🐾 → GitHub → Watched repositories → Choose..., or add its name or link in 🐾 → Settings... → GitHub.
 
 ## Meetings
 
@@ -285,7 +321,7 @@ The pet reads the calendars of the Mac: 10 minutes before a meeting it tells you
 the link, and 1 minute before it shows both again. 🐾 → Meetings lists the next 24 hours; click one to join.
 
 For Google Calendar, add the account in System Settings → Internet Accounts and turn on Calendars, then allow
-Claude Pet when macOS asks.
+Krabik when macOS asks.
 
 - Links: Google Meet, Zoom, Teams, Webex, Whereby, Jitsi. Other links are not offered, because anyone can send an
   invitation.
@@ -297,8 +333,8 @@ Claude Pet when macOS asks.
 ## Copied text
 
 Copy text in any app and press **⌃⌥C**: Translate, Explain, Shorten or Polish. **Copy** puts the result on the
-clipboard. Translate goes from Ukrainian to English, and from other languages to Ukrainian (change it with
-`defaults write ClaudePet homeLanguage Spanish`). The text goes to Claude only after you pick an action. Text
+clipboard. Translate goes from your language to English, and from other languages to yours: the language of
+the Mac, or the one in 🐾 → Settings... → General. The text goes to Claude only after you pick an action. Text
 that a password manager marks as secret is refused.
 
 ## Water and exercise
@@ -310,7 +346,7 @@ that a password manager marks as secret is refused.
 - **Exercise:** after 45-120 minutes at the Mac the pet suggests a short exercise. It waits while a pomodoro focus
   runs. Five minutes away from the Mac count as a break.
 - In chat: "I drank 300 ml", "I did the squats". The menu shows today's numbers and the streak.
-- The data stays in `~/Library/Application Support/ClaudePet/health.json`. Chat messages include only today's
+- The data stays in `~/Library/Application Support/Krabik/health.json`. Chat messages include only today's
   water, goal, glass size and number of breaks, not your weight.
 
 The goal is a rough estimate, not medical advice.
@@ -330,7 +366,7 @@ The goal is a rough estimate, not medical advice.
 - **Export** writes memory, reminders and health data into one JSON file, as plain text. **Import** reads it, on this
   or another Mac. It replaces the current data, which is kept as a backup. Reminders from the past are skipped.
 - **Backups** are made once a day and before every import or restore, in
-  `~/Library/Application Support/ClaudePet/Backups`. The last 10 stay.
+  `~/Library/Application Support/Krabik/Backups`. The last 10 stay.
 - If `state.json` or `health.json` is damaged, the pet restores it from the newest backup, tells you, and keeps the
   old file next to it. Both files have a `version`; a file from a newer app is copied before it is changed.
 - **Forget everything** also erases the facts in the backups. A single forgotten fact stays in older backups until
@@ -352,9 +388,9 @@ The goal is a rough estimate, not medical advice.
 
 | Tab     | What is there                                                                          |
 | ------- | -------------------------------------------------------------------------------------- |
-| General | Size, animation, shortcuts, sound, notifications, meetings, calls, videos, start at login |
+| General | Size, animation, updates, language, shortcuts, sound, notifications, meetings, calls, videos, start at login |
 | Scenes  | Playfulness, using windows, and which scenes the pet may start by itself                              |
-| Claude  | Reactions to Claude Code, Allow and Deny in the bubble, session limit, tips about chats |
+| Claude  | Connection, reactions to Claude Code, Allow and Deny in the bubble, session limit, tips about chats |
 | GitHub  | News from GitHub and the watched repositories                                          |
 | Health  | Water and exercise reminders, your data                                                |
 | Privacy | What the pet remembers, export, import, backups                                        |
@@ -367,7 +403,7 @@ when the Mac is hot. Nothing is drawn while the pet is hidden or covered. Measur
 window server; a second pet appears for a moment):
 
 ```sh
-SCENE=rest FPS=auto "build/Claude Pet.app/Contents/MacOS/ClaudePet" --energy 20
+SCENE=rest FPS=auto "build/Krabik.app/Contents/MacOS/Krabik" --energy 20
 ```
 
 `SCENE` is `rest`, `walk`, `sleep` or `laptop`; `FPS` is `auto`, `60` or `30`. Single results vary: repeat them.
@@ -384,30 +420,32 @@ Run `./install.sh` afterwards.
 - Constants at the top of `Pet`: gravity, speeds, thresholds, `sleepAfterSeconds`.
 
 Run `./check.sh` after a change. It runs the unit tests (they need the full Xcode), builds the app, draws every preview
-picture and fails if one is missing or blank. It uses a temporary data folder (`CLAUDE_PET_DATA`), so the running pet
+picture and fails if one is missing or blank. It uses a temporary data folder (`KRABIK_DATA`), so the running pet
 is not affected.
 
 Check the artwork without running the pet (renders the poses into one image):
 
 ```sh
-"build/Claude Pet.app/Contents/MacOS/ClaudePet" --preview preview.png
-"build/Claude Pet.app/Contents/MacOS/ClaudePet" --preview-activities activities.png
-"build/Claude Pet.app/Contents/MacOS/ClaudePet" --preview-change change.png
-GROUP=rare "build/Claude Pet.app/Contents/MacOS/ClaudePet" --preview-moments moments.png
+"build/Krabik.app/Contents/MacOS/Krabik" --preview preview.png
+"build/Krabik.app/Contents/MacOS/Krabik" --preview-activities activities.png
+"build/Krabik.app/Contents/MacOS/Krabik" --preview-change change.png
+GROUP=rare "build/Krabik.app/Contents/MacOS/Krabik" --preview-moments moments.png
 ```
 
 ## Uninstall
 
-```sh
-./install.sh --uninstall
-```
-
-Removes the hooks and the login item, and moves the app to Trash. Your data stays in `~/PetNotes`,
-`~/Library/Application Support/ClaudePet` and the `ClaudePet` preferences (`defaults delete ClaudePet`).
+🐾 → Settings... → Claude → Disconnect removes the hooks, then quit the pet and move it to Trash. If you built it
+yourself, `./install.sh --uninstall` does all of that. Your data stays in `~/PetNotes`,
+`~/Library/Application Support/Krabik` and the `Krabik` preferences (`defaults delete Krabik`).
 
 ## Notes
 
-- The sprite is a hand-drawn approximation, not an official Anthropic asset.
+- An independent fan project, not made, endorsed or supported by Anthropic. Claude is a trademark of Anthropic. The
+  sprite is a hand-drawn approximation, not an official asset.
 - The pet shows on all Spaces. Drag it to another display to move it there.
 - It reads only the cursor position, the time since the last input and the positions of windows, not what you type.
   Only what you send in the chat bubble or choose for copied and dropped things goes to Claude.
+
+## License
+
+[MIT](LICENSE). Sparkle, which comes with the app, has its [own license](https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE).

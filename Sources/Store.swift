@@ -52,10 +52,10 @@ enum Playfulness: String, CaseIterable {
 
 enum Settings {
   /// Tests and the smoke check set this, so they never touch the data of the real pet.
-  static let testFolder = ProcessInfo.processInfo.environment["CLAUDE_PET_DATA"].map {
+  static let testFolder = ProcessInfo.processInfo.environment["KRABIK_DATA"].map {
     URL(fileURLWithPath: $0, isDirectory: true)
   }
-  static let defaults = UserDefaults(suiteName: testFolder == nil ? "ClaudePet" : "ClaudePetTest")!
+  static let defaults = UserDefaults(suiteName: testFolder == nil ? "Krabik" : "KrabikTest")!
   static let sizes: [(name: String, pixel: Int)] = [("Small", 2), ("Medium", 3), ("Large", 4)]
 
   private static func flag(_ key: String) -> Bool { defaults.object(forKey: key) as? Bool ?? true }
@@ -78,7 +78,19 @@ enum Settings {
     }
     set { defaults.set(newValue.label, forKey: "clipboardShortcut") }
   }
-  static var homeLanguage: String { defaults.string(forKey: "homeLanguage") ?? "Ukrainian" }
+  /// The English name, because it goes into the prompts. At first the language of the Mac.
+  static var homeLanguage: String {
+    get { defaults.string(forKey: "homeLanguage") ?? languageName(Locale.preferredLanguages.first) }
+    set { defaults.set(newValue, forKey: "homeLanguage") }
+  }
+  static func languageName(_ code: String?) -> String {
+    let language = Locale(identifier: code ?? "en").language.languageCode?.identifier ?? "en"
+    return Locale(identifier: "en").localizedString(forLanguageCode: language) ?? "English"
+  }
+  static let languages = [
+    "ar", "cs", "da", "de", "en", "es", "fi", "fr", "hi", "id", "it", "ja", "ko", "nb", "nl", "pl",
+    "pt", "ro", "sv", "tr", "uk", "vi", "zh",
+  ].map(languageName).sorted()
   static var repositories: [String] {
     get { defaults.stringArray(forKey: "repositories") ?? [] }
     set { defaults.set(newValue, forKey: "repositories") }
@@ -174,7 +186,7 @@ final class Store {
   static let folder =
     Settings.testFolder
     ?? FileManager.default.homeDirectoryForCurrentUser
-    .appendingPathComponent("Library/Application Support/ClaudePet", isDirectory: true)
+    .appendingPathComponent("Library/Application Support/Krabik", isDirectory: true)
   static let maxFacts = 40
   static let maxReminders = 50
 

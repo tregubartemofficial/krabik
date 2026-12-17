@@ -38,7 +38,7 @@ final class Tour: NSObject, NSWindowDelegate {
       contentRect: NSRect(x: 0, y: 0, width: Tour.width + 60, height: 430),
       styleMask: [.titled, .closable], backing: .buffered, defer: false)
     super.init()
-    window.title = "Welcome to Claude Pet"
+    window.title = "Welcome to Krabik"
     window.isReleasedWhenClosed = false
     window.delegate = self
 
@@ -180,16 +180,18 @@ extension AppDelegate {
           + "Chat runs through Claude Code and counts towards your Claude plan limits. Long answers "
           + "open in their own window.",
         scene: moodScene(.happy, t: 20, speaking: true),
-        status: {
+        status: { [account] in
+          account.refresh()
           switch ClaudeStatus.current {
-          case .ready: return "✅ Claude Code is installed"
+          case .ready where account.isSignedIn == false: return "⚠️ One step left: sign in to Claude"
+          case .ready: return account.isSignedIn == true ? "✅ Connected" : "Claude Code is installed"
           case .offline: return "⚠️ No internet connection. Chat works again when it is back"
-          case .notInstalled: return "⚠️ Claude Code is not installed, so I can't chat yet"
+          case .notInstalled: return "Not connected yet. Connect installs Claude Code and signs you in"
           }
         },
         actions: [
+          Tour.Action(title: "Connect Claude") { Connect.claude.start() },
           Tour.Action(title: "Open chat") { [chat] in if !chat.isOpen { chat.toggle() } },
-          Tour.Action(title: "How to install Claude Code") { ClaudeStatus.openInstallGuide() },
         ]),
       Tour.Page(
         title: "I watch Claude Code for you",
@@ -212,13 +214,18 @@ extension AppDelegate {
       Tour.Page(
         title: "I keep an eye on GitHub",
         text: "I tell you when CI breaks or is green again, and when someone asks for your review. "
-          + "I use the GitHub CLI, gh, with the account you signed in with.\n\n"
-          + "To watch a repository, copy its link and press the button.",
+          + "You sign in in the browser, through GitHub's own tool, gh. I never see your password.\n\n"
+          + "Connect first, then choose the repositories to watch.",
         scene: momentScene(
           .testsPass, MomentCtx(t: 40, dir: 1, aim: 1, aimUp: false, hit: nil)),
-        status: { [gitHub] in gitHub.status },
+        status: { [weak self] in
+          guard let self else { return nil }
+          if Settings.watchGitHub, self.gitHub.login == nil, GitHub.tool != nil { self.checkGitHub() }
+          return self.gitHub.status
+        },
         actions: [
-          Tour.Action(title: "Add copied link") { [weak self] in self?.addRepository() }
+          Tour.Action(title: "Connect GitHub") { Connect.gitHub.start() },
+          Tour.Action(title: "Choose repositories") { [weak self] in self?.chooseRepositories() },
         ]),
       Tour.Page(
         title: "I look after you too",
@@ -233,20 +240,21 @@ extension AppDelegate {
     ]
   }
 
-  private func connectHooks() {
+  func connectHooks() {
     guard HookSetup.canInstall else {
-      hookProblem = "Move Claude Pet to the Applications folder and open it from there first"
+      hookProblem = "Move Krabik to the Applications folder and open it from there first"
       return
     }
-    hookProblem = nil
-    HookSetup.install { [weak self] isDone in
-      guard let self else { return }
-      if isDone {
-        Settings.watchClaude = true
-        self.updateListening()
-      } else {
-        self.hookProblem = "That did not work. Try: python3 hooks.py install"
-      }
-    }
+    changeHooks(.install)
+    guard hookProblem == nil else { return }
+    Settings.watchClaude = true
+    updateListening()
+  }
+
+  func changeHooks(_ action: HookSetup.Action) {
+    do {
+      try HookSetup.apply(action)
+      hookProblem = nil
+    } catch { hookProblem = "I can't change ~/.claude/settings.json. Is it valid JSON?" }
   }
 }

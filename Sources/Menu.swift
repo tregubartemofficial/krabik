@@ -47,7 +47,7 @@ extension AppDelegate {
     case .offline: menu.addItem(caption("⚠️ Offline: chat needs the internet"))
     case .notInstalled:
       menu.addItem(
-        ActionItem("⚠️ Claude Code is not installed...") { ClaudeStatus.openInstallGuide() })
+        ActionItem("⚠️ Connect Claude Code...") { Connect.claude.start() })
     }
     if chat.isBusy { menu.addItem(ActionItem("Stop thinking") { [chat] in chat.stop() }) }
     menu.addItem(submenu("Do something", activityItems()))
@@ -98,9 +98,14 @@ extension AppDelegate {
     }
     menu.addItem(submenu("Quick settings", quickItems()))
     menu.addItem(ActionItem("Settings...") { [weak self] in self?.showSettings() })
+    if let version = updates.found {
+      menu.addItem(ActionItem("✨ Update to \(version)...") { [updates] in updates.check() })
+    } else {
+      menu.addItem(ActionItem("Check for updates...") { [updates] in updates.check() })
+    }
     menu.addItem(ActionItem("Welcome tour...") { [weak self] in self?.showTour() })
     menu.addItem(.separator())
-    menu.addItem(ActionItem("Quit Claude Pet") { NSApp.terminate(nil) })
+    menu.addItem(ActionItem("Quit Krabik") { NSApp.terminate(nil) })
   }
 
   func submenu(_ title: String, _ items: [NSMenuItem]) -> NSMenuItem {
@@ -189,6 +194,9 @@ extension AppDelegate {
       return ActionItem(title) { NSWorkspace.shared.open(url) }
     }
     var items = gitHub.problem.map { [caption($0)] } ?? []
+    if gitHub.login == nil {
+      items.append(ActionItem("Connect GitHub...") { Connect.gitHub.start() })
+    }
     items += gitHub.reviews.map {
       linkItem("👀 \($0.repository) #\($0.number): \($0.title.prefix(50))", $0.html_url)
     }
@@ -208,9 +216,34 @@ extension AppDelegate {
         Settings.repositories.removeAll { $0 == repository }
       }
     }
+    let choose = ActionItem("Choose...") { [weak self] in self?.chooseRepositories() }
     let add = ActionItem("Add from copied link") { [weak self] in self?.addRepository() }
-    items.append(submenu("Watched repositories", watched + [.separator(), add]))
+    items.append(submenu("Watched repositories", watched + [.separator(), choose, add]))
     return items
+  }
+
+  /// A menu at the cursor with the repositories the user worked on last.
+  func chooseRepositories() {
+    gitHub.recent { [weak self] names in
+      guard let self else { return }
+      let menu = NSMenu()
+      let watched = Settings.repositories
+      menu.addItem(
+        self.caption(names.isEmpty ? "No repositories. Is GitHub connected?" : "Watch CI of:"))
+      for name in names {
+        menu.addItem(
+          ActionItem(name, checked: watched.contains(name)) { [weak self] in
+            if watched.contains(name) {
+              Settings.repositories.removeAll { $0 == name }
+            } else {
+              _ = Settings.watch(name)
+            }
+            self?.checkGitHub()
+          })
+      }
+      NSApp.activate(ignoringOtherApps: true)
+      menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+    }
   }
 
   func addRepository() {

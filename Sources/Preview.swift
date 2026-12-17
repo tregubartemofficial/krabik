@@ -1,7 +1,7 @@
 import Cocoa
 
 /// A contact sheet of the moments of one group: three frames each.
-/// Run: ClaudePet --preview-moments out.png  (GROUP=micro|cursor|code|rare|world, STYLE=1 for random layers)
+/// Run: Krabik --preview-moments out.png  (GROUP=micro|cursor|code|rare|world, STYLE=1 for random layers)
 func writeMomentPreview(to path: String) {
   let environment = ProcessInfo.processInfo.environment
   let wanted = environment["GROUP"] ?? "micro"
@@ -67,7 +67,7 @@ func sheet(_ shots: [Canvas], columns: Int, to path: String) {
 }
 
 /// Frames of one scene at equal steps.
-/// Run: ClaudePet --preview-scene out.png  (SCENE=bulbulator or SCENE="Take a photo", STEP=12, SEED=1)
+/// Run: Krabik --preview-scene out.png  (SCENE=bulbulator or SCENE="Take a photo", STEP=12, SEED=1)
 func writeScenePreview(to path: String) {
   let environment = ProcessInfo.processInfo.environment
   let name = environment["SCENE"] ?? "bulbulator"
@@ -97,7 +97,7 @@ func writeScenePreview(to path: String) {
 }
 
 /// Consecutive frames of one change of scene: walk, start an activity, get interrupted or stop.
-/// Run: ClaudePet --preview-change out.png  (ACTIVITY=Coffee)
+/// Run: Krabik --preview-change out.png  (ACTIVITY=Coffee)
 func writeChangePreview(to path: String) {
   let wanted = ProcessInfo.processInfo.environment["ACTIVITY"] ?? "Code on a laptop"
   let pet = Pet(progress: Progress(store: nil))
@@ -125,7 +125,7 @@ func writeChangePreview(to path: String) {
 }
 
 /// Every second frame of the scarf: put on and taken off by hand, then with busy hands.
-/// Run: ClaudePet --preview-scarf out.png
+/// Run: Krabik --preview-scarf out.png
 func writeScarfPreview(to path: String) {
   var shots: [Canvas] = []
   for isFree in [true, false] {
@@ -311,6 +311,47 @@ private func savePicture(of view: NSView, to path: String) {
   view.cacheDisplay(in: view.bounds, to: bitmap)
   guard let png = bitmap.representation(using: .png, properties: [:]) else { exit(1) }
   do { try png.write(to: URL(fileURLWithPath: path)) } catch { exit(1) }
+}
+
+/// The window of the disk image, 600 x 380 points at double size: the pet shows where to drag.
+func writeDiskImageBackground(to path: String) {
+  let size = NSSize(width: 600, height: 380)
+  let bitmap = NSBitmapImageRep(
+    bitmapDataPlanes: nil, pixelsWide: 1200, pixelsHigh: 760, bitsPerSample: 8,
+    samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+    bytesPerRow: 0, bitsPerPixel: 0)!
+  bitmap.size = size
+  NSGraphicsContext.saveGraphicsState()
+  NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+  NSColor(srgbRed: 0.98, green: 0.96, blue: 0.93, alpha: 1).setFill()
+  NSRect(origin: .zero, size: size).fill()
+  let ink = NSColor(srgbRed: 0.24, green: 0.2, blue: 0.18, alpha: 1)
+  func write(_ text: String, size points: CGFloat, weight: NSFont.Weight, y: CGFloat) {
+    let line = NSAttributedString(
+      string: text,
+      attributes: [.font: NSFont.systemFont(ofSize: points, weight: weight), .foregroundColor: ink])
+    line.draw(at: NSPoint(x: (size.width - line.size().width) / 2, y: y))
+  }
+  write("Drag me to Applications", size: 22, weight: .bold, y: 322)
+  write("Then open Krabik from there", size: 13, weight: .regular, y: 298)
+  // Without an Apple developer account macOS blocks the first start, so the window says what to do.
+  if ProcessInfo.processInfo.environment["NOTARY_KEY"] == nil {
+    write("macOS blocks the first start? Click Done, then open", size: 12, weight: .regular, y: 50)
+    write(
+      "System Settings → Privacy & Security → Open Anyway", size: 12, weight: .semibold, y: 32)
+  }
+  // A pixel arrow between the two icons.
+  ink.withAlphaComponent(0.55).setFill()
+  for step in 0..<10 where step % 2 == 0 {
+    NSRect(x: 252 + CGFloat(step) * 8, y: 186, width: 8, height: 8).fill()
+  }
+  for step in -2...2 {
+    NSRect(x: 340 - CGFloat(abs(step)) * 8, y: 186 + CGFloat(step) * 8, width: 8, height: 8).fill()
+  }
+  NSGraphicsContext.restoreGraphicsState()
+  guard let png = bitmap.representation(using: .png, properties: [:]),
+    (try? png.write(to: URL(fileURLWithPath: path))) != nil
+  else { exit(1) }
 }
 
 func writeIcon(to folder: String) {

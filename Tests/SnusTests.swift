@@ -1,6 +1,6 @@
 import XCTest
 
-@testable import ClaudePet
+@testable import Krabik
 
 final class SnusTests: XCTestCase {
   private func shot(_ t: Int) -> Canvas {

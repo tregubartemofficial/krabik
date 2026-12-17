@@ -1,7 +1,7 @@
 import Cocoa
 
 /// The hidden game: day and night, to the right and to the left, drawn from the rules.
-/// Run: ClaudePet --preview-run out.png
+/// Run: Krabik --preview-run out.png
 func writeRunPreview(to path: String) {
   let room = NSSize(width: CGFloat(Int(CactusTrack.length) + CactusTrack.back) * pixel, height: CGFloat(CactusTrack.rows) * pixel)
   func shot(side: Int, isNight: Bool, jumps: Bool) -> NSImage {

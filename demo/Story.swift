@@ -46,7 +46,7 @@ private func intro(_ film: Film) {
   pet.vx = 0
   film.play(.fall)
   film.play(.thud, in: 72)
-  shot(film, pet, 90, .night, "MEET CLAUDE PET", "it lives above your Dock. it pays no rent.", zoom: 4)
+  shot(film, pet, 90, .night, "MEET KRABIK", "it lives above your Dock. it pays no rent.", zoom: 4)
 }
 
 private func basics(_ film: Film) {
@@ -408,7 +408,7 @@ private func outro(_ film: Film) {
     film.add {
       backdrop(.brick)
       drawPet(pet, view)
-      caption("CLAUDE PET", "plain Swift. no libraries. no purpose. (some purpose.)", age: t)
+      caption("KRABIK", "plain Swift. no purpose. (some purpose.)", age: t)
       if t > 25 {
         box(CGRect(x: 660, y: 920, width: 600, height: 90), color(0x101114), radius: 18)
         text("$ ./install.sh", CGPoint(x: 960, y: 965), 46, color(0x6FD68F))

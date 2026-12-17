@@ -1,7 +1,7 @@
 import CoreAudio
 import XCTest
 
-@testable import ClaudePet
+@testable import Krabik
 
 final class HeadphonesTests: XCTestCase {
   private func news(_ states: [Bool]) -> [Bool] {

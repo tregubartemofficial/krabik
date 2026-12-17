@@ -1,6 +1,6 @@
 import XCTest
 
-@testable import ClaudePet
+@testable import Krabik
 
 final class ChatTests: XCTestCase {
   private func makeChat(_ status: @escaping () -> ClaudeStatus) -> Chat {
@@ -16,7 +16,7 @@ final class ChatTests: XCTestCase {
     defer { chat.close() }
     XCTAssertTrue(chat.fullText.string.contains("not installed"))
     XCTAssertTrue(chat.input.isHidden)
-    XCTAssertEqual(chat.buttons.map(\.title), ["How to install", "Copy command", "Dismiss"])
+    XCTAssertEqual(chat.buttons.map(\.title), ["Connect", "Read more", "Dismiss"])
   }
 
   func testOfflineIsShownAndGoesAway() {

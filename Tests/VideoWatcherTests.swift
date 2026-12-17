@@ -1,6 +1,6 @@
 import XCTest
 
-@testable import ClaudePet
+@testable import Krabik
 
 final class VideoWatcherTests: XCTestCase {
   private let screen = NSRect(x: 0, y: 0, width: 1728, height: 1117)

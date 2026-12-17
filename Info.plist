@@ -2,14 +2,17 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleIdentifier</key><string>local.claude-pet</string>
-  <key>CFBundleName</key><string>Claude Pet</string>
-  <key>CFBundleExecutable</key><string>ClaudePet</string>
+  <key>CFBundleIdentifier</key><string>io.github.tregubartemofficial.krabik</string>
+  <key>CFBundleName</key><string>Krabik</string>
+  <key>CFBundleExecutable</key><string>Krabik</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>2.0</string>
-  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleShortVersionString</key><string>2.1.0</string>
+  <key>CFBundleVersion</key><string>2.1.0</string>
   <key>NSCalendarsFullAccessUsageDescription</key><string>The pet reminds you of meetings and shows their links. Your calendar stays on this Mac.</string>
+  <key>SUFeedURL</key><string>https://github.com/tregubartemofficial/krabik/releases/latest/download/appcast.xml</string>
+  <key>SUPublicEDKey</key><string>9ESMecQUexCTNJ2BcnUITbWgX5iIjAV8jTZL61uSELU=</string>
+  <key>SUEnableAutomaticChecks</key><true/>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>

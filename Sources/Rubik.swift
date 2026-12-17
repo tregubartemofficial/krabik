@@ -66,7 +66,7 @@ struct RubikCube {
 
   static func scramble(_ seed: Int) -> [Turn] {
     (0..<turnCount).map { i in
-      let h = ClaudePet.scramble(seed, i + 1)
+      let h = Krabik.scramble(seed, i + 1)
       return Turn(axis: i % 2, layer: h % 2 * 2 - 1, sign: (h >> 4) % 2 == 0 ? 1 : -1)
     }
   }

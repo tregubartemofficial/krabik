@@ -1,6 +1,6 @@
 import XCTest
 
-@testable import ClaudePet
+@testable import Krabik
 
 final class BrainParseTests: XCTestCase {
   private func parse(_ text: String) -> Reply { Brain.parse(text, actions: ["Dance", "Play guitar"]) }

@@ -26,10 +26,24 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
     content.threadIdentifier = event.session
     content.userInfo = ["event": data]
     if Settings.sounds {
-      content.sound = UNNotificationSound(
-        named: UNNotificationSoundName("\(Settings.soundName).aiff"))
+      content.sound = Notifications.sound(Settings.soundName)
     }
     center.add(UNNotificationRequest(identifier: event.session, content: content, trigger: nil))
+  }
+
+  /// Notifications only find sounds in the app or in ~/Library/Sounds. The sounds of macOS belong to
+  /// Apple, so they are not shipped with the app: the chosen one is copied on this Mac.
+  private static func sound(_ name: String) -> UNNotificationSound {
+    let files = FileManager.default
+    let folder = files.homeDirectoryForCurrentUser.appendingPathComponent("Library/Sounds")
+    let copy = folder.appendingPathComponent("Krabik-\(name).aiff")
+    if !files.fileExists(atPath: copy.path) {
+      try? files.createDirectory(at: folder, withIntermediateDirectories: true)
+      try? files.copyItem(
+        at: URL(fileURLWithPath: "/System/Library/Sounds/\(name).aiff"), to: copy)
+    }
+    guard files.fileExists(atPath: copy.path) else { return .default }
+    return UNNotificationSound(named: UNNotificationSoundName(copy.lastPathComponent))
   }
 
   static func summary(of message: String) -> String {

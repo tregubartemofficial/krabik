@@ -1,6 +1,6 @@
 import XCTest
 
-@testable import ClaudePet
+@testable import Krabik
 
 final class CodeActionTests: XCTestCase {
   private func action(_ event: String, _ command: String, _ more: [String: Any] = [:])

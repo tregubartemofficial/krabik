@@ -1,6 +1,6 @@
 import XCTest
 
-@testable import ClaudePet
+@testable import Krabik
 
 final class CursorGamesTests: XCTestCase {
   private let before = (Settings.playfulness, Settings.muted)

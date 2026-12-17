@@ -27,7 +27,7 @@ func shortStory(_ film: Film) {
   pet.parachute()
   pet.y = pet.area.minY + CGFloat(span(0, 6)) * Pet.chuteFallSpeed
   pet.vx = 0
-  shot(film, pet, span(0, 8), .night, "MEET CLAUDE PET", "lives on your Dock. pays no rent.", zoom: 4)
+  shot(film, pet, span(0, 8), .night, "MEET KRABIK", "lives on your Dock. pays no rent.", zoom: 4)
 
   pet = scriptPet()
   var start = pet.x
@@ -169,7 +169,7 @@ private func ending(_ film: Film, _ length: Int) {
     film.add {
       backdrop(.brick)
       drawPet(pet, view)
-      caption("CLAUDE PET", "get one. it can't get enough of you.", age: t)
+      caption("KRABIK", "get one. it can't get enough of you.", age: t)
       box(CGRect(x: 660, y: 920, width: 600, height: 90), color(0x101114), radius: 18)
       text("$ ./install.sh", CGPoint(x: 960, y: 965), 46, color(0x6FD68F))
       text("a fan-made mascot, not an official Anthropic product", CGPoint(x: 960, y: 1048), 24, color(0xFFF6E8, 0.7))

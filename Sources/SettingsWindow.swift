@@ -198,6 +198,28 @@ private struct GeneralPage: View {
       Switch(
         "Start at login", isOn: model.bind(LoginItem.isOn) { LoginItem.set($0) })
     }
+    Section("Updates") {
+      Switch(
+        "Install updates by itself", "Otherwise the pet tells you and waits for your click.",
+        isOn: model.bind(app.updates.isAutomatic) { app.updates.isAutomatic = $0 }
+      )
+      .disabled(!app.updates.isOn)
+      LabeledContent("Version \(Updates.version)") {
+        Button("Check now") { app.updates.check() }
+      }
+    }
+    Section("Language") {
+      Picker(
+        "Answers and translations",
+        selection: model.bind(Settings.homeLanguage) { Settings.homeLanguage = $0 }
+      ) {
+        let current = Settings.homeLanguage
+        ForEach(
+          Settings.languages.contains(current) ? Settings.languages : [current] + Settings.languages,
+          id: \.self
+        ) { Text($0).tag($0) }
+      }
+    }
     Section("Shortcuts") {
       shortcut("Open chat", Shortcut.all, Settings.shortcut, isFree: app.hotKey != nil) {
         Settings.shortcut = $0
@@ -333,6 +355,26 @@ private struct ClaudePage: View {
   private var app: AppDelegate { model.app }
 
   var body: some View {
+    Section("Connection") {
+      LabeledContent {
+        Button("Connect...") { Connect.claude.start() }
+      } label: {
+        Text("Claude account")
+        Text(
+          ClaudeStatus.current == .notInstalled
+            ? "Installs Claude Code and signs you in." : "Claude Code is installed.")
+      }
+      LabeledContent {
+        let isConnected = HookSetup.status() == .connected
+        Button(isConnected ? "Disconnect" : "Connect") {
+          if isConnected { app.changeHooks(.remove) } else { app.connectHooks() }
+          model.refresh()
+        }
+      } label: {
+        Text("News from Claude Code")
+        Text(app.hookProblem.map { "⚠️ \($0)" } ?? "Hooks in ~/.claude/settings.json, with a backup.")
+      }
+    }
     Section("Claude Code") {
       Switch(
         "React to Claude Code", "Tells you when a task is finished or Claude waits for you.",
@@ -373,6 +415,13 @@ private struct GitHubPage: View {
         "Watch GitHub", "Broken and repaired CI, and requests for your review.",
         isOn: model.bind(Settings.watchGitHub) { Settings.watchGitHub = $0 })
       if Settings.watchGitHub, let problem = model.app.gitHub.problem { Text("⚠️ \(problem)") }
+      LabeledContent(model.app.gitHub.login.map { "Signed in as \($0)" } ?? "Not signed in") {
+        if model.app.gitHub.login == nil {
+          Button("Connect...") { Connect.gitHub.start() }
+        } else {
+          Button("Choose repositories...") { model.app.chooseRepositories() }
+        }
+      }
     }
     Section {
       ForEach(Settings.repositories, id: \.self) { name in

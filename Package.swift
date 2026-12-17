@@ -3,10 +3,10 @@
 import PackageDescription
 
 let package = Package(
-  name: "ClaudePet",
+  name: "Krabik",
   platforms: [.macOS(.v14)],
   targets: [
-    .executableTarget(name: "ClaudePet", path: "Sources"),
-    .testTarget(name: "ClaudePetTests", dependencies: ["ClaudePet"], path: "Tests"),
+    .executableTarget(name: "Krabik", path: "Sources"),
+    .testTarget(name: "KrabikTests", dependencies: ["Krabik"], path: "Tests"),
   ]
 )

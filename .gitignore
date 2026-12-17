@@ -1,5 +1,5 @@
 /build/
-/ClaudePet
+/Krabik
 .DS_Store
 *.png
 !/docs/animations/*.png

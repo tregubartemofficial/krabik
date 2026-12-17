@@ -1,6 +1,6 @@
 import XCTest
 
-@testable import ClaudePet
+@testable import Krabik
 
 final class ArchiveTests: FolderTestCase {
   private let now = date("2026-03-10 12:00")
@@ -39,7 +39,9 @@ final class ArchiveTests: FolderTestCase {
     }
     XCTAssertEqual(problem("hello"), .notAnArchive)
     XCTAssertEqual(problem(#"{"format":"other","version":1}"#), .notAnArchive)
-    XCTAssertEqual(problem(#"{"format":"claude-pet","version":1}"#), .notAnArchive)
+    XCTAssertEqual(problem(#"{"format":"krabik","version":1}"#), .notAnArchive)
+    XCTAssertEqual(problem(#"{"format":"krabik","version":99}"#), .tooNew)
+    // Exports and backups from before the new name are still read.
     XCTAssertEqual(problem(#"{"format":"claude-pet","version":99}"#), .tooNew)
   }
 

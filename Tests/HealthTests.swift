@@ -1,6 +1,6 @@
 import XCTest
 
-@testable import ClaudePet
+@testable import Krabik
 
 final class HealthTests: FolderTestCase {
   private let noon = date("2026-03-10 12:00")

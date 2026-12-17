@@ -1,6 +1,6 @@
 import XCTest
 
-@testable import ClaudePet
+@testable import Krabik
 
 final class CarryTests: XCTestCase {
   private let far = NSPoint(x: -9999, y: -9999)

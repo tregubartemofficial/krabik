@@ -1,7 +1,7 @@
 import Cocoa
 
 /// Measures what the animation costs. It covers this process only, not the window server.
-/// Run: ClaudePet --energy 20  (SCENE=rest|walk|sleep|laptop, FPS=auto|60|30)
+/// Run: Krabik --energy 20  (SCENE=rest|walk|sleep|laptop, FPS=auto|60|30)
 enum EnergyMeter {
   struct Usage {
     var cpu = 0.0

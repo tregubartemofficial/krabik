@@ -1,6 +1,6 @@
 import XCTest
 
-@testable import ClaudePet
+@testable import Krabik
 
 private struct Seeded: RandomNumberGenerator {
   var state: UInt64

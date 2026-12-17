@@ -1,6 +1,6 @@
 import XCTest
 
-@testable import ClaudePet
+@testable import Krabik
 
 final class ToyTests: XCTestCase {
   private let area = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame

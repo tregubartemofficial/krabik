@@ -33,7 +33,7 @@ final class World {
         self.online = now
       }
     }
-    monitor.start(queue: DispatchQueue(label: "claudepet.network"))
+    monitor.start(queue: DispatchQueue(label: "krabik.network"))
     refresh()
   }
 

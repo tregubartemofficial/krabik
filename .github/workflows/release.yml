@@ -1,0 +1,67 @@
+name: Release
+
+# git tag v2.1.0 && git push origin v2.1.0
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag is the version of the app
+        run: |
+          version=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Info.plist)
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "Info.plist says $version"; exit 1; }
+      - name: The update key is there
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: '[ -n "$SPARKLE_PRIVATE_KEY" ] || { echo "Add the secret SPARKLE_PRIVATE_KEY"; exit 1; }'
+      - run: swift test --scratch-path build/tests
+      # Without these secrets the app is signed ad hoc, and macOS blocks its first start.
+      - name: Developer ID
+        env:
+          CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          NOTARY_KEY_TEXT: ${{ secrets.NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER: ${{ secrets.NOTARY_ISSUER }}
+        run: |
+          [ -n "$CERTIFICATE" ] || { echo "::warning::Not signed with a Developer ID"; exit 0; }
+          keychain="$RUNNER_TEMP/release.keychain-db"
+          password=$(uuidgen)
+          printf '%s' "$CERTIFICATE" | base64 --decode >"$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -P "$CERTIFICATE_PASSWORD" \
+            -T /usr/bin/codesign -k "$keychain"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          rm "$RUNNER_TEMP/certificate.p12"
+          identity=$(security find-identity -v -p codesigning "$keychain" |
+            awk '/Developer ID Application/ { print $2; exit }')
+          [ -n "$identity" ] || { echo "No Developer ID Application certificate"; exit 1; }
+          echo "SIGN_IDENTITY=$identity" >>"$GITHUB_ENV"
+          [ -n "$NOTARY_KEY_TEXT" ] || { echo "::warning::Not notarized"; exit 0; }
+          printf '%s' "$NOTARY_KEY_TEXT" >"$RUNNER_TEMP/notary.p8"
+          {
+            echo "NOTARY_KEY=$RUNNER_TEMP/notary.p8"
+            echo "NOTARY_KEY_ID=$NOTARY_KEY_ID"
+            echo "NOTARY_ISSUER=$NOTARY_ISSUER"
+          } >>"$GITHUB_ENV"
+      - run: ./dmg.sh
+      - run: ./appcast.sh
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+      - name: Publish
+        run: |
+          gh release create "$GITHUB_REF_NAME" build/Krabik.dmg build/appcast.xml \
+            --title "Krabik ${GITHUB_REF_NAME#v}" --notes-file build/notes.md --verify-tag

@@ -46,7 +46,7 @@ final class Reader: NSObject {
       styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered,
       defer: false)
     super.init()
-    window.title = "Claude Pet"
+    window.title = "Krabik"
     window.isReleasedWhenClosed = false
     window.minSize = NSSize(width: 320, height: 220)
     window.appearance = NSAppearance(named: .aqua)

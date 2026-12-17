@@ -1,10 +1,10 @@
 import PDFKit
 import XCTest
 
-@testable import ClaudePet
+@testable import Krabik
 
 final class DropTests: FolderTestCase {
-  private let board = NSPasteboard(name: NSPasteboard.Name("ClaudePetTests-\(UUID().uuidString)"))
+  private let board = NSPasteboard(name: NSPasteboard.Name("KrabikTests-\(UUID().uuidString)"))
 
   override func tearDownWithError() throws {
     board.releaseGlobally()

@@ -285,7 +285,7 @@ enum Main {
       film.finish()
       let music = folder.appendingPathComponent("music.wav")
       if song == nil { try writeSoundtrack(to: music, frames: film.frame, sounds: film.sounds) }
-      let result = folder.appendingPathComponent(song == nil ? "claude-pet-demo.mp4" : "claude-pet-short.mp4")
+      let result = folder.appendingPathComponent(song == nil ? "krabik-demo.mp4" : "krabik-short.mp4")
       try join(silent, song ?? music, from: song == nil ? 0 : songStart, fade: song == nil ? 0 : 1.6, to: result)
       try writeSheet(of: result, times: film.shots, to: folder.appendingPathComponent(song == nil ? "sheet.png" : "sheet-short.png"))
       try? FileManager.default.removeItem(at: silent)

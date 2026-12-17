@@ -84,7 +84,7 @@ struct Lab {
         s.eyes = .wide
         s.leftArm = .up
         s.rightArm = .up
-        s.lift = ClaudePet.lift(t, from: 80, length: 12, height: 3)
+        s.lift = Krabik.lift(t, from: 80, length: 12, height: 3)
       } else {
         s.eyes = .happy
       }

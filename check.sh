@@ -5,9 +5,9 @@
 set -e
 cd "$(dirname "$0")"
 OUT="$(mktemp -d)"
-CLAUDE_PET_DATA="$(mktemp -d)"
-export CLAUDE_PET_DATA
-PET="build/Claude Pet.app/Contents/MacOS/ClaudePet"
+KRABIK_DATA="$(mktemp -d)"
+export KRABIK_DATA
+PET="build/Krabik.app/Contents/MacOS/Krabik"
 
 if xcrun --find xctest >/dev/null 2>&1; then
   swift test --scratch-path build/tests

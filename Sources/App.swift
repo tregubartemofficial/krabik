@@ -14,6 +14,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   let events = ClaudeEvents()
   let gitHub = GitHub()
   let limits = Limits()
+  let account = ClaudeAccount()
+  let updates = Updates()
   let notifications = Notifications()
   let meetings = Meetings()
   let pet = Pet(progress: Progress(store: Settings.defaults))
@@ -101,7 +103,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     updateStatus()
     backups.saveDaily(store, health)
     reportDamage()
+    Tool.adoptShellPath()
+    updates.onFound = { [weak self] in self?.announceUpdate($0) }
+    updates.start()
     if !Settings.didTour { showTour() }
+  }
+
+  private func announceUpdate(_ version: String) {
+    let update = Chat.Choice(title: "Update") { [updates] in updates.check() }
+    chat.announce(
+      Chat.News(
+        text: "I learned new tricks! Version \(version) is ready.", mood: .proud, isSticky: true,
+        choices: [update, Chat.Choice(title: "Later", isPrimary: false)]))
   }
 
   private func reportDamage() {
@@ -115,7 +128,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     chat.announce(
       Chat.News(
         text: "The file with my \(name) was damaged. \(end) The old file is still in "
-          + "~/Library/Application Support/ClaudePet.",
+          + "~/Library/Application Support/Krabik.",
         mood: .confused, isSticky: true, isPlain: true))
   }
 
@@ -190,12 +203,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     for news in events.poll() where Settings.watchClaude { react(to: news) }
     pet.roaming.isClaudeWaiting = Settings.watchClaude && events.isWaiting()
     if seconds % Limits.interval == 8 { checkLimits() }
-    if Settings.watchGitHub && seconds % GitHub.interval == 5 {
-      gitHub.poll(Settings.repositories) { [weak self] alerts in
-        alerts.forEach { self?.react(to: $0) }
-      }
-    }
+    if Settings.watchGitHub && seconds % GitHub.interval == 5 { checkGitHub() }
     updateStatus()
+  }
+
+  func checkGitHub() {
+    gitHub.poll(Settings.repositories) { [weak self] alerts in
+      alerts.forEach { self?.react(to: $0) }
+    }
   }
 
   func checkLimits() {

@@ -14,7 +14,7 @@ final class FakeDesk {
 }
 
 /// The pet on and behind windows: sitting, leaping, ducking, peeking, calling the user.
-/// Run: ClaudePet --preview-windows out.png
+/// Run: Krabik --preview-windows out.png
 func writeWindowPreview(to path: String) {
   let far = NSPoint(x: -9999, y: -9999)
   let area = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame

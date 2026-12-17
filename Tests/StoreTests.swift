@@ -1,6 +1,6 @@
 import XCTest
 
-@testable import ClaudePet
+@testable import Krabik
 
 final class DueDateTests: XCTestCase {
   private let now = date("2026-03-10 12:00")

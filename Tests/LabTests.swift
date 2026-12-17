@@ -1,6 +1,6 @@
 import XCTest
 
-@testable import ClaudePet
+@testable import Krabik
 
 final class LabTests: XCTestCase {
   func testEveryRunShowsAllExperimentsWithoutRepeatingOne() {

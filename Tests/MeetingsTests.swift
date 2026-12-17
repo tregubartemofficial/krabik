@@ -1,6 +1,6 @@
 import XCTest
 
-@testable import ClaudePet
+@testable import Krabik
 
 final class MeetingsTests: XCTestCase {
   private let start = date("2026-12-16 15:00")

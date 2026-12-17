@@ -200,16 +200,20 @@ final class Chat: NSObject, NSTextFieldDelegate {
 
   static var installHelp: News {
     News(
-      text: "I can't talk yet: Claude Code is not installed. Install it and sign in, then press "
-        + "\(Settings.shortcut.label) again. I can still walk, play and remind you of water.",
+      text: "I can't talk yet: Claude Code is not installed. Connect installs it and signs you in, "
+        + "then press \(Settings.shortcut.label) again. I can still walk, play and remind you of water.",
       mood: .confused, isPlain: true,
       choices: [
-        Choice(title: "How to install") { ClaudeStatus.openInstallGuide() },
-        Choice(title: "Copy command", isPrimary: false) {
-          Clipboard.write(ClaudeStatus.installCommand)
-        },
+        Choice(title: "Connect") { Connect.claude.start() },
+        Choice(title: "Read more", isPrimary: false) { ClaudeStatus.openInstallGuide() },
         .dismiss,
       ])
+  }
+
+  static var signInHelp: News {
+    News(
+      text: ChatError.notSignedIn.message, mood: .confused, isPlain: true,
+      choices: [Choice(title: "Sign in") { Connect.claude.start() }, .dismiss])
   }
 
   private func setPlaceholder(_ text: String) {
@@ -342,6 +346,7 @@ final class Chat: NSObject, NSTextFieldDelegate {
               text: shown(reply), mood: .proud, isSticky: true, isPlain: true,
               choices: [copy, .dismiss]))
         case .failure(.notInstalled): self.announce(Chat.installHelp)
+        case .failure(.notSignedIn): self.announce(Chat.signInHelp)
         case .failure(.offline):
           self.announce(News(text: "I'm offline. Try again when the internet is back.", mood: .sad))
         case .failure(let error): self.announce(News(text: error.message, mood: .confused))
@@ -461,6 +466,7 @@ final class Chat: NSObject, NSTextFieldDelegate {
       // Nothing was answered, so the user does not have to type it again.
       if input.stringValue.isEmpty { input.stringValue = message }
       if error == .notInstalled { return ask(Chat.installHelp) }
+      if error == .notSignedIn { return ask(Chat.signInHelp) }
       pet.setMood(error == .offline ? .sad : .confused)
       show(error.message)
       isShowingOffline = error == .offline && status() == .offline

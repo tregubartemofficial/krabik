@@ -12,7 +12,7 @@ extension AppDelegate {
   func exportData() {
     let panel = NSSavePanel()
     panel.allowedContentTypes = [.json]
-    panel.nameFieldStringValue = "Claude Pet.json"
+    panel.nameFieldStringValue = "Krabik.json"
     panel.message = "The file holds your memory, reminders and health data as plain text."
     NSApp.activate(ignoringOtherApps: true)
     guard panel.runModal() == .OK, let url = panel.url else { return }

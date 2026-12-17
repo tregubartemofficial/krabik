@@ -37,13 +37,14 @@ final class GitHub {
 
   private struct Runs: Decodable { let workflow_runs: [WorkflowRun] }
   private struct Reviews: Decodable { let items: [ReviewRequest] }
+  private struct Repository: Decodable { let full_name: String }
   private struct User: Decodable { let login: String }
 
   private(set) var latest: [String: [WorkflowRun]] = [:]
   private(set) var reviews: [ReviewRequest] = []
   private(set) var problem: String?
 
-  private let queue = DispatchQueue(label: "claude-pet.github")
+  private let queue = DispatchQueue(label: "krabik.github")
   private(set) var login: String?
   private var seenRuns: [String: Set<String>] = [:]
   private var broken: Set<String> = []
@@ -67,13 +68,12 @@ final class GitHub {
   }
 
   static var tool: String? {
-    ["/opt/homebrew/bin/gh", "/usr/local/bin/gh"]
-      .first(where: FileManager.default.isExecutableFile(atPath:))
+    Tool.find("gh")
   }
 
   /// One line for the tour.
   var status: String {
-    if GitHub.tool == nil { return "⚠️ gh is not installed. Run: brew install gh, then gh auth login" }
+    if GitHub.tool == nil { return "Not connected yet" }
     if !Settings.watchGitHub { return "Turned off in Settings" }
     if let problem { return "⚠️ \(problem)" }
     guard let login else { return "Checking..." }
@@ -144,7 +144,7 @@ final class GitHub {
         let missing = runs.filter { $0.1 == nil }.map(\.0)
         self.problem =
           login == nil
-          ? "Can't reach GitHub. Is gh installed and signed in?"
+          ? GitHub.tool == nil ? "GitHub is not connected" : "Can't reach GitHub, or you are not signed in"
           : missing.isEmpty ? nil : "Can't read \(missing.joined(separator: ", "))"
         guard let login else { return }
         var alerts: [GitHubAlert] = []
@@ -163,23 +163,19 @@ final class GitHub {
     }
   }
 
+  /// The repositories the user worked on last, to choose from.
+  func recent(done: @escaping ([String]) -> Void) {
+    queue.async {
+      let all = self.get(
+        [Repository].self,
+        "user/repos?sort=pushed&per_page=25&affiliation=owner,collaborator,organization_member")
+      DispatchQueue.main.async { done((all ?? []).map(\.full_name)) }
+    }
+  }
+
   private func get<T: Decodable>(_ type: T.Type, _ path: String) -> T? {
     guard let gh = GitHub.tool else { return nil }
-    let process = Process()
-    let output = Pipe()
-    process.executableURL = URL(fileURLWithPath: gh)
-    process.arguments = ["api", path]
-    process.currentDirectoryURL = FileManager.default.temporaryDirectory
-    process.standardInput = FileHandle.nullDevice
-    process.standardOutput = output
-    process.standardError = FileHandle.nullDevice
-    guard (try? process.run()) != nil else { return nil }
-    let watchdog = DispatchWorkItem { process.terminate() }
-    DispatchQueue.global().asyncAfter(deadline: .now() + 20, execute: watchdog)
-    let data = output.fileHandleForReading.readDataToEndOfFile()
-    process.waitUntilExit()
-    watchdog.cancel()
-    guard process.terminationStatus == 0 else { return nil }
-    return try? JSONDecoder().decode(type, from: data)
+    guard let output = Tool.run(gh, ["api", path], seconds: 20), output.isDone else { return nil }
+    return try? JSONDecoder().decode(type, from: Data(output.text.utf8))
   }
 }

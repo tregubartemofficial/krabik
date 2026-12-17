@@ -1,7 +1,7 @@
 import Cocoa
 
 // Pictures of every animation with its name, one file for each group.
-// Run: ClaudePet --catalog docs/animations
+// Run: Krabik --catalog docs/animations
 
 /// Frames of a usual scene. A story can have more.
 private let frameCount = 6
