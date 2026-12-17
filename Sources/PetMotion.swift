@@ -23,6 +23,7 @@ extension Pet {
     }
 
     let moved = hypot(newCursor.x - cursor.x, newCursor.y - cursor.y)
+    lastCursor = cursor
     cursor = newCursor
     let hovering = NSRect(x: x, y: y, width: width, height: height).contains(cursor)
 
@@ -202,13 +203,20 @@ extension Pet {
       stand(on: ledge)
     }
 
+    // Flat from the first moment on the ground.
+    if squashTicks > 0 && vy == 0 { return Scene(legs: .short, eyes: .squeeze, stretch: -2) }
     switch gear {
     case .jet: return Scene(legs: .stepA, gear: .jet)
     case .chute:
       return Scene(
         leftArm: .up, rightArm: .up, eyes: .happy, gear: .chute,
         drop: chuteHeight - (groundRow - 12))
-    case .none: return Scene(leftArm: .up, rightArm: .up, eyes: vy > 0 ? .happy : .open)
+    case .none:
+      // Long on the way up, round at the top, with the feet out for the ground on the way down.
+      return Scene(
+        leftArm: .up, rightArm: .up, legs: abs(vy) < 2.5 ? .short : .stand,
+        eyes: vy > 0 ? .happy : .open, lookY: vy < -2 ? 1 : 0,
+        stretch: vy > 5 ? 2 : vy > 2.5 || vy < -5 ? 1 : 0)
     }
   }
 
@@ -259,12 +267,18 @@ extension Pet {
     x += vx
     vx *= 0.8
     defer { keepInside(walkBounds) }
+    if windup > 0 {
+      windup -= 1
+      if windup == 0 { vy = 9 }
+      return Scene(legs: .short, lookY: -1, stretch: windup > 2 ? -1 : -2)
+    }
     // The old scene is being put away: the next one waits.
     if transition.leaving > 0 { return Scene() }
 
     if squashTicks > 0 {
       squashTicks -= 1
-      return Scene(legs: .short, eyes: .blink)
+      // Flat at first, then springs back.
+      return Scene(legs: .short, eyes: squashTicks > 3 ? .squeeze : .blink, stretch: squashTicks > 3 ? -2 : -1)
     }
     if dizzyTicks > 0 {
       return Scene(shift: (ticks / 8) % 2)
@@ -275,7 +289,8 @@ extension Pet {
       return Scene(leftArm: .up, rightArm: .up, eyes: .happy)
     }
 
-    stroke = hovering ? stroke * 0.97 + moved : 0
+    // In a game the cursor is a toy, not a hand that strokes.
+    stroke = hovering && moment?.group != .cursor ? stroke * 0.97 + moved : 0
     if stroke > Pet.strokeDistance {
       stroke = 0
       loveTicks = 50
@@ -322,7 +337,7 @@ extension Pet {
         runTarget = nil
         if chasing {
           chasing = false
-          if let game = catchGame() { start(game, aim: cursor.x > x + width / 2 ? 1 : -1) }
+          if Moment.grabCursor.isOn { start(.grabCursor, aim: cursor.x > x + width / 2 ? 1 : -1) }
         }
       } else {
         dir = distance > 0 ? 1 : -1

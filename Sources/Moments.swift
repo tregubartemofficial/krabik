@@ -17,7 +17,7 @@ enum Moment: String, CaseIterable {
   case stretch, scratch, lookAround, tapFoot, catchFly, sneeze, hiccup, stumble, rubEyes
   case pocketWatch, mirror, sweep, findCoin, magnifier, paperPlane, smoke, tossCup, snus, bulbulator
   // Cursor games
-  case grabCursor, dodge, leanSleep, jumpForCursor, laserPlay, hideBox, highFive, angry, net
+  case grabCursor, dodge, leanSleep, jumpForCursor, laserPlay, hideBox, highFive, angry
   // Claude Code
   case readFile, search, writeCode, runTests, build, testsPass, testsFail, error, permission
   case longOp, git, conflict, deploy, taskDone
@@ -34,7 +34,7 @@ enum Moment: String, CaseIterable {
       .smoke, .tossCup, .snus, .bulbulator:
       return .micro
     case .grabCursor, .dodge, .leanSleep, .jumpForCursor, .laserPlay, .hideBox, .highFive,
-      .angry, .net:
+      .angry:
       return .cursor
     case .readFile, .search, .writeCode, .runTests, .build, .testsPass, .testsFail, .error,
       .permission, .longOp, .git, .conflict, .deploy, .taskDone, .blueprint, .planReady, .planApproved:
@@ -59,13 +59,15 @@ enum Moment: String, CaseIterable {
   var duration: Int {
     switch self {
     case .stretch, .scratch, .lookAround, .rubEyes, .dodge, .hiccup, .sneeze: return 100
-    case .tapFoot, .mirror, .catchFly, .paperPlane, .magnifier, .grabCursor: return 150
-    case .stumble, .pocketWatch, .sweep, .findCoin, .net, .angry, .highFive: return 120
+    case .tapFoot, .mirror, .catchFly, .paperPlane, .magnifier: return 150
+    // Both can be over earlier, see isGameOver.
+    case .grabCursor: return grabMiss + grabHold + grabSulk
+    case .stumble, .pocketWatch, .sweep, .findCoin, .angry, .highFive: return 120
     case .leanSleep: return 300
-    case .jumpForCursor: return 110
+    case .jumpForCursor: return leapCycle * leapCount + 40
     case .laserPlay: return 240
     case .hideBox: return 160
-    case .readFile, .search, .testsPass, .taskDone, .error: return 130
+    case .readFile, .search, .testsPass, .taskDone, .error: return 140
     case .writeCode, .git, .conflict, .deploy, .testsFail, .snowball: return 170
     case .runTests, .build, .blueprint: return 1800
     case .planReady: return 3600
@@ -113,6 +115,8 @@ struct MomentCtx {
   var aim: Int
   var aimUp: Bool
   var hit: Int?
+  var freed: Int? = nil
+  var reach = 0
 }
 
 // MARK: - Small helpers shared by all scenes
@@ -199,7 +203,7 @@ func momentScene(_ m: Moment, _ c: MomentCtx) -> Scene {
   case .stumble where c.t < 48, .findCoin where c.t < 30, .outlet where c.t < 90, .butterfly:
     scene.turn = heading
   case .runTests, .build, .blueprint, .permission, .git, .deploy, .testsFail, .portal, .chest, .clone, .ghost,
-    .sweep, .highFive, .magnifier, .grabCursor, .laserPlay:
+    .sweep, .highFive, .magnifier, .laserPlay:
     scene.turn = scene.lookX * 2
   default: break
   }
@@ -255,6 +259,8 @@ extension Pet {
     moment = next
     momentTicks = 0
     momentHit = nil
+    momentFreed = nil
+    momentReach = 0
     momentAim = next == .runTests ? Int.random(in: 0..<Experiment.allCases.count) : aim
     style = Style.roll()
     if let forced = next.accessory { style.accessory = forced }
@@ -284,9 +290,10 @@ extension Pet {
     moveForMoment(m, t)
     emitMoment(m, t)
     let context = MomentCtx(
-      t: t, dir: dir, aim: momentAim, aimUp: momentAimUp, hit: momentHit)
+      t: t, dir: dir, aim: momentAim, aimUp: momentAimUp, hit: momentHit, freed: momentFreed,
+      reach: momentReach)
     let scene = momentScene(m, context)
-    if momentTicks >= m.duration { endMoment() }
+    if momentTicks >= m.duration || isGameOver { endMoment() }
     return scene
   }
 
@@ -303,10 +310,12 @@ extension Pet {
       x += dir * 1.1
       if t % 70 == 69 { dir = -dir }
     case .outlet: if t < 90 { x += dir * 0.8 }
-    case .laserPlay: followCursorLikeACat(t)
-    case .leanSleep:
+    case .grabCursor: playGrab(t)
+    case .jumpForCursor: playLeap(t)
+    case .laserPlay where momentFreed == nil: followCursorLikeACat(t)
+    case .leanSleep where momentFreed == nil:
       if hypot(cursor.x - cursorMemory.anchor.x, cursor.y - cursorMemory.anchor.y) > 40 {
-        moment = nil
+        momentFreed = t
       }
     case .highFive: watchHand(t)
     case .portal, .clone: break
@@ -323,7 +332,8 @@ extension Pet {
       dir = dx > 0 ? 1 : -1
       x += dir * 6
     }
-    if cursorMemory.speed < 1 && t > 60 { moment = nil }
+    pounceIfClose(t)
+    if momentFreed == nil && lastCursor == cursor && t > 150 { moment = nil }
   }
 
   private func watchHand(_ t: Int) {
@@ -504,8 +514,6 @@ extension Pet {
     }
   }
 
-  func catchGame() -> Moment? { [Moment.grabCursor, .net].filter(\.isOn).randomElement() }
-
   func watchCursor(moved: CGFloat, hovering: Bool) {
     var memory = cursorMemory
     defer { cursorMemory = memory }
@@ -563,15 +571,12 @@ extension Pet {
     if memory.overheadTicks > 40 && ready(.jumpForCursor) {
       return begin(.jumpForCursor, wait: 1200, aim: side)
     }
-    let canCatch = isRested && ticks > (memory.cooldown[.grabCursor] ?? 0)
-    // A slow cursor lingering nearby: reach for it or try the net
+    // A slow cursor lingering nearby: reach for it
     let near = distance > width * 0.7 && distance < 170 && moved < 8
     memory.nearSlowTicks = near ? memory.nearSlowTicks + 1 : 0
-    if memory.nearSlowTicks > 45 && canCatch, let game = catchGame() {
+    if memory.nearSlowTicks > 45 && ready(.grabCursor) {
       teasing += 1
-      // Both games share one pause, kept under the first of them.
-      memory.cooldown[.grabCursor] = ticks + 1200 * pause.each
-      return begin(game, wait: 1200, aim: side)
+      return begin(.grabCursor, wait: 1200, aim: side)
     }
     // Still cursor nearby for a long time: lean on it and sleep
     if memory.stillTicks > 240 && distance < 110 && !hovering && ready(.leanSleep) {
@@ -584,7 +589,7 @@ extension Pet {
       return begin(.laserPlay, wait: 2400, aim: side)
     }
     // A fast swipe past: run after the cursor
-    if memory.fastTicks > 3 && abs(dx) > 160 && low && canCatch && catchGame() != nil {
+    if memory.fastTicks > 3 && abs(dx) > 160 && low && ready(.grabCursor) {
       memory.cooldown[.grabCursor] = ticks + 900 * pause.each
       memory.restUntil = ticks + pause.all
       memory.fastTicks = 0

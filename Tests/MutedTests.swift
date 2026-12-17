@@ -17,10 +17,10 @@ final class MutedTests: XCTestCase {
   }
 
   func testSwitchingOffAndOn() {
-    Settings.set([Moment.net], on: false)
-    XCTAssertFalse(Moment.net.isOn)
+    Settings.set([Moment.mirror], on: false)
+    XCTAssertFalse(Moment.mirror.isOn)
     XCTAssertTrue(Moment.grabCursor.isOn)
-    Settings.set([Moment.net], on: true)
+    Settings.set([Moment.mirror], on: true)
     XCTAssertTrue(Settings.muted.isEmpty)
   }
 
@@ -29,11 +29,12 @@ final class MutedTests: XCTestCase {
     defer { Settings.defaults.set(saved, forKey: "offAtFirst") }
     Settings.defaults.removeObject(forKey: "offAtFirst")
     Settings.muteOffAtFirst()
-    XCTAssertFalse(Moment.net.isOn)
-    XCTAssertTrue(Moment.grabCursor.isOn)
-    Settings.set([Moment.net], on: true)
+    XCTAssertFalse(Activity.origami.isOn)
+    XCTAssertFalse(Activity.kite.isOn)
+    XCTAssertTrue(Activity.paint.isOn)
+    Settings.set([Activity.kite], on: true)
     Settings.muteOffAtFirst()
-    XCTAssertTrue(Moment.net.isOn)
+    XCTAssertTrue(Activity.kite.isOn)
   }
 
   func testOnlyTheLastSceneLeftStillRepeats() {
@@ -89,12 +90,11 @@ final class MutedTests: XCTestCase {
       pet.cursorMemory = CursorMemory()
       pet.ticks += 1
       pet.teasing = 0
-      // Below the hand zone, so only the net or the grab can answer.
+      // Below the hand zone, so only the grab can answer.
       pet.cursor = NSPoint(x: pet.x + pet.width * 1.3, y: pet.y - pet.height * 0.3)
       for _ in 0..<60 where pet.moment == nil { pet.watchCursor(moved: 5, hovering: false) }
       return pet.moment
     }
-    Settings.set([Moment.net], on: false)
     for _ in 0..<10 { XCTAssertEqual(linger(), .grabCursor) }
     Settings.set([Moment.grabCursor], on: false)
     XCTAssertNil(linger())
@@ -102,8 +102,8 @@ final class MutedTests: XCTestCase {
 
   func testARunningSceneStopsWhenSwitchedOff() {
     let pet = makePet()
-    pet.start(Moment.net)
-    Settings.set([Moment.net], on: false)
+    pet.start(Moment.mirror)
+    Settings.set([Moment.mirror], on: false)
     pet.dropMuted()
     XCTAssertNil(pet.moment)
     pet.start(Activity.campfire)

@@ -5,6 +5,10 @@ enum Legs {
   case stand, stepA, stepB, crouch, short, shortTap, tucked, kick
   /// Sitting on an edge, with the legs hanging over it.
   case dangleA, dangleB
+  /// The back leg is off the skateboard and pushes: the scene draws it.
+  case push
+  /// Standing, with one foot tapping.
+  case shortTapStanding
 
   /// How many cells the body sits lower than when standing.
   var sink: Int {
@@ -98,6 +102,10 @@ struct Scene {
   var turn = 0
   /// 1 or 2: the front arm taps the keys. 0: not typing.
   var typing = 0
+  /// Above 0: the body is longer and thinner. Below 0: flat and wide. The feet stay in place.
+  var stretch = 0
+  /// How many cells the head is ahead of the feet. Negative is to the left.
+  var lean = 0
   var particles: [Particle] = []
   var accessory: Accessory = .none
   var moment: Moment? = nil
@@ -123,6 +131,15 @@ struct Canvas: Equatable {
 
   mutating func fill(_ cols: ClosedRange<Int>, _ rows: ClosedRange<Int>, _ ch: Character) {
     for r in rows { for c in cols { set(c, r, ch) } }
+  }
+
+  /// Moves the rows above the pivot sideways, and the two rows below it half as far.
+  mutating func tilt(_ columns: Int, pivot: Int) {
+    for r in 0..<min(canvasRows, pivot + 2) {
+      let by = r < pivot ? columns : columns / 2
+      let line = cells[r]
+      for c in 0..<canvasCols { cells[r][c] = line.indices.contains(c - by) ? line[c - by] : "." }
+    }
   }
 
   mutating func stamp(_ art: [String], _ col: Int, _ row: Int) {
@@ -152,14 +169,20 @@ func drawMascot(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
   case .kick: legLengths = [3, 3, 3, 1]
   case .dangleA: legLengths = [3, 2, 3, 2]
   case .dangleB: legLengths = [2, 3, 2, 3]
+  case .push: legLengths = scene.turn >= 0 ? [0, 3, 3, 3] : [3, 3, 3, 0]
+  case .shortTapStanding: legLengths = [3, 3, 3, 2]
   }
   let skin = scene.body
+  let feet = top
+  let top = top - scene.stretch
+  let wide = scene.stretch < 0 ? 1 : scene.stretch >= 2 ? -1 : 0
+  let body = (left + 3 - wide)...(left + 14 + wide)
   if !scene.hidden {
     let turn = scene.turn
     let depth = abs(turn)
     let front = turn.signum()
     // The far arm goes first: the body covers it as the pet turns.
-    for (arm, col, side) in [(scene.leftArm, left, -1), (scene.rightArm, left + 15, 1)] {
+    for (arm, col, side) in [(scene.leftArm, left - wide, -1), (scene.rightArm, left + 15 + wide, 1)] {
       let isFar = turn != 0 && side != front
       let c = isFar ? col + turn : col
       let drop = depth >= 2 && !isFar ? 1 + scene.typing : 0
@@ -172,10 +195,10 @@ func drawMascot(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
       case .hidden: break
       }
     }
-    canvas.fill((left + 3)...(left + 14), top...(top + 8), skin)
+    canvas.fill(body, top...(feet + 8), skin)
     if turn != 0 && skin == "O" {
-      let col = turn > 0 ? left + 3 : left + 15 - depth
-      canvas.fill(col...(col + depth - 1), top...(top + 8), "S")
+      let col = turn > 0 ? body.lowerBound : body.upperBound + 1 - depth
+      canvas.fill(col...(col + depth - 1), top...(feet + 8), "S")
     }
     let isStepping = turn != 0 && (scene.legs == .stepA || scene.legs == .stepB)
     for (index, col) in [3, 6, 11, 14].enumerated() where legLengths[index] > 0 {
@@ -191,7 +214,8 @@ func drawMascot(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
       }
       for r in 0..<length {
         let isFoot = r == length - 1
-        canvas.set(left + col + (isFoot ? foot : 0), top + 9 + r, skin)
+        let c = min(max(left + col, body.lowerBound), body.upperBound)
+        canvas.set(c + (isFoot ? foot : 0), feet + 9 + r, skin)
       }
     }
   }
@@ -245,9 +269,10 @@ func render(_ scene: Scene) -> Canvas {
   var canvas = Canvas()
   let left = mascotLeft + scene.shift
   let top = groundRow - 12 + scene.legs.sink - scene.lift + scene.drop
-  if scene.moon { canvas.stamp(moonArt, 2, 1) }
   drawMascot(scene, on: &canvas, left: left, top: top)
-  if !scene.hidden { drawAccessory(scene.accessory, on: &canvas, left: left, top: top, turn: scene.turn) }
+  if !scene.hidden { drawAccessory(scene.accessory, on: &canvas, left: left, top: top - scene.stretch, turn: scene.turn) }
+  if scene.lean != 0 { canvas.tilt(scene.lean, pivot: top + 4) }
+  if scene.moon { canvas.stamp(moonArt, 2, 1) }
 
   switch scene.gear {
   case .none: break

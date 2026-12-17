@@ -51,6 +51,8 @@ it again.
 | `Bulbulator.swift`     | The glass that bubbles, and the cloud after it    |
 | `Rubik.swift`, `Photo.swift`, `Painting.swift` | The cube that is really solved; the instant camera; the easel |
 | `Stage.swift`          | Meditation and the DJ set                          |
+| `CursorGames.swift`    | Grabbing the cursor, jumping for it, the pounce     |
+| `Reading.swift`        | The big book and the page under the magnifier      |
 | `Catalog.swift`        | Pictures of all animations                         |
 | `Carry.swift`          | Taking things out from behind the back, and hiding them there |
 | `Spaces.swift`         | Keeps the windows on every desktop                 |
@@ -185,7 +187,7 @@ Falling snow in winter is off at first: 🐾 → Settings... → Scenes → Fall
 **Too much?** In Calm the pet also rests at least 90 seconds between cursor games and offers a high five at most once in
 5 minutes. 🐾 → Settings... → Scenes switches off a whole group or single scenes: activities, little
 habits, cursor games, Claude Code, rare visitors, time and season. The pet no longer starts them by itself;
-🐾 → Do something still can. The net for the cursor starts switched off. Switching off a Claude Code scene does not switch off its bubble.
+🐾 → Do something still can. Origami and the kite start switched off. Switching off a Claude Code scene does not switch off its bubble.
 
 ## Chat
 

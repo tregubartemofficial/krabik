@@ -48,7 +48,7 @@ enum Activity: String, CaseIterable {
   var duration: Int {
     switch self {
     case .hookah: return 540
-    case .fishing, .cake, .knit, .sandcastle, .treasure, .rubik, .magic: return 360
+    case .cake, .knit, .sandcastle, .treasure, .rubik, .magic: return 360
     default: return 300
     }
   }
@@ -103,6 +103,35 @@ private func exhaling(_ t: Int) -> Bool {
 
 private let fishCycle = 150
 private func caught(_ t: Int) -> Bool { t % fishCycle > 100 }
+/// The float twitches, goes under, and only then the pet sees it.
+private let fishNibble = 54..<62
+private let fishBite = 72
+private let fishSeen = 84
+private let fishPull = 93
+
+// One lift: grips the bar, pulls it to the chest, gathers strength, pushes it up, holds, drops.
+private let liftCycle = 100
+private let liftPull = 18
+private let liftChest = 32
+private let liftPush = 54
+private let liftTop = 62
+private let liftDrop = 88
+private func isPinned(_ seed: Int, _ t: Int) -> Bool { pick(seed, t / liftCycle, 3) == 0 }
+private func barRow(_ t: Int, top: Int, pinned: Bool) -> Int {
+  let k = t % liftCycle
+  let floor = groundRow - 4
+  let chest = groundRow - 8
+  let high = groundRow - 16
+  func between(_ a: Int, _ b: Int, _ from: Int, _ to: Int) -> Int {
+    a + (b - a) * min(k - from, to - from) / (to - from)
+  }
+  if k < liftPull { return floor }
+  if k < liftChest { return between(floor, chest, liftPull, liftChest) }
+  if k < liftPush { return chest }
+  if k < liftTop { return between(chest, high, liftPush, liftTop) }
+  if k < liftDrop { return high }
+  return between(high, pinned ? groundRow - 7 : floor, liftDrop, liftDrop + 5)
+}
 private let candlesOutAt = 150
 
 /// A choice that stays the same for one seed and one cycle of an activity.
@@ -124,10 +153,11 @@ func juggle(_ seed: Int, _ t: Int) -> Juggle {
 enum Sip { case tasty, burn, spill }
 func sip(_ seed: Int, _ t: Int) -> Sip { [Sip.tasty, .burn, .spill][pick(seed, t / 90, 3)] }
 
-enum Catch { case fish, boot, treasure, can, huge }
+enum Catch { case fish, boot, treasure, can, huge, duck, message }
 func fishCatch(_ seed: Int, _ t: Int) -> Catch {
   let r = pick(seed, t / fishCycle, 100)
-  return r < 35 ? .fish : r < 52 ? .boot : r < 68 ? .treasure : r < 84 ? .can : .huge
+  return r < 14 ? .fish : r < 28 ? .boot : r < 42 ? .treasure : r < 54 ? .can : r < 70 ? .duck
+    : r < 84 ? .message : .huge
 }
 
 private let finaleLength = 100
@@ -169,18 +199,44 @@ private func poseForActivity(_ activity: Activity, t: Int, dir: CGFloat, seed: I
   switch activity {
   case .skate:
     let height = ollieHeight(t) + (skateTrick(seed, t) == .flip ? ollieHeight(t) / 3 : 0)
+    let side = dir > 0 ? 1 : -1
+    let phase = t % 90
     scene.lift = 5 + height
-    scene.turn = dir > 0 ? 2 : -2
-    scene.aim = dir > 0 ? 1 : -1
-    scene.lookX = dir > 0 ? 1 : -1
-    if height > 0 {
+    scene.turn = side * 2
+    scene.aim = side
+    scene.lookX = side
+    switch phase {
+    case ..<30:
+      // Two pushes with the back leg, leaning into them.
+      scene.legs = .push
+      scene.lean = phase % 15 < 9 ? side * 2 : side
+      scene.rightArm = side > 0 ? .side : .half
+      scene.leftArm = side > 0 ? .half : .side
+    case 40..<50:
+      scene.legs = .short
+      scene.stretch = -1
+      scene.eyes = .angry
+    case 50..<70:
       scene.leftArm = .up
       scene.rightArm = .up
       scene.eyes = .happy
+      scene.stretch = phase < 56 ? 2 : 0
+      scene.legs = phase < 56 ? .stand : .crouch
+    case 70..<84:
+      // A shaky landing.
+      scene.legs = .short
+      scene.stretch = phase < 74 ? -2 : 0
+      scene.lean = phase < 74 ? 0 : (phase / 3) % 2 == 0 ? 2 : -2
+      scene.leftArm = (phase / 3) % 2 == 0 ? .up : .side
+      scene.rightArm = (phase / 3) % 2 == 0 ? .side : .up
+      scene.eyes = .wide
+    default: break
     }
     if skateTrick(seed, t) == .fall && t % 90 >= 60 {
       let k = t % 90
       scene.lift = k < 64 ? scene.lift : 0
+      scene.stretch = (64..<68).contains(k) ? -2 : 0
+      scene.lean = 0
       if k < 64 {
         scene.eyes = .wide
         scene.leftArm = .up
@@ -311,17 +367,43 @@ private func poseForActivity(_ activity: Activity, t: Int, dir: CGFloat, seed: I
       }
     }
   case .weights:
-    let pinned = pick(seed, t / 60, 4) == 0
-    if t % 60 >= 25 {
+    let pinned = isPinned(seed, t)
+    let k = t % liftCycle
+    switch k {
+    case ..<liftPull:
+      scene.legs = .short
+      scene.lookY = 1
+      scene.stretch = k > 10 ? -1 : 0
+    case ..<liftChest:
+      scene.legs = k < liftChest - 6 ? .short : .crouch
+      scene.eyes = .squeeze
+    case ..<liftPush:
+      // It is heavy: puffs, and bends the knees before the push.
+      scene.legs = k > liftPush - 8 ? .short : .stand
+      scene.stretch = k > liftPush - 8 ? -1 : 0
+      scene.eyes = k < liftPush - 12 ? .wide : .squeeze
+      scene.shift = (k / 6) % 2
+    case ..<liftTop:
+      scene.leftArm = .half
+      scene.rightArm = .half
+      scene.stretch = 1
+      scene.eyes = .squeeze
+    case ..<liftDrop:
       scene.leftArm = .up
       scene.rightArm = .up
-      scene.eyes = pinned ? .squeeze : .closed
-      if pinned {
+      scene.eyes = .squeeze
+      scene.shift = (t / 2) % 2
+      scene.legs = (t / 4) % 2 == 0 ? .stand : .shortTapStanding
+    default:
+      if pinned && k >= liftDrop + 3 {
         scene.legs = .tucked
-        scene.shift = (t / 2) % 2
+        scene.stretch = -2
+        scene.eyes = .dizzy
+      } else {
+        scene.leftArm = .up
+        scene.rightArm = .up
+        scene.eyes = pinned ? .wide : .happy
       }
-    } else {
-      scene.legs = .short
     }
   case .bubbles:
     scene.lookX = 1
@@ -366,14 +448,33 @@ private func poseForActivity(_ activity: Activity, t: Int, dir: CGFloat, seed: I
   case .fishing:
     scene.legs = .short
     scene.lookX = 1
+    let wait = t % fishCycle
+    switch wait {
+    case 14..<50:
+      // Nothing happens for a long time.
+      scene.lookX = wait < 30 ? -1 : 0
+      scene.eyes = wait >= 34 ? .closed : .open
+      scene.mouthOpen = wait >= 38 && wait < 47
+    case fishSeen..<fishPull:
+      scene.eyes = .wide
+      scene.stretch = 1
+    case fishPull...100:
+      scene.legs = .stand
+      scene.lean = -2
+      scene.rightArm = .half
+      scene.eyes = .squeeze
+    default: break
+    }
     if caught(t) {
-      scene.leftArm = .up
-      scene.eyes = .happy
       let kind = fishCatch(seed, t)
-      if kind == .boot || kind == .can { scene.eyes = .sad }
+      let k = t % fishCycle - 100
+      // It takes a moment to understand what it is.
+      scene.eyes = k < 16 ? .wide : kind == .boot || kind == .can ? .sad : .happy
+      scene.leftArm = k < 16 ? .side : .up
+      scene.lookY = -1
       if kind == .huge {
-        let k = t % fishCycle - 100
         scene.rightArm = .up
+        scene.leftArm = .up
         scene.eyes = .wide
         scene.legs = k % 4 < 2 ? .stepA : .stepB
         scene.shift = min(8, k / 5)
@@ -429,6 +530,16 @@ func drawProp(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
       let wheelRow = frame == 2 ? deck - 4 : deck + 1
       canvas.stamp(wheel, base + 2, wheelRow)
       canvas.stamp(wheel, base + 12, wheelRow)
+    }
+    if scene.legs == .push {
+      // The leg reaches for the ground in front, and pushes it back.
+      let k = t % 90 % 15
+      let side = scene.aim >= 0 ? 1 : -1
+      let hip = side > 0 ? left + 3 : left + 14
+      let foot = k < 10 ? hip - side * (k * 9 / 10) : hip - side * (15 - k) * 8 / 5
+      let height = k < 10 ? ground - 1 : ground - 4
+      canvas.line(hip, top + 9, foot, height, "O")
+      canvas.set(foot + side, height, "O")
     }
   case .ball:
     let kind = juggle(scene.variant, t)
@@ -535,8 +646,8 @@ func drawProp(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
       }
     }
   case .weights:
-    let pinned = pick(scene.variant, t / 60, 4) == 0
-    let row = scene.leftArm == .up ? (pinned ? top + 3 : top - 4) : top + 4
+    let pinned = isPinned(scene.variant, t)
+    let row = barRow(t, top: top, pinned: pinned)
     canvas.fill((left - 4)...(left + 21), row...row, "L")
     for col in [left - 4, left + 20] {
       canvas.fill(col...(col + 1), (row - 3)...(row + 3), "D")
@@ -594,10 +705,18 @@ func drawProp(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
     }
     if visible { canvas.fill((left + 23)...(left + 25), row...(row + 1), marshmallow) }
   case .fishing:
-    for k in 0..<10 { canvas.set(left + 17 + k, top + 2 - k, "W") }
+    let wait = t % fishCycle
+    let isPulling = (fishPull...100).contains(wait)
+    if isPulling {
+      // The rod bends under the weight.
+      canvas.line(left + 16, top + 1, left + 22, top - 7, "W")
+      canvas.line(left + 22, top - 7, left + 27, top - 5, "W")
+    } else {
+      for k in 0..<10 { canvas.set(left + 17 + k, top + 2 - k, "W") }
+    }
+    if (fishSeen..<fishPull).contains(wait) { canvas.stamp(bangArt, left + 8, top - 8) }
     canvas.fill((left + 22)...(left + 31), (ground - 1)...(ground - 1), "Z")
     canvas.fill((left + 24)...(left + 29), (ground - 2)...(ground - 2), "Z")
-    let bite = t % fishCycle > 80 && (t / 3) % 2 == 0
     let kind = fishCatch(scene.variant, t)
     if caught(t) && kind == .huge {
       canvas.ellipse(Double(left + 27), Double(ground - 2), 5, 1.6, "B")
@@ -605,19 +724,31 @@ func drawProp(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
       canvas.line(left + 17, top + 2, left + 26, ground - 6, "W")
       return
     }
-    let end = caught(t) ? top - 2 : ground - 4 + (bite ? 1 : 0)
-    canvas.fill((left + 27)...(left + 27), (top - 7)...end, "L")
+    let isUnder = (fishBite...100).contains(wait)
+    let twitch = fishNibble.contains(wait) ? (t / 2) % 2 : 0
+    let end = caught(t) ? top - 2 : isUnder ? ground - 2 : ground - 5 + twitch
+    canvas.fill((left + 27)...(left + 27), (isPulling ? top - 5 : top - 7)...end, "L")
     if caught(t) {
       let art: [String]
       switch kind {
       case .boot: art = ["WW..", "WW..", "WWWW"]
       case .can: art = ["LLL", "LCL", "LLL"]
       case .treasure: art = ["YYYY", "WYYW", "WWWW"]
+      case .duck: art = [".YY..", "FYEY.", ".YYYY", ".YYY."]
+      case .message: art = [".W.", ".I.", "ICI", "ICI", "III"]
       default: art = fishArt
       }
       canvas.stamp(art, left + 25 + (t / 4) % 2, end + 1)
     } else {
-      canvas.set(left + 27, end + 1, "R")
+      if isUnder {
+        // Only rings are left on the water.
+        let ring = 1 + (t / 3) % 4
+        for side in [-1, 1] { canvas.set(left + 27 + side * ring, ground - 2, "X") }
+      } else {
+        canvas.fill((left + 26)...(left + 27), (end + 1)...(end + 1), "R")
+        canvas.fill((left + 26)...(left + 27), (end + 2)...(end + 2), "C")
+        if twitch > 0 { for col in [24, 29] { canvas.set(left + col, ground - 3, "X") } }
+      }
     }
   case .cake:
     let birthday = scene.variant < 0
@@ -732,11 +863,16 @@ extension Pet {
         }
       }
     case .weights:
-      if t % 60 >= 25 && t % 8 == 0 {
+      let k = t % liftCycle
+      if (liftChest..<liftDrop).contains(k) && t % 8 == 0 {
         spray(["Z"], t % 16 == 0 ? 2 : 15, 0, -0.2...0.2, 0.25, 16)
       }
-      if pick(seed, t / 60, 4) == 0 && t % 60 >= 25 && t % 6 == 0 {
-        spray(["Z"], CGFloat.random(in: 4...13), 0, -0.1...0.1, 0.25, 14)
+      if k == liftChest + 6 || k == liftChest + 16 {
+        for side in [-1, 1] as [CGFloat] { spray(puffArt, 7 + side * 7, 5, side * 0.3...side * 0.3, -0.1, 14) }
+      }
+      if k == liftDrop + 5 {
+        for _ in 0..<6 { spray(dustArt, CGFloat.random(in: -4...20), 11, -0.6...0.6, -0.25, 14) }
+        if isPinned(seed, t) { for _ in 0..<3 { spray(starArt, CGFloat.random(in: 2...14), 0, -0.3...0.3, -0.15, 20) } }
       }
     case .bubbles:
       let f = finale(.bubbles, t)

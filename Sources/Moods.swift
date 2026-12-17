@@ -37,10 +37,7 @@ func moodScene(_ mood: Mood, t: Int, speaking: Bool) -> Scene {
     scene.lookY = -1
     scene.lookX = (t / 30) % 2 == 0 ? -1 : 1
     scene.legs = beat ? .stand : .kick
-  case .researching:
-    scene.legs = .short
-    scene.lookX = (t / 6) % 8 < 2 || (t / 6) % 8 > 5 ? -1 : 0
-    scene.lookY = 0
+  case .researching: scene = researchScene(scene, t)
   case .reminding:
     scene.leftArm = .up
     scene.rightArm = .up
@@ -154,21 +151,7 @@ func drawMood(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
       canvas.fill(
         (left + 18 + dot * 3)...(left + 19 + dot * 3), (top - 2 - dot)...(top - 1 - dot), "L")
     }
-  case .researching:
-    let page = (t / 24) % 2 == 0
-    canvas.fill((left + 2)...(left + 15), (groundRow - 6)...(groundRow - 2), "C")
-    canvas.fill((left + 1)...(left + 16), (groundRow - 1)...(groundRow - 1), "P")
-    canvas.fill((left + 8)...(left + 9), (groundRow - 6)...(groundRow - 2), "L")
-    for row in [groundRow - 5, groundRow - 3] {
-      canvas.fill((left + 3)...(left + (page ? 6 : 5)), row...row, "G")
-      canvas.fill((left + 11)...(left + (page ? 13 : 14)), row...row, "G")
-    }
-    let sweep = [0, 1, 2, 3, 3, 2, 1, 0][(t / 6) % 8]
-    let glass = left + 4 + sweep
-    let row = groundRow - 6
-    canvas.fill((glass + 7)...(left + 17), (row + 1)...(row + 3), "O")
-    canvas.fill((glass + 5)...(glass + 7), (row + 2)...(row + 2), "W")
-    canvas.stamp([".DDD.", "DZZCD", "DZZZD", "DZZZD", ".DDD."], glass, row)
+  case .researching: drawResearch(scene, on: &canvas, left: left, top: top)
   case .reminding:
     canvas.fill(left...(left + 17), (top - 11)...(top - 4), "W")
     canvas.fill((left + 1)...(left + 16), (top - 10)...(top - 5), "C")

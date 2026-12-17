@@ -295,7 +295,7 @@ extension Pet {
       return Scene(leftArm: .up, rightArm: .up)
     }
     let turn = goal.x > leap.from.x ? 2 : -2
-    if leap.t < Leap.crouchTicks { return Scene(legs: .short, turn: turn) }
+    if leap.t < Leap.crouchTicks { return Scene(legs: .short, turn: turn, stretch: -1) }
     let part = min(1, CGFloat(leap.t - Leap.crouchTicks) / CGFloat(leap.length))
     let top = max(leap.from.y, goal.y)
     let room = area(around: NSPoint(x: goal.x + width / 2, y: goal.y)).maxY - height - top
@@ -304,7 +304,7 @@ extension Pet {
     x = leap.from.x + (goal.x - leap.from.x) * part
     y = leap.from.y + (goal.y - leap.from.y) * part + height * 4 * part * (1 - part)
     if part >= 1 { finish(leap) }
-    return Scene(leftArm: .up, rightArm: .up, eyes: .happy, turn: part > 0.8 ? 0 : turn)
+    return Scene(leftArm: .up, rightArm: .up, eyes: .happy, turn: part > 0.8 ? 0 : turn, stretch: part < 0.35 ? 2 : part < 0.6 ? 1 : 0)
   }
 
   private func finish(_ leap: Leap) {

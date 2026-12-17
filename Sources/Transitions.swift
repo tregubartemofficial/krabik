@@ -115,6 +115,8 @@ struct Transition {
     scene.hidden = false
     scene.turn = 0
     scene.typing = 0
+    scene.stretch = 0
+    scene.lean = 0
     reach(&scene)
     if leaving < Transition.blinkTicks { scene.eyes = .blink }
     ease(&scene)
@@ -229,7 +231,7 @@ extension Pet {
     if roaming.leap != nil { return .air(.none) }
     if roaming.hide != nil { return .behind }
     if y > floor + 0.5 || vy > 0 { return .air(gear) }
-    if squashTicks > 0 { return .landed }
+    if squashTicks > 0 || windup > 0 { return .landed }
     if dizzyTicks > 0 { return .dizzy }
     if asleep { return .sleep }
     if loveTicks > 0 { return .love }

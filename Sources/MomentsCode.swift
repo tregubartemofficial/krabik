@@ -124,12 +124,7 @@ func codeScene(_ m: Moment, _ c: MomentCtx) -> Scene {
   var s = Scene()
   let t = c.t
   switch m {
-  case .readFile:
-    s.leftArm = .hidden
-    s.rightArm = .hidden
-    s.lookY = 1
-    s.lookX = (t / 14) % 3 - 1
-    if t > 100 { s.eyes = .happy }
+  case .readFile: s = readFileScene(t)
   case .search:
     s.rightArm = .hidden
     s.lookX = Int((sin(Double(t) * 0.08) * 1.4).rounded())
@@ -272,20 +267,7 @@ func drawCode(
   let t = s.t
   let ground = groundRow
   switch m {
-  case .readFile:
-    canvas.fill((left + 4)...(left + 13), (top + 4)...(top + 8), "R")
-    canvas.fill((left + 5)...(left + 12), (top + 5)...(top + 7), "C")
-    canvas.fill((left + 8)...(left + 9), (top + 4)...(top + 8), "R")
-    let page = t % 30
-    for row in [top + 5, top + 7] {
-      canvas.fill((left + 5)...(left + 5 + (t / 30) % 2 + 1), row...row, "G")
-      canvas.fill((left + 10)...(left + 11 + (t / 30) % 2), row...row, "G")
-    }
-    if page < 9 {
-      let col = left + 12 - page * 7 / 8
-      canvas.fill(col...col, (top + 4)...(top + 7), "X")
-      canvas.fill(col...col, (top + 8)...(top + 8), "L")
-    }
+  case .readFile: drawReadFile(s, on: &canvas, left: left)
   case .search:
     let sway = sin(Double(t) * 0.08)
     let cx = Double(left) + 8.5 + sway * 5

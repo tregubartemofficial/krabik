@@ -19,7 +19,6 @@ extension Moment: Mutable {
     case .smoke: return "Smoke break"
     case .snus: return "Snus"
     case .tossCup: return "Throw the empty cup away"
-    case .net: return "Catch the cursor with a net"
     case .laserPlay: return "Chase the cursor like a cat"
     case .leanSleep: return "Sleep on the cursor"
     case .hideBox: return "Hide in a box (5 clicks)"
@@ -45,14 +44,14 @@ extension Settings {
 
   /// Scenes that start switched off. Each is switched off only once, also for those who already
   /// have the app, so switching it on again in Settings stays.
-  static let offAtFirst: [Moment] = [.net]
+  static let offAtFirst = [Activity.origami.muteKey, Activity.kite.muteKey]
 
   static func muteOffAtFirst() {
     let done = Set(defaults.stringArray(forKey: "offAtFirst") ?? [])
-    let new = offAtFirst.filter { !done.contains($0.muteKey) }
+    let new = offAtFirst.filter { !done.contains($0) }
     guard !new.isEmpty else { return }
-    set(new, on: false)
-    defaults.set(done.union(new.map(\.muteKey)).sorted(), forKey: "offAtFirst")
+    muted.formUnion(new)
+    defaults.set(done.union(new).sorted(), forKey: "offAtFirst")
   }
 
   static func set<Item: Mutable>(_ items: [Item], on: Bool) {

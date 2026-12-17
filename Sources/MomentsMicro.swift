@@ -341,30 +341,20 @@ func cursorScene(_ m: Moment, _ c: MomentCtx) -> Scene {
     if side > 0 { s.rightArm = arm } else { s.leftArm = arm }
   }
   switch m {
-  case .grabCursor:
-    raise((t / 12) % 2 == 0 ? .up : .side)
-    s.lookX = side
-    s.lookY = c.aimUp ? -1 : 0
-    s.shift = (t / 12) % 2 == 0 ? side : 0
-    if t > 110 { s.eyes = .sad }
+  case .grabCursor: s = grabScene(c)
   case .dodge:
     if t < 16 { s.lift = lift(t, from: 0, length: 16, height: 5) }
     s.leftArm = t < 30 ? .up : .side
     s.rightArm = t < 30 ? .up : .side
     s.eyes = t < 30 ? .wide : t < 70 ? .open : .blink
     s.lookX = t >= 16 ? side : 0
+  case .jumpForCursor: s = leapForCursorScene(c)
+  case .leanSleep where c.freed != nil: s = wokenScene(c)
+  case .laserPlay where c.freed != nil: s = pounceScene(c)
   case .leanSleep:
     s.shift = side
     s.legs = .short
     s.eyes = .closed
-  case .jumpForCursor:
-    let phase = t % 22
-    s.lift = lift(phase, from: 0, length: 20, height: 7)
-    s.leftArm = .up
-    s.rightArm = .up
-    s.eyes = s.lift > 0 ? .happy : .open
-    s.lookY = -1
-    s.legs = s.lift > 0 ? .stand : .short
   case .laserPlay:
     let phase = t % 24
     if phase < 8 {
@@ -397,11 +387,6 @@ func cursorScene(_ m: Moment, _ c: MomentCtx) -> Scene {
     s.shift = (t / 2) % 2
     s.leftArm = (t / 6) % 2 == 0 ? .up : .side
     s.rightArm = (t / 6) % 2 == 0 ? .side : .up
-  case .net:
-    raise(.up)
-    s.lookX = side
-    s.shift = Int((sin(Double(t) * 0.18) * 1.5).rounded()) * side
-    s.eyes = t > 100 ? .sad : .open
   default: break
   }
   return s
@@ -429,18 +414,10 @@ func drawCursor(
       canvas.fill((left + 11)...(left + 11), (boxTop + 6)...(boxTop + 6), "C")
     }
     _ = ground
-  case .net:
-    let swing = sin(Double(t) * 0.18)
-    let hx = side > 0 ? left + 17 : left
-    let nx = (side > 0 ? left + 21 : left - 9) + Int((swing * 4).rounded()) * side
-    let ny = top - 8 + Int((abs(cos(Double(t) * 0.18)) * 8).rounded())
-    canvas.line(hx, top - 3, nx + 3, ny + 5, "W")
-    canvas.ring(Double(nx) + 3, Double(ny) + 2, 3.6, 2.8, "D")
-    canvas.stamp(["L.L.L", ".LLL."], nx + 1, ny + 4)
   case .angry:
     if (t / 6) % 2 == 0 { canvas.stamp(["R.R", ".R.", "R.R"], left + 13, top - 6) }
-  case .grabCursor:
-    if t % 24 < 6 { canvas.stamp(["Y.Y", ".Y.", "Y.Y"], side > 0 ? left + 20 : left - 6, top - 4) }
+  case .grabCursor: drawGrab(s, &canvas, left, top)
+  case .laserPlay where s.variant == Beat.search.rawValue: canvas.stamp(questionArt, left + 7, top - 7)
   default: break
   }
 }
@@ -505,11 +482,12 @@ extension Pet {
   private func emitCursor(_ m: Moment, _ t: Int) {
     func random(_ range: ClosedRange<CGFloat>) -> CGFloat { CGFloat.random(in: range) }
     switch m {
-    case .leanSleep where t % 40 == 0:
+    case .grabCursor: emitGrab(t)
+    case .leanSleep where t % 40 == 0 && momentFreed == nil:
       fx(sleepArt, 12, -2, 0.08, -0.2, 55)
-    case .jumpForCursor where t % 22 == 0:
-      for _ in 0..<2 { fx(dustArt, random(2...16), 11, random(-0.4...0.4), -0.1, 10) }
-    case .laserPlay where t % 24 == 8:
+    case .jumpForCursor where t % leapCycle == 22 && t < leapCycle * leapCount && momentHit == nil:
+      for _ in 0..<4 { fx(dustArt, random(2...16), 11, random(-0.4...0.4), -0.1, 10) }
+    case .laserPlay where momentFreed == nil && t % 24 == 8:
       fx(dustArt, random(4...14), 11, random(-0.3...0.3), -0.1, 10)
     case .dodge where t == 1:
       fx(dustArt, 8, 11, -0.3, -0.1, 10)

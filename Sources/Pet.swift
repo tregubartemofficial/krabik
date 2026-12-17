@@ -58,6 +58,9 @@ final class Pet {
   var waveTicks = 0
   var dizzyTicks = 0
   var squashTicks = 0
+  /// The pet squats before a jump.
+  static let windupTicks = 5
+  var windup = 0
   var activity: Activity?
   var activityTicks = 0
   var nextActivity = 300
@@ -87,6 +90,12 @@ final class Pet {
   var moment: Moment?
   var momentTicks = 0
   var momentHit: Int?
+  /// When the cursor got away in a game with it.
+  var momentFreed: Int?
+  /// How many cells up the pet has to reach for the cursor.
+  var momentReach = 0
+  /// The cursor one step ago.
+  var lastCursor = NSPoint.zero
   var momentAim = 0
   var momentAimUp = false
   var style = Style()
@@ -169,6 +178,7 @@ final class Pet {
     danceTicks = 0
     grabOffset = NSPoint(x: point.x - x, y: point.y - y)
     previous = NSPoint(x: x, y: y)
+    windup = 0
     swinging = Int.random(in: 0..<100) < 35
   }
 
@@ -206,7 +216,7 @@ final class Pet {
   func jump() {
     wake()
     stopActivity()
-    if y <= floor + 0.5 && roaming.leap == nil && roaming.hide == nil { vy = 9 }
+    if y <= floor + 0.5 && roaming.leap == nil && roaming.hide == nil { windup = Pet.windupTicks }
   }
 
   func dance() {
