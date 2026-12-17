@@ -242,7 +242,6 @@ private func poseForActivity(_ activity: Activity, t: Int, dir: CGFloat, seed: I
     }
   case .hookah:
     scene.lookX = 1
-    if t < 20 { scene.rightArm = .up }
     if inhaling(t) {
       scene.rightArm = .hidden
       scene.eyes = .closed
@@ -472,9 +471,8 @@ func drawProp(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
     }
     if kind == .burn && phase >= 62 && phase < 85 { canvas.fill((left + 8)...(left + 9), (top + 7)...(top + 8), "R") }
   case .hookah:
-    let drop = t < 20 ? (20 - t) / 2 : 0
     let hookahLeft = left + 23
-    let hookahTop = ground - hookahArt.count - drop
+    let hookahTop = ground - hookahArt.count
     canvas.stamp(hookahArt, hookahLeft, hookahTop)
     if t > 45 {
       let glow = inhaling(t) && (t / 3) % 2 == 0

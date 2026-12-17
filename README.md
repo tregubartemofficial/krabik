@@ -48,6 +48,11 @@ it again.
 | `Snowball.swift`       | The snowball: its flight, the splash, the melting  |
 | `PaperPlane.swift`     | The paper plane that the pet throws by itself      |
 | `Snus.swift`           | The can of VELO and the pouch caught with the mouth |
+| `Bulbulator.swift`     | The glass that bubbles, and the cloud after it    |
+| `Rubik.swift`, `Photo.swift`, `Painting.swift` | The cube that is really solved; the instant camera; the easel |
+| `Stage.swift`          | Meditation and the DJ set                          |
+| `Catalog.swift`        | Pictures of all animations                         |
+| `Carry.swift`          | Taking things out from behind the back, and hiding them there |
 | `Spaces.swift`         | Keeps the windows on every desktop                 |
 | `Muted.swift`          | Switching scenes off                               |
 | `Moods.swift`          | Emotions                                           |
@@ -89,7 +94,7 @@ it again.
 | No mouse or keyboard input for 60 s     | Falls asleep; opens its eyes and stretches                    |
 
 On its own it walks, blinks and sometimes waves. Landing hard squashes it and raises dust.
-The 🐾 menu can also start Dance, Wave, Jetpack, Parachute, Nap and Snus directly. Click the pet to end a nap.
+The 🐾 menu can also start Dance, Wave, Jetpack, Parachute, Nap, Snus and Bulbulator directly. Click the pet to end a nap.
 
 ## On your windows
 
@@ -152,13 +157,22 @@ Grabbing or clicking the pet interrupts it.
 | 135-155 min     | Photography, origami, knitting, picnic, hammock |
 | 160-185 min     | Kite, treasure hunt, planting a flower, sandcastle, DJ set, robot |
 
+Every animation with its name, as pictures: [activities](docs/animations/1-activities.png),
+[little habits](docs/animations/2-little-habits.png), [cursor games](docs/animations/3-cursor-games.png),
+[Claude Code](docs/animations/4-claude-code.png), [rare visitors](docs/animations/5-rare-visitors.png),
+[time and season](docs/animations/6-time-and-season.png), [moods](docs/animations/7-moods.png),
+[moves](docs/animations/8-moves.png). After a change, draw them again:
+`"build/Claude Pet.app/Contents/MacOS/ClaudePet" --catalog docs/animations`.
+
 Time counts while the pet is running and is kept between launches.
 **Unlock everything now** in the menu skips the wait. To start over, quit the pet and run
 `defaults delete ClaudePet`.
 
+Things the pet holds, such as the hookah, the guitar or the magnifier, come out from behind its back and go back there.
+
 Activities have persistent random variations: the skateboard can land a trick or fall, coffee can spill,
 the laptop can succeed or smoke, fishing catches several surprises, and other scenes have alternate endings.
-Between activities the pet also plays short scenes such as stretching, sneezing, sweeping, a smoke break, a pouch of snus, chasing the cursor,
+Between activities the pet also plays short scenes such as stretching, sneezing, sweeping, a smoke break, a pouch of snus, a bulbulator, chasing the cursor,
 high-fiving, finding visitors and reacting to the time, season, battery and network. Rare visitors appear every
 30-90 minutes; UFOs and portals are rarer still. Poses, accessories and particle effects are mixed independently.
 

@@ -66,6 +66,35 @@ func sheet(_ shots: [Canvas], columns: Int, to path: String) {
   do { try png.write(to: URL(fileURLWithPath: path)) } catch { exit(1) }
 }
 
+/// Frames of one scene at equal steps.
+/// Run: ClaudePet --preview-scene out.png  (SCENE=bulbulator or SCENE="Take a photo", STEP=12)
+func writeScenePreview(to path: String) {
+  let environment = ProcessInfo.processInfo.environment
+  let name = environment["SCENE"] ?? "bulbulator"
+  let step = max(1, Int(environment["STEP"] ?? "") ?? 12)
+  let pet = Pet(progress: Progress(store: nil))
+  pet.nextActivity = .max
+  pet.nextMicro = .max
+  pet.roaming.nextMove = .max
+  let length: Int
+  if let moment = Moment(rawValue: name) {
+    pet.start(moment, aim: 1)
+    length = moment.duration
+  } else {
+    let activity = Activity(rawValue: name) ?? .hookah
+    pet.start(activity)
+    length = activity.duration
+  }
+  pet.style = Style()
+  var shots: [Canvas] = []
+  for i in 0..<(length + Transition.carryTicks + 4) {
+    pet.tick(cursor: NSPoint(x: -9999, y: -9999), idleSeconds: 5)
+    // The way out of the back and the way in are short, so they get more frames.
+    if i % step == 0 || ((i < 24 || i > length) && i % 4 == 0) { shots.append(render(pet.view.scene)) }
+  }
+  sheet(shots, columns: 8, to: path)
+}
+
 /// Consecutive frames of one change of scene: walk, start an activity, get interrupted or stop.
 /// Run: ClaudePet --preview-change out.png  (ACTIVITY=Coffee)
 func writeChangePreview(to path: String) {

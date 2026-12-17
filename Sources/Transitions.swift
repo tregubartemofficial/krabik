@@ -24,6 +24,8 @@ enum SceneKind: Equatable {
 struct Transition {
   static let leaveTicks = 9
   static let enterTicks = 12
+  /// Things in the hand travel behind the back, which takes longer than dissolving.
+  static let carryTicks = 22
   static let settleTicks = 16
   static let blinkTicks = 4
   static let drowsyTicks = 24
@@ -31,6 +33,8 @@ struct Transition {
 
   private(set) var leaving = 0
   private var entering = 0
+  private var leaveLength = Transition.leaveTicks
+  private var enterLength = Transition.enterTicks
   private var settling = 0
   private var blinking = 0
   private var kind = SceneKind.idle
@@ -54,7 +58,7 @@ struct Transition {
       if !next.isUrgent { return leave() }
       dropped = last
       leaving = 0
-      enter(next)
+      enter(next, target)
     } else if next != kind {
       let hasProp = last.prop != nil || last.moment != nil || last.mood != nil
       worn = last.accessory
@@ -62,19 +66,21 @@ struct Transition {
       if hasProp && !next.isUrgent {
         if target.accessory != worn { worn = .none }
         // A scene that was still appearing needs less time to go away.
-        leaving = max(1, Transition.leaveTicks * (Transition.enterTicks - entering) / Transition.enterTicks)
+        leaveLength = carriedSide(last) == nil ? Transition.leaveTicks : Transition.carryTicks
+        leaving = max(1, leaveLength * (enterLength - entering) / enterLength)
         settling = Transition.settleTicks
         return leave()
       }
-      enter(next)
+      enter(next, target)
     }
 
     last = target
     var scene = target
     if entering > 0 {
       entering -= 1
-      scene.reveal = 1 - Double(entering) / Double(Transition.enterTicks)
+      scene.reveal = 1 - Double(entering) / Double(enterLength)
       scene.worn = worn
+      reach(&scene)
     }
     if blinking > 0 {
       blinking -= 1
@@ -84,10 +90,11 @@ struct Transition {
     return scene
   }
 
-  private mutating func enter(_ next: SceneKind) {
+  private mutating func enter(_ next: SceneKind, _ target: Scene) {
     let wasAsleep = kind == .sleep
     kind = next
-    entering = Transition.enterTicks
+    enterLength = carriedSide(target) == nil ? Transition.enterTicks : Transition.carryTicks
+    entering = enterLength
     settling = Transition.settleTicks
     blinking =
       next.isUrgent ? 0
@@ -98,7 +105,7 @@ struct Transition {
   private mutating func leave() -> Scene {
     leaving -= 1
     var scene = last
-    scene.reveal = Double(leaving) / Double(Transition.leaveTicks)
+    scene.reveal = Double(leaving) / Double(leaveLength)
     scene.worn = worn
     scene.lift = 0
     scene.shift = 0
@@ -108,6 +115,7 @@ struct Transition {
     scene.hidden = false
     scene.turn = 0
     scene.typing = 0
+    reach(&scene)
     if leaving < Transition.blinkTicks { scene.eyes = .blink }
     ease(&scene)
     if leaving == 0 {
@@ -116,6 +124,18 @@ struct Transition {
       kind = .landed
     }
     return scene
+  }
+
+  private func carriedSide(_ scene: Scene) -> Int? { carriedItem(scene, left: 0, top: 0)?.side }
+
+  /// The hand goes behind the back together with the thing, and the eyes follow it.
+  private func reach(_ scene: inout Scene) {
+    guard let side = carriedSide(scene) else { return }
+    if scene.reveal < 0.45 {
+      if side > 0 { scene.rightArm = .hidden } else { scene.leftArm = .hidden }
+    }
+    scene.lookX = side
+    scene.lookY = 0
   }
 
   /// Moves the shown pose towards the scene's pose. After the change settles only the arms and

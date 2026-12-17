@@ -55,6 +55,8 @@ let palette: [Character: NSColor] = [
   "U": NSColor(srgbRed: 0.05, green: 0.2, blue: 0.82, alpha: 1),
   "Q": NSColor(srgbRed: 0.62, green: 0.86, blue: 0.4, alpha: 1),
   "J": NSColor(srgbRed: 0.92, green: 0.8, blue: 0.55, alpha: 1),
+  "T": NSColor(srgbRed: 0.12, green: 0.33, blue: 0.36, alpha: 1),
+  "A": NSColor(srgbRed: 0.64, green: 0.7, blue: 0.9, alpha: 1),
   "K": NSColor(srgbRed: 0.1, green: 0.1, blue: 0.2, alpha: 1),
 ]
 
@@ -226,6 +228,16 @@ func drawMascot(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
 
 func render(_ scene: Scene) -> Canvas {
   if scene.reveal < 1 {
+    let left = mascotLeft + scene.shift
+    let top = groundRow - 12 + scene.legs.sink - scene.lift + scene.drop
+    if let item = carriedItem(scene, left: left, top: top) {
+      // The hat and the scarf still change in place, only the thing in the hand travels.
+      var dressed = scene.bare
+      dressed.accessory = scene.accessory
+      var canvas = blend(render(scene.bare), render(dressed), reveal: scene.reveal)
+      canvas.carry(item, reveal: scene.reveal, left: left, top: top)
+      return canvas
+    }
     var whole = scene
     whole.reveal = 1
     return blend(render(scene.bare), render(whole), reveal: scene.reveal)

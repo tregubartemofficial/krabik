@@ -15,7 +15,7 @@ enum MomentGroup: String, CaseIterable {
 enum Moment: String, CaseIterable {
   // Little habits
   case stretch, scratch, lookAround, tapFoot, catchFly, sneeze, hiccup, stumble, rubEyes
-  case pocketWatch, mirror, sweep, findCoin, magnifier, paperPlane, smoke, tossCup, snus
+  case pocketWatch, mirror, sweep, findCoin, magnifier, paperPlane, smoke, tossCup, snus, bulbulator
   // Cursor games
   case grabCursor, dodge, leanSleep, jumpForCursor, laserPlay, hideBox, highFive, angry, net
   // Claude Code
@@ -31,7 +31,7 @@ enum Moment: String, CaseIterable {
     switch self {
     case .stretch, .scratch, .lookAround, .tapFoot, .catchFly, .sneeze, .hiccup, .stumble,
       .rubEyes, .pocketWatch, .mirror, .sweep, .findCoin, .magnifier, .paperPlane,
-      .smoke, .tossCup, .snus:
+      .smoke, .tossCup, .snus, .bulbulator:
       return .micro
     case .grabCursor, .dodge, .leanSleep, .jumpForCursor, .laserPlay, .hideBox, .highFive,
       .angry, .net:
@@ -80,6 +80,7 @@ enum Moment: String, CaseIterable {
     case .smoke: return 340
     case .tossCup: return 95
     case .snus: return 280
+    case .bulbulator: return 340
     }
   }
 
@@ -97,6 +98,8 @@ enum Moment: String, CaseIterable {
     case .headphones: return Accessory.none
     // A hat would be in the way of the can.
     case .snus: return Accessory.none
+    // A cup would end up in the cloud.
+    case .bulbulator: return Accessory.none
     default: return nil
     }
   }
@@ -133,6 +136,7 @@ let glyphs: [Character: [String]] = [
   "8": ["XXX", "X.X", "XXX", "X.X", "XXX"], "9": ["XXX", "X.X", "XXX", "..X", "XXX"], "D": ["XX.", "X.X", "X.X", "X.X", "XX."],
   "O": ["XXX", "X.X", "X.X", "X.X", "XXX"], "N": ["XXX", "X.X", "X.X", "X.X", "X.X"],
   "G": ["XXX", "X..", "X.X", "X.X", "XXX"], "I": ["XXX", ".X.", ".X.", ".X.", "XXX"],
+  "A": [".X.", "X.X", "XXX", "X.X", "X.X"], "R": ["XX.", "X.X", "XX.", "X.X", "X.X"],
   "T": ["XXX", ".X.", ".X.", ".X.", ".X."],
   "E": ["XXX", "X..", "XXX", "X..", "XXX"], "?": ["XXX", "..X", ".XX", "...", ".X."],
 ]

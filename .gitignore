@@ -2,6 +2,7 @@
 /ClaudePet
 .DS_Store
 *.png
+!/docs/animations/*.png
 __pycache__/
 /.build/
 /.vscode/

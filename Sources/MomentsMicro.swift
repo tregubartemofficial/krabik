@@ -32,8 +32,8 @@ extension Canvas {
   }
 }
 
-private let watchArt = [".YYY.", "YCCCY", "YCECY", "YCCCY", ".YYY."]
-private let mirrorArt = [".DDD.", "DZCZD", "DCZCD", "DZCZD", ".DDD.", "..W..", "..W.."]
+let watchArt = [".YYY.", "YCCCY", "YCECY", "YCCCY", ".YYY."]
+let mirrorArt = [".DDD.", "DZCZD", "DCZCD", "DZCZD", ".DDD.", "..W..", "..W.."]
 private let coinArt = ["YY", "YC"]
 private let boxArt = (0..<13).map { _ in String(repeating: "M", count: 18) }
 
@@ -63,6 +63,7 @@ func microScene(_ m: Moment, _ c: MomentCtx) -> Scene {
   let side = c.aim >= 0 ? 1 : -1
   switch m {
   case .snus: s = snusScene(t)
+  case .bulbulator: s = bulbulatorScene(t)
   case .smoke where t >= smokeDropped:
     s.lookX = 1
     s.lookY = 1
@@ -246,6 +247,7 @@ func drawMicro(
   let ground = groundRow
   switch m {
   case .snus: drawSnus(t, on: &canvas, left: left, top: top)
+  case .bulbulator: drawBulbulator(s, on: &canvas, left: left, top: top)
   case .smoke where t >= smokeDropped:
     let fallen = min(1, Double(t - smokeDropped) / 12)
     let row = top + 4 + Int((fallen * fallen * Double(ground - 1 - top - 4)).rounded())
@@ -310,11 +312,7 @@ func drawMicro(
       canvas.stamp(flip ? coinArt : ["Y", "Y"], col, top - 5)
     }
   case .magnifier:
-    let col = side > 0 ? left + 14 : left - 3
-    canvas.ring(Double(col) + 3, Double(top - 8), 3.4, 3.4, "D")
-    canvas.fill((col + 2)...(col + 4), (top - 9)...(top - 7), "Z")
-    canvas.set(col + 3, top - 4, "W")
-    canvas.set(col + 3, top - 5, "W")
+    canvas.stamp(magnifierArt, side > 0 ? left + 14 : left - 3, top - 12)
     if t > 60 && t < 120 { canvas.stamp(questionArt, left + 7, top - 10) }
   case .paperPlane:
     if t < planeFolded {
@@ -496,6 +494,7 @@ extension Pet {
     case .smoke where t > smokeLit && !isInhaling(t) && (t - smokeLit) % smokeBreath < 52 && t % 4 == 0:
       fx(smokeArt, 12, 5, random(0.2...0.4), random(-0.3 ... -0.15), 34)
     case .snus: emitSnus(t)
+    case .bulbulator: emitBulbulator(t)
     case .paperPlane where t == planeThrown: throwPaperPlane()
     case .stretch where t == 84:
       fx(["Z"], 11, 3, 0.1, 0.3, 12)

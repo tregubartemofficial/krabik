@@ -3,10 +3,12 @@ import Cocoa
 // MARK: - The newer, longer activities
 
 private let bookArt = ["WWWW.WWWW", "WCCC.WCCC", "WCWCCCCC", "WCCC.WCWC", "WWWW.WWWW"]
-private let easelArt = ["WWWWWWWWW", "WCCCCCCCW", "WCHZZVCCW", "WCCYHRCCW", "WWWWWWWWW"]
 private let potArt = [".DDDDDD.", "DCCCCCCD", "DZZZZZZD", ".DDDDDD.", "..W..W.."]
-private let cameraArt = ["..DDD...", ".DCCCDD.", "DCCZZCCD", "DCCZZCCD", ".DDDDDD."]
-private let rubikColors: [Character] = ["R", "Y", "Z", "V", "N", "H"]
+private let origamiArts = [
+  ["CCCCCCC", "CCCCCC.", "CCCCC.."], ["...C...", "..CCC..", ".CCCCC."], ["C...C", ".C.C.", "..C.."],
+  ["C...C", ".CCC.", "..C..", "..C.."],
+]
+func origamiArt(_ t: Int) -> [String] { origamiArts[min(3, t / 70)] }
 
 func extraScene(_ activity: Activity, t: Int, dir: CGFloat, seed: Int) -> Scene {
   var s = Scene(prop: activity, t: t, variant: seed)
@@ -21,9 +23,7 @@ func extraScene(_ activity: Activity, t: Int, dir: CGFloat, seed: Int) -> Scene 
     s.lookX = (t / 18) % 3 - 1
     if finale { s.eyes = .happy }
   case .paint:
-    s.lookX = 1
-    s.rightArm = (t / 7) % 3 == 0 ? .up : .side
-    s.eyes = finale ? .happy : .open
+    s = paintingScene(s, t)
   case .water:
     s.lookX = 1
     s.lookY = 1
@@ -41,13 +41,9 @@ func extraScene(_ activity: Activity, t: Int, dir: CGFloat, seed: Int) -> Scene 
     s.rightArm = (t / 8) % 2 == 0 ? .up : .side
     s.eyes = t % 90 > 72 ? .closed : finale ? .happy : .open
   case .meditate:
-    s.legs = .tucked
-    s.leftArm = .hidden
-    s.rightArm = .hidden
-    s.eyes = .closed
-    s.lift = 2 + Int((sin(Double(t) * 0.07) + 1).rounded())
-    if finale { s.eyes = .happy }
-  case .headphones, .dj:
+    s = meditationScene(s, t)
+  case .dj: s = djScene(s, t)
+  case .headphones:
     s.accessory = .headphones
     s.leftArm = beat ? .up : .side
     s.rightArm = beat ? .side : .up
@@ -55,11 +51,17 @@ func extraScene(_ activity: Activity, t: Int, dir: CGFloat, seed: Int) -> Scene 
     s.shift = beat ? -1 : 1
     s.eyes = .happy
   case .rubik:
-    s.leftArm = .hidden
-    s.rightArm = .hidden
-    s.lookY = 1
-    s.lookX = (t / 25) % 3 - 1
-    if finale { s.leftArm = .up; s.rightArm = .up; s.eyes = .happy }
+    s.lookX = 1
+    if t < rubikSolved {
+      s.turn = 2
+      s.lookY = isRubikTurning(t) ? 0 : 1
+      s.typing = isRubikTurning(t) ? 1 : 0
+    } else {
+      s.leftArm = .up
+      s.rightArm = .up
+      s.eyes = .happy
+      s.lift = lift((t - rubikSolved) % 24, from: 0, length: 14, height: 3)
+    }
   case .chess:
     s.legs = .short
     s.lookX = 1
@@ -71,11 +73,7 @@ func extraScene(_ activity: Activity, t: Int, dir: CGFloat, seed: Int) -> Scene 
     s.rightArm = (t / 8) % 2 == 0 ? .up : .side
     if finale { s.leftArm = .up; s.rightArm = .up; s.eyes = .happy }
   case .photo:
-    s.leftArm = .hidden
-    s.rightArm = .hidden
-    s.lookX = 1
-    if t % 90 > 70 && t % 90 < 77 { s.eyes = .closed }
-    if finale { s.eyes = .happy }
+    s = photoScene(s, t)
   case .origami:
     s.legs = .short
     s.leftArm = .hidden
@@ -147,11 +145,7 @@ func drawExtraProp(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int)
     canvas.stamp(bookArt, left + 4, ground - 7)
     if t % 55 < 8 { canvas.line(left + 9, ground - 7, left + 12, ground - 10, "C") }
   case .paint:
-    canvas.stamp(easelArt, left + 21, ground - 15)
-    canvas.line(left + 22, ground - 6, left + 20, ground, "W")
-    canvas.line(left + 28, ground - 6, left + 31, ground, "W")
-    let brush = (t / 5) % 4
-    canvas.line(left + 16, top + 3, left + 23 + brush, top - 1 + brush, "W")
+    drawPainting(scene, on: &canvas, left: left, top: top)
   case .water:
     let tilt = t % 80 < 55
     canvas.stamp(tilt ? [".ZZZZ", "ZZZZZ", "..WW."] : ["ZZZZZ", "ZZZZZ", ".WWW."], left + 17, top + 1)
@@ -178,19 +172,12 @@ func drawExtraProp(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int)
     canvas.line(left + 15, top + 2, left + 25 + (t / 6) % 3, ground - 8, "W")
     if finale { canvas.stamp([".CCC.", "CCCCC", ".CCC."], left + 23, ground - 13) }
   case .meditate:
-    canvas.ellipse(Double(left + 9), Double(ground - 1), 10, 1.5, "N")
-    canvas.ring(Double(left + 9), Double(top + 3), 11 + Double((t / 8) % 3), 9, "Z")
+    drawMeditation(scene, on: &canvas, left: left, top: top)
   case .headphones:
     canvas.fill((left - 6)...(left + 24), ground...(ground + 1), (t / 8) % 2 == 0 ? "N" : "H")
     canvas.stamp(["DDD", "DZD", "DDD"], left + 24, ground - 5)
   case .rubik:
-    let solved = finale
-    for row in 0..<3 {
-      for col in 0..<3 {
-        let color = solved ? Character("V") : rubikColors[(scramble(scene.variant + t / 18, row * 3 + col)) % rubikColors.count]
-        canvas.fill((left + 6 + col * 3)...(left + 7 + col * 3), (top + 4 + row * 2)...(top + 5 + row * 2), color)
-      }
-    }
+    canvas.stamp(rubikArt(scene.variant, t), left + rubikCol, top + rubikRow(t))
   case .chess:
     canvas.fill((left + 18)...(left + 35), (ground - 2)...(ground - 1), "W")
     for row in 0..<2 { for col in 0..<6 {
@@ -208,18 +195,9 @@ func drawExtraProp(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int)
       canvas.stamp(rabbit ? ["C.C", "CCC", "CEC"] : [".C.", "CCC", "C.C"], left + 23, ground - 9 - min(4, (t - 110) / 8))
     }
   case .photo:
-    canvas.stamp(cameraArt, left + 6, top + 3)
-    canvas.fill((left + 12)...(left + 17), (top + 7)...(top + 7), "O")
-    if t % 90 >= 70 && t % 90 < 75 {
-      for k in 1...8 {
-        let a = Double(k) * .pi / 4
-        canvas.line(left + 20, top + 3, left + 20 + Int(cos(a) * 10), top + 3 + Int(sin(a) * 8), "X")
-      }
-    }
+    drawPhoto(scene, on: &canvas, left: left, top: top)
   case .origami:
-    let fold = min(3, t / 70)
-    let arts = [["CCCCCCC", "CCCCCC.", "CCCCC.."], ["...C...", "..CCC..", ".CCCCC."], ["C...C", ".C.C.", "..C.."], ["C...C", ".CCC.", "..C..", "..C.."]]
-    canvas.stamp(arts[fold], left + 6, ground - 7)
+    canvas.stamp(origamiArt(t), left + 6, ground - 7)
   case .knit:
     // The finished part grows to the right, in wide stripes with a fringe at the end.
     let length = min(18, 4 + t / 14)
@@ -284,12 +262,7 @@ func drawExtraProp(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int)
     canvas.line(left + 25, ground - 9, left + 25, ground - 14, "W")
     canvas.stamp(["RRR", "RR."], left + 26, ground - 14)
   case .dj:
-    canvas.fill((left + 18)...(left + 37), (ground - 6)...(ground - 2), "D")
-    for cx in [left + 23, left + 32] {
-      canvas.ring(Double(cx), Double(ground - 4), 3, 2, "Z")
-      canvas.set(cx + (t / 5) % 3 - 1, ground - 4, "X")
-    }
-    canvas.fill((left + 26)...(left + 28), (ground - 5)...(ground - 3), (t / 6) % 2 == 0 ? "V" : "H")
+    drawDJ(scene, on: &canvas, left: left, top: top)
   case .robot:
     let built = min(4, 1 + t / 65)
     let x = left + 25
@@ -305,8 +278,8 @@ extension Pet {
   func emitExtra(_ activity: Activity, _ t: Int) {
     func random(_ range: ClosedRange<CGFloat>) -> CGFloat { CGFloat.random(in: range) }
     switch activity {
-    case .paint where t % 32 == 0:
-      fx([["H"], ["Z"], ["V"], ["Y"]].randomElement()!, 25, 1, random(-0.2...0.2), -0.2, 14)
+    case .paint where t >= paintingDone && t % 8 == 0:
+      fx(sparkleArt, random(20...34), random(-7...4), 0, -0.08, 14)
     case .water where t % 80 < 55 && t % 5 == 0:
       fx(["Z"], 22, 5, random(0.1...0.3), 0.45, 16)
     case .telescope where t % 45 == 0:
@@ -314,13 +287,16 @@ extension Pet {
     case .cook where t % 12 == 0:
       fx(steamArt, random(22...28), 1, random(-0.05...0.05), -0.22, 24)
     case .meditate where t % 18 == 0:
-      fx(sparkleArt, random(-2...20), random(-7...8), 0, -0.08, 16)
+      fx(sparkleArt, random(-5...22), random(-9...4), 0, -0.08, 16)
+      fx(["L"], 26, 3, random(-0.05...0.05), -0.2, 40)
     case .headphones where t % 18 == 0, .dj where t % 18 == 0:
       fx(noteArt, random(-5...28), random(-5...4), random(-0.1...0.1), -0.25, 28)
     case .magic where t > 95 && t % 5 == 0:
       fx(sparkleArt, random(18...30), random(-8...5), random(-0.2...0.2), -0.15, 16)
-    case .photo where t % 90 == 72:
-      for _ in 0..<8 { fx(["X"], 20, -2, random(-0.8...0.8), random(-0.7...0.7), 10) }
+    case .photo where t == photoFlash:
+      for _ in 0..<8 { fx(["X"], 4, 1, random(-0.8...0.8), random(-0.7...0.7), 10) }
+    case .rubik where t >= rubikSolved && t % 6 == 0:
+      fx(sparkleArt, random(16...32), random(-12...6), 0, -0.08, 14)
     case .knit where t % 25 == 0:
       fx([Bool.random() ? "H" : "N"], random(10...30), 10, random(-0.2...0.2), 0.1, 12)
     case .kite where t % 16 == 0:

@@ -26,6 +26,8 @@ enum Main {
     case "--preview": writePreview(to: value)
     case "--preview-moments": writeMomentPreview(to: value)
     case "--preview-activities": writeActivityPreview(to: value)
+    case "--catalog": writeCatalog(to: value)
+    case "--preview-scene": writeScenePreview(to: value)
     case "--preview-change": writeChangePreview(to: value)
     case "--preview-chat": writeChatPreview(to: value)
     case "--preview-windows": writeWindowPreview(to: value)

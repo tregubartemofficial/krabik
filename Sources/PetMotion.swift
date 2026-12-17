@@ -49,7 +49,8 @@ extension Pet {
       emitStyle(style, ticks)
       // A worn scarf would blend with the one being knitted.
       let hidesScarf = scene.prop == .knit && style.accessory == .scarf
-      scene.accessory = hidesScarf ? .none : style.accessory
+      // Headphones of a DJ stay on, whatever the style is.
+      if scene.accessory == .none && !hidesScarf { scene.accessory = style.accessory }
     } else {
       scene.accessory = ambientAccessory()
     }
