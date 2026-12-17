@@ -124,7 +124,25 @@ func writeChangePreview(to path: String) {
   sheet(shots, columns: 6, to: path)
 }
 
-
+/// Every second frame of the scarf: put on and taken off by hand, then with busy hands.
+/// Run: ClaudePet --preview-scarf out.png
+func writeScarfPreview(to path: String) {
+  var shots: [Canvas] = []
+  for isFree in [true, false] {
+    var scarf = Scarf()
+    var transition = Transition()
+    var dropped: Scene?
+    for i in 0..<96 {
+      var scene = Scene()
+      if isFree { scarf.pose(&scene) }
+      scene = transition.apply(scene, kind: .idle, dropped: &dropped)
+      scarf.step(wanted: i < 64, isFree: isFree, canStart: true)
+      scene.scarf = scarf
+      if i % 2 == 0 { shots.append(render(scene)) }
+    }
+  }
+  sheet(shots, columns: 8, to: path)
+}
 
 func writePreview(to path: String) {
   let pet = Pet(progress: Progress(store: nil))

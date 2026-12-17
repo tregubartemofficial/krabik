@@ -96,6 +96,7 @@ private func film(
     // The hat of the night and the scarf of the winter would be on every picture.
     if scene.prop == nil && scene.moment == nil { scene.accessory = .none }
     scene.worn = .none
+    scene.scarf = Scarf()
     var canvas = render(scene)
     if let point {
       canvas.stamp(

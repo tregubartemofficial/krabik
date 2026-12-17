@@ -102,6 +102,7 @@ final class Pet {
   var momentAim = 0
   var momentAimUp = false
   var style = Style()
+  var scarf = Scarf()
   var seed = 0
   var nextMicro = 600
   var nextRare = 0

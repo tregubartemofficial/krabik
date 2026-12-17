@@ -37,6 +37,7 @@ shoot() {
 shoot poses --preview
 shoot activities --preview-activities
 shoot change --preview-change
+shoot scarf --preview-scarf
 shoot windows --preview-windows
 shoot toys --preview-toys
 shoot run --preview-run

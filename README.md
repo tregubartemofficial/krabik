@@ -57,6 +57,7 @@ it again.
 | `Reading.swift`        | The big book and the page under the magnifier      |
 | `Catalog.swift`        | Pictures of all animations                         |
 | `Carry.swift`          | Taking things out from behind the back, and hiding them there |
+| `Scarf.swift`          | Putting the scarf on and taking it off             |
 | `Spaces.swift`         | Keeps the windows on every desktop                 |
 | `Muted.swift`          | Switching scenes off                               |
 | `Moods.swift`          | Emotions                                           |
@@ -174,6 +175,7 @@ Time counts while the pet is running and is kept between launches.
 `defaults delete ClaudePet`.
 
 Things the pet holds, such as the skateboard, the hookah, the guitar or the magnifier, come out from behind its back and go back there.
+The winter scarf does too: the pet pulls it over the head and throws the loose end over. With busy hands it just winds itself on.
 
 Activities have persistent random variations: most of a skateboard ride is calm, with a rare ollie, kickflip, shove-it, manual or fall, coffee can spill,
 the laptop can succeed or smoke, fishing catches several surprises, and other scenes have alternate endings.

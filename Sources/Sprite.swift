@@ -125,6 +125,8 @@ struct Scene {
   /// 0...1: how much of the props is visible while one scene changes into another.
   var reveal = 1.0
   var worn: Accessory = .none
+  /// The scarf on its way to the neck, or already there.
+  var scarf = Scarf()
 }
 
 struct Canvas: Equatable {
@@ -262,7 +264,7 @@ func render(_ scene: Scene) -> Canvas {
     let left = mascotLeft + scene.shift
     let top = groundRow - 12 + scene.legs.sink - scene.lift + scene.drop
     if let item = carriedItem(scene, left: left, top: top) {
-      // The hat and the scarf still change in place, only the thing in the hand travels.
+      // The hat still changes in place, only the thing in the hand travels.
       var dressed = scene.bare
       dressed.accessory = scene.accessory
       var canvas = blend(render(scene.bare), render(dressed), reveal: scene.reveal)
@@ -278,6 +280,7 @@ func render(_ scene: Scene) -> Canvas {
   let top = groundRow - 12 + scene.legs.sink - scene.lift + scene.drop
   drawMascot(scene, on: &canvas, left: left, top: top)
   if !scene.hidden { drawAccessory(scene.accessory, on: &canvas, left: left, top: top - scene.stretch, turn: scene.turn) }
+  if !scene.hidden { scene.scarf.draw(on: &canvas, left: left, top: top - scene.stretch) }
   if scene.lean != 0 { canvas.tilt(scene.lean, pivot: top + 4) }
   if scene.moon { canvas.stamp(moonArt, 2, 1) }
 

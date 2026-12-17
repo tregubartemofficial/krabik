@@ -87,10 +87,12 @@ extension Pet {
     }
 
     scene.flicker = ticks / 2
+    poseScarf(&scene)
     let wasLeaving = transition.leaving > 0
     var dropped: Scene?
     scene = transition.apply(scene, kind: kind(of: scene), dropped: &dropped)
     if let dropped { scatter(dropped) }
+    stepScarf(&scene)
     if transition.leaving > 0 && !wasLeaving {
       // Take a breath after a scene before walking on.
       walking = false
