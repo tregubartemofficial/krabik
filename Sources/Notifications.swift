@@ -1,11 +1,24 @@
+import Cocoa
 import UserNotifications
 
 final class Notifications: NSObject, UNUserNotificationCenterDelegate {
   private let center = UNUserNotificationCenter.current()
   private(set) var isAllowed = false
 
+  private(set) var isDenied = false
+
   func start() {
     center.delegate = self
+    refresh()
+  }
+
+  /// macOS shows its question only once. After a "no" only System Settings can change it.
+  func ask(isQuiet: Bool = false) {
+    if isDenied && !isQuiet {
+      let page = "x-apple.systempreferences:com.apple.Notifications-Settings.extension"
+      NSWorkspace.shared.open(URL(string: page)!)
+      return
+    }
     center.requestAuthorization(options: [.alert, .sound]) { [weak self] allowed, _ in
       DispatchQueue.main.async { self?.isAllowed = allowed }
     }
@@ -14,7 +27,11 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
   func refresh() {
     center.getNotificationSettings { [weak self] settings in
       let allowed = settings.authorizationStatus == .authorized && settings.alertSetting == .enabled
-      DispatchQueue.main.async { self?.isAllowed = allowed }
+      let denied = settings.authorizationStatus == .denied
+      DispatchQueue.main.async {
+        self?.isAllowed = allowed
+        self?.isDenied = denied
+      }
     }
   }
 

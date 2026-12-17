@@ -58,6 +58,16 @@ final class Meetings {
 
   var isAllowed: Bool { EKEventStore.authorizationStatus(for: .event) == .fullAccess }
 
+  /// For a button: asks, or opens System Settings when macOS would not show its question again.
+  func askNow() {
+    didAsk = false
+    if EKEventStore.authorizationStatus(for: .event) == .notDetermined {
+      ask()
+    } else {
+      Meetings.openSystemSettings()
+    }
+  }
+
   /// Asks for access once per start, if the user has not answered yet.
   func ask() {
     guard !didAsk, EKEventStore.authorizationStatus(for: .event) == .notDetermined else { return }
@@ -154,9 +164,9 @@ final class Meetings {
 
 extension AppDelegate {
   func checkMeetings(_ seconds: Int) {
-    // The tour comes first, so a new user does not start with a system question.
-    guard Settings.watchMeetings, Settings.didTour else { return }
-    if seconds % 30 == 1 { meetings.ask() }
+    guard Settings.watchMeetings else { return }
+    // On the first start the tour has a button for it, so nobody gets a question out of nowhere.
+    if seconds % 30 == 1, !isFirstStart { meetings.ask() }
     if seconds % 300 == 2 { meetings.sync() }
     if seconds % 30 == 3 { meetings.refresh() }
     for alert in meetings.due(meetings.list, now: Date()) { chat.announce(alert.news) }
@@ -171,7 +181,7 @@ extension AppDelegate {
     guard meetings.isAllowed else {
       return [
         caption("I need access to your calendar"),
-        ActionItem("Open System Settings...") { Meetings.openSystemSettings() },
+        ActionItem("Allow calendar...") { [meetings] in meetings.askNow() },
       ]
     }
     guard !meetings.list.isEmpty else { return [caption("No meetings in the next 24 hours")] }

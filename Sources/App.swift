@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   var tour: Tour?
   var settingsWindow: SettingsWindow?
   var hookProblem: String?
+  var isFirstStart = false
   var hiddenUntil: Date?
   var callSeconds = 0
   var videos = VideoWatcher()
@@ -54,7 +55,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   func applicationDidFinishLaunching(_ notification: Notification) {
     Settings.muteOffAtFirst()
     events.prepare()
-    if Settings.macNotifications { notifications.start() }
+    isFirstStart = !Settings.didTour
+    notifications.start()
+    if Settings.macNotifications && !isFirstStart { notifications.ask(isQuiet: true) }
     chat.isQuiet = { [weak self] in self?.isQuiet ?? false }
     chat.isHidden = { [weak self] in self?.isHidden ?? false }
     chat.limits = { [limits] in limits.summary }

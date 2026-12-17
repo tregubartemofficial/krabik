@@ -228,6 +228,28 @@ extension AppDelegate {
           Tour.Action(title: "Choose repositories") { [weak self] in self?.chooseRepositories() },
         ]),
       Tour.Page(
+        title: "Two small permissions",
+        text: "Notifications: I tell you when Claude Code is finished, even when you don't look at "
+          + "me.\n\nCalendar: I remind you of a meeting 10 minutes before and give you the link to "
+          + "join. I only read it, and it stays on this Mac.\n\nPress a button and macOS asks you. "
+          + "You can also skip this.",
+        scene: moodScene(.reminding, t: 20, speaking: false),
+        status: { [notifications, meetings] in
+          notifications.refresh()
+          let news = notifications.isAllowed ? "✅ allowed" : notifications.isDenied ? "off" : "not yet"
+          return "Notifications: \(news)   Calendar: \(meetings.isAllowed ? "✅ allowed" : "not yet")"
+        },
+        actions: [
+          Tour.Action(title: "Allow notifications") { [weak self] in
+            Settings.macNotifications = true
+            self?.notifications.ask()
+          },
+          Tour.Action(title: "Allow calendar") { [weak self] in
+            Settings.watchMeetings = true
+            self?.meetings.askNow()
+          },
+        ]),
+      Tour.Page(
         title: "I look after you too",
         text: "Tell me a little about your day and I will remind you to drink water and to move. "
           + "I stay quiet in calls and while you are away.\n\nYour data stays on this Mac. With a "

@@ -24,6 +24,7 @@ The first start opens a short tour. It has a button for each connection, and all
 | **Connect Claude** | Installs Claude Code if it is missing and signs you in, in the browser. For chat and limits |
 | **Connect**        | Adds hooks to Claude Code, so the pet knows what it is doing                              |
 | **Connect GitHub** | Installs the GitHub CLI if it is missing and signs you in, in the browser                 |
+| **Allow**          | Notifications when Claude Code is finished, and the calendar for meeting reminders        |
 
 The sign-ins run in a Terminal window, so you see every step. The pet never gets your passwords or tokens.
 🐾 → **Welcome tour...** opens the tour again.

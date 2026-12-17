@@ -126,7 +126,7 @@ extension AppDelegate {
 
   func setMacNotifications(_ on: Bool) {
     Settings.macNotifications = on
-    if on { notifications.start() }
+    if on { notifications.ask() }
   }
 
   func forgetFacts() {
@@ -251,7 +251,7 @@ private struct GeneralPage: View {
         isOn: model.bind(Settings.watchMeetings) { Settings.watchMeetings = $0 })
       if Settings.watchMeetings && !app.meetings.isAllowed {
         LabeledContent("No access to your calendar yet") {
-          Button("Open System Settings...") { Meetings.openSystemSettings() }
+          Button("Allow...") { app.meetings.askNow() }
         }
       }
       Switch(
