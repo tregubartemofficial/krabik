@@ -4,8 +4,6 @@ A small pixel-art pet that lives above the Dock of your Mac. It walks, plays the
 acts out what Claude Code is doing. It tells you when Claude is finished or waits for you, when CI breaks, and when a
 meeting starts. You can also just talk to it.
 
-![Some of its activities](docs/animations/1-activities.png)
-
 ## Install
 
 Needs macOS 14 or newer, Apple Silicon or Intel. Paste this into Terminal:
