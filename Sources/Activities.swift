@@ -172,17 +172,47 @@ func fishCatch(_ seed: Int, _ t: Int) -> Catch {
 private let finaleLength = 100
 func finale(_ activity: Activity, _ t: Int) -> Int { t - (activity.duration - finaleLength) }
 
-/// A laptop seen from the side: the base lies on the ground and the lid leans away from the pet.
+/// A laptop beside the pet: the base lies on the ground and the screen faces the viewer,
+/// so the code being written can be seen. `glow` paints the finished screen in one color.
 func drawSideLaptop(
   on canvas: inout Canvas, left: Int, side: Int, t: Int, glow: Character? = nil
 ) {
   func column(_ c: Int) -> Int { side > 0 ? left + c : left + 17 - c }
-  for c in 18...24 { canvas.set(column(c), groundRow - 1, "L") }
-  let colors: [Character] = ["V", "Z", "C", "N"]
-  for r in 0..<6 {
-    canvas.set(column(25 + r * 3 / 5), groundRow - 2 - r, "L")
-    if r > 0 && r < 5 {
-      canvas.set(column(24 + r * 3 / 5), groundRow - 2 - r, glow ?? colors[(t / 5 + r) % 4])
+  for c in 18...31 {
+    canvas.set(column(c), groundRow - 2, "L")
+    canvas.set(column(c), groundRow - 1, "D")
+  }
+  for c in [19, 21, 23] where glow == nil && (t / 3 + c) % 4 == 0 { canvas.set(column(c), groundRow - 2, "G") }
+  let top = groundRow - 11
+  for r in 0...8 {
+    for c in 21...31 {
+      let isEdge = r == 0 || r == 8 || c == 21 || c == 31
+      canvas.set(column(c), top + r, isEdge ? glow ?? "D" : glow == "D" ? "D" : "K")
+    }
+  }
+  // A finished screen is left empty for the sign of how it went.
+  if glow != nil { return }
+  // Lines of code appear as it types; once the screen is full they scroll up.
+  let widths = [5, 3, 7, 4, 6, 2, 5, 7, 3, 6]
+  let indents = [0, 1, 1, 2, 1, 0, 1, 2, 2, 0]
+  let colors: [Character] = ["N", "Z", "V", "Y", "Z", "N", "V", "Z", "Y", "V"]
+  let typed = t / 3
+  var line = 0
+  var left = typed
+  while left > widths[line % widths.count] + 2 {
+    left -= widths[line % widths.count] + 2
+    line += 1
+  }
+  let first = max(0, line - 5)
+  for row in 0...min(5, line) {
+    let n = first + row
+    let w = n == line ? min(left, widths[n % widths.count]) : widths[n % widths.count]
+    let start = 23 + indents[n % indents.count]
+    for k in 0..<w where start + k <= 29 {
+      canvas.set(column(start + k), top + 2 + row, colors[n % colors.count])
+    }
+    if n == line && (t / 10) % 2 == 0 {
+      canvas.set(column(min(29, start + w)), top + 2 + row, "X")
     }
   }
 }
@@ -538,22 +568,24 @@ func drawProp(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int) {
       on: &canvas, left: left - scene.shift, side: side, t: t,
       glow: f < 0 ? nil : isBroken ? "D" : kind == 1 ? "R" : kind == 2 ? "Z" : "V")
     if f >= 0 {
-      let center = (side > 0 ? left + 24 : left - 7) - scene.shift
+      // The middle of the screen.
+      let center = (side > 0 ? left + 26 : left - 9) - scene.shift
       switch kind {
-      case 0: canvas.stamp(["....V", "V..V.", ".VV.."], center, ground - 12)
+      case 0: canvas.stamp(["....V", "V..V.", ".VV.."], center - 2, ground - 8)
+      case 1: canvas.stamp(["R...R", ".R.R.", "..R..", ".R.R.", "R...R"], center - 2, ground - 9)
       case 2:
         let spin = [(0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (1, 2), (0, 2), (0, 1)]
         for tail in 0..<4 {
           let (dx, dy) = spin[(t / 3 + tail) % 8]
-          canvas.set(center + dx, ground - 11 + dy, tail == 3 ? "C" : "G")
+          canvas.set(center - 1 + dx, ground - 8 + dy, tail == 3 ? "C" : "G")
         }
       case 3 where f >= 14 && f < 30:
         let radius = Double(f - 14) * 0.5 + 1
-        canvas.ellipse(Double(center), Double(ground - 4), radius * 1.4, radius, "R")
-        canvas.ellipse(Double(center), Double(ground - 4), radius, radius * 0.7, "F")
-        canvas.ellipse(Double(center), Double(ground - 4), radius * 0.5, radius * 0.4, "Y")
+        canvas.ellipse(Double(center), Double(ground - 7), radius * 1.4, radius, "R")
+        canvas.ellipse(Double(center), Double(ground - 7), radius, radius * 0.7, "F")
+        canvas.ellipse(Double(center), Double(ground - 7), radius * 0.5, radius * 0.4, "Y")
       case 3 where f >= 30 && f < 80:
-        canvas.stamp((t / 4) % 2 == 0 ? [".F.", "FYF"] : ["F.F", ".Y."], center - 1, ground - 4)
+        canvas.stamp((t / 4) % 2 == 0 ? [".F.", "FYF"] : ["F.F", ".Y."], center - 1, ground - 8)
       default: break
       }
     }
