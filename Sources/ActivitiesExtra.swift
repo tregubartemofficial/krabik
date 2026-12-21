@@ -102,18 +102,6 @@ func extraScene(_ activity: Activity, t: Int, dir: CGFloat, seed: Int) -> Scene 
     s.lookY = -1
     s.rightArm = .up
     s.legs = (t / 18) % 2 == 0 ? .stepA : .stepB
-  case .treasure:
-    let phase = t * 3 / max(1, activity.duration)
-    if phase == 0 {
-      s.legs = (t / 6) % 2 == 0 ? .stepA : .stepB
-      s.lookY = 1
-    } else if phase == 1 {
-      s.lookX = 1; s.lookY = 1
-      s.rightArm = (t / 7) % 2 == 0 ? .up : .side
-    } else {
-      s.leftArm = .up; s.rightArm = .up; s.eyes = .happy
-      s.lift = lift(t % 24, from: 0, length: 16, height: 3)
-    }
   case .flower:
     s.legs = .short
     s.lookX = 1
@@ -240,14 +228,6 @@ func drawExtraProp(_ scene: Scene, on canvas: inout Canvas, left: Int, top: Int)
     canvas.stamp(side > 0 ? ["..H..", ".HHH.", "HHHHH", ".HHH.", "..H.."] : ["..Z..", ".ZZZ.", "ZZZZZ", ".ZZZ.", "..Z.."], kx - 2, ky)
     canvas.set(kx, ky + 6, "Y")
     canvas.set(kx + side * 2, ky + 8, "Y")
-  case .treasure:
-    canvas.stamp(["WWWWWWWW", "WYYWWYYW", "WWWYYWWW", "DDDDDDDD"], left + 23, ground - 5)
-    if t < activity.duration * 2 / 3 {
-      canvas.line(left + 16, top + 2, left + 27, ground - 3, "W")
-      canvas.stamp([".DDD.", "DDDDD"], left + 25, ground - 3)
-    } else {
-      canvas.stamp(["Y.Y.Y", ".YYY.", "Y.Y.Y"], left + 24, ground - 11)
-    }
   case .flower:
     let height = min(10, 1 + t / 35)
     canvas.fill((left + 27)...(left + 27), (ground - height)...(ground - 1), "V")
@@ -301,8 +281,6 @@ extension Pet {
       fx([Bool.random() ? "H" : "N"], random(10...30), 10, random(-0.2...0.2), 0.1, 12)
     case .kite where t % 16 == 0:
       fx(["L", ".L"], random(17...34), random(-11...2), random(-0.4 ... -0.1), 0.05, 14)
-    case .treasure where t > activity.duration * 2 / 3 && t % 5 == 0:
-      fx(["Y"], random(20...31), random(-2...8), random(-0.4...0.4), random(-0.6 ... -0.2), 18)
     case .flower where t > 240 && t % 15 == 0:
       fx(sparkleArt, random(20...30), random(-8...5), 0, -0.08, 14)
     case .sandcastle where t % 22 == 0:

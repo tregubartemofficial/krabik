@@ -29,7 +29,6 @@ enum Activity: String, CaseIterable {
   case picnic = "Picnic"
   case hammock = "Hammock"
   case kite = "Fly a kite"
-  case treasure = "Treasure hunt"
   case flower = "Plant a flower"
   case sandcastle = "Sandcastle"
   case dj = "DJ set"
@@ -49,7 +48,7 @@ enum Activity: String, CaseIterable {
     switch self {
     case .skate: return skateDuration
     case .hookah: return 540
-    case .cake, .knit, .sandcastle, .treasure, .rubik, .magic: return 360
+    case .cake, .knit, .sandcastle, .rubik, .magic: return 360
     default: return 300
     }
   }
@@ -68,7 +67,7 @@ extension Activity {
   var group: ActivityGroup {
     switch self {
     case .skate, .ball, .weights, .bubbles, .kite, .rubik, .chess, .magic: return .play
-    case .umbrella, .campfire, .fishing, .telescope, .picnic, .hammock, .treasure, .sandcastle:
+    case .umbrella, .campfire, .fishing, .telescope, .picnic, .hammock, .sandcastle:
       return .outdoors
     case .coffee, .hookah, .cake, .cook, .read, .meditate: return .rest
     case .laptop, .paint, .photo, .origami, .knit, .water, .flower, .robot: return .making

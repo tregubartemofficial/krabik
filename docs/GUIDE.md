@@ -100,7 +100,7 @@ Grabbing or clicking the pet interrupts it.
 | 85-105 min      | Reading, painting, watering a plant, telescope, cooking noodles |
 | 110-130 min     | Meditation, headphone disco, Rubik's cube, chess, magic trick |
 | 135-155 min     | Photography, origami, knitting, picnic, hammock |
-| 160-185 min     | Kite, treasure hunt, planting a flower, sandcastle, DJ set, robot |
+| 160-180 min     | Kite, planting a flower, sandcastle, DJ set, robot |
 
 Every animation with its name, as pictures: [activities](animations/1-activities.png),
 [little habits](animations/2-little-habits.png), [cursor games](animations/3-cursor-games.png),

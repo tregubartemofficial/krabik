@@ -127,7 +127,8 @@ func codeScene(_ m: Moment, _ c: MomentCtx) -> Scene {
   case .readFile: s = readFileScene(t)
   case .search:
     s.rightArm = .hidden
-    s.lookX = Int((sin(Double(t) * 0.08) * 1.4).rounded())
+    s.lookX = 1
+    s.lookY = 1
     if t > 100 { s.eyes = .happy }
   case .writeCode:
     s.legs = .crouch
@@ -269,14 +270,14 @@ func drawCode(
   switch m {
   case .readFile: drawReadFile(s, on: &canvas, left: left)
   case .search:
-    let sway = sin(Double(t) * 0.08)
-    let cx = Double(left) + 8.5 + sway * 5
-    canvas.line(Int(cx) + 3, top + 6, left + 16, top + 8, "W")
-    canvas.ellipse(cx, Double(top + 3), 3.4, 3.4, "Z")
-    canvas.ring(cx, Double(top + 3), 3.6, 3.6, "D")
-    canvas.set(Int(cx) - 1, top + 2, "X")
-    if t > 100 { canvas.stamp(sparkleArt, left + 8, top - 8) } else if t % 60 < 40 {
-      canvas.stamp(questionArt, left + 7 + Int(sway * 3), top - 8)
+    // Held out in front, the lens sweeps slowly over the ground.
+    let sway = t > 100 ? 0 : [0, 1, 0, -1][(t / 20) % 4]
+    let cx = left + 25 + sway * 2
+    let cy = ground - 5
+    canvas.line(left + 17, top + 7, cx - 2, cy - 2, "W")
+    canvas.stamp(Array(magnifierArt.prefix(7)), cx - 3, cy - 3)
+    if t > 100 { canvas.stamp(sparkleArt, cx - 1, cy - 11) } else if t % 60 < 40 {
+      canvas.stamp(questionArt, left + 7, top - 8)
     }
   case .writeCode:
     drawSideLaptop(on: &canvas, left: left, side: 1, t: t, glow: t > 140 ? "V" : nil)
