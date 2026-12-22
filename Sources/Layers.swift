@@ -181,6 +181,16 @@ extension Canvas {
   }
 }
 
+/// A hard hat: light from the left, a ridge along the middle, and a brim wider than the head.
+private let helmetArt = [
+  ".....hYYg.....",
+  "...hYhYYgYg...",
+  "..hYYhYYgYYg..",
+  "..YYYhYYgYYg..",
+  "hhYYYYYYYYYYYg",
+  "..gggggggggg..",
+]
+
 func drawAccessory(
   _ accessory: Accessory, on canvas: inout Canvas, left: Int, top: Int, turn: Int
 ) {
@@ -211,7 +221,7 @@ func drawAccessory(
   case .detective:
     canvas.overlay(["...WWWWWW...", "...WPPPPW...", "WWWWWWWWWWWWWW"], left + 3, top - 3)
   case .helmet:
-    canvas.overlay(["..YYYYYY..", ".YYYYYYYY.", "YYYYYYYYYYYY"], left + 3, top - 2)
+    canvas.overlay(helmetArt, left + 2, top - 4)
   case .cup:
     canvas.stamp(["MMM.", "MMMM", "MMM.", "MMM."], left - 3, top + 3)
   case .pencil:

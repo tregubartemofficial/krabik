@@ -68,6 +68,9 @@ let palette: [Character: NSColor] = [
   "d": NSColor(srgbRed: 0.26, green: 0.15, blue: 0.2, alpha: 1),
   "e": NSColor(srgbRed: 0.55, green: 0.62, blue: 0.73, alpha: 1),
   "f": NSColor(srgbRed: 0.24, green: 0.28, blue: 0.42, alpha: 1),
+  // The hard hat: its shadow and its shine.
+  "g": NSColor(srgbRed: 0.85, green: 0.52, blue: 0.08, alpha: 1),
+  "h": NSColor(srgbRed: 1.0, green: 0.88, blue: 0.5, alpha: 1),
   "K": NSColor(srgbRed: 0.1, green: 0.1, blue: 0.2, alpha: 1),
 ]
 

@@ -11,6 +11,7 @@ Each version needs a section here: it is shown in the update window and on the r
 - The bubble with Allow and Deny goes away when a command that you allowed in Claude Code itself is done.
 - The tip about a full chat knows the context window of the model, so it no longer comes too early.
 - Chats that were closed or stopped with Esc no longer look busy for hours.
+- A new hard hat for building, with a ridge, a brim and some shine.
 - Accessibility: the pet follows Reduce motion of macOS, and works with VoiceOver.
 
 ## 2.1.1
