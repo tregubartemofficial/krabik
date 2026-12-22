@@ -112,6 +112,7 @@ final class ClaudeSessionTests: FolderTestCase {
     XCTAssertEqual(ChatStatus.several.pick(chats).count, 2)
     XCTAssertEqual(ChatStatus.several.pick(Array(chats.dropFirst())).count, 0)
     XCTAssertEqual(ChatStatus.always.pick(Array(chats.dropFirst())).count, 1)
+    XCTAssertEqual(ChatStatus.hover.pick(Array(chats.dropFirst())).count, 1)
     XCTAssertEqual(ChatStatus.never.pick(chats).count, 0)
   }
 }

@@ -4,7 +4,7 @@ Each version needs a section here: it is shown in the update window and on the r
 
 ## 2.2.0
 
-- See what each Claude Code chat does and for how long, in a small bubble above the pet when two or more work.
+- See what each Claude Code chat does and for how long, in a small bubble: keep the cursor on the pet for a moment.
 - Answers in the chat appear while Claude is still writing them.
 - GitHub: the pet tells you when your pull request is approved, needs changes or gets a conflict.
 - Allow and Deny also work for Claude Code in a terminal, and for npm, yarn, bun, swift, cargo and go.

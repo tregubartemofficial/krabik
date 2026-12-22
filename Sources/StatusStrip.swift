@@ -3,6 +3,7 @@ import Cocoa
 // What the Claude Code chats do right now, in a small sign above the pet.
 
 enum ChatStatus: String, CaseIterable {
+  case hover = "When the cursor is on the pet"
   case several = "When two or more work"
   case always = "When any works"
   case never = "Never"
@@ -12,7 +13,7 @@ enum ChatStatus: String, CaseIterable {
     let active = sessions.filter { $0.state == .waiting || $0.state == .working }
     switch self {
     case .several: return active.count > 1 ? active : []
-    case .always: return active
+    case .always, .hover: return active
     case .never: return []
     }
   }
@@ -26,6 +27,12 @@ final class StatusStrip {
   let bubble = BubbleView()
   let view = StatusView()
   private let pet: Pet
+  /// Steps, 30 a second. The cursor often only passes over the pet, so the sign waits a little.
+  static let hoverSteps = 8
+  /// Enough to bring the cursor from the pet to a line of the sign.
+  static let lingerSteps = 20
+  private var hovered = 0
+  private var linger = 0
   private var titles: [String: (text: String, at: Double)] = [:]
 
   init(pet: Pet) {
@@ -79,11 +86,13 @@ final class StatusStrip {
   }
 
   /// Every step: the sign follows the pet, and gives way to the bubble and to everything in the air.
-  func place(isAllowed: Bool) {
+  /// With `onHover` it is there only while the cursor is on the pet or on the sign itself.
+  func place(isAllowed: Bool, onHover: Bool = false) {
+    let isCalled = followCursor()
     let isCalm =
       !pet.dragging && pet.cactus == nil && pet.roaming.leap == nil && pet.roaming.hide == nil
       && pet.y <= pet.floor + 0.5
-    guard isAllowed, isCalm, !view.rows.isEmpty, pet.window.isVisible else {
+    guard isAllowed, isCalled || !onHover, isCalm, !view.rows.isEmpty, pet.window.isVisible else {
       if panel.isVisible { panel.orderOut(nil) }
       return
     }
@@ -99,6 +108,19 @@ final class StatusStrip {
     bubble.tailX = max(24, min(size.width - 24, center - origin.x))
     if panel.frame.origin != origin { panel.setFrameOrigin(origin) }
     if !panel.isVisible { panel.orderFrontRegardless() }
+  }
+
+  /// Whether the cursor asks for the sign.
+  private func followCursor() -> Bool {
+    let body = NSRect(x: pet.x, y: pet.y, width: pet.width, height: pet.height)
+    hovered = body.contains(pet.cursor) ? hovered + 1 : 0
+    let isOnSign = panel.isVisible && panel.frame.contains(pet.cursor)
+    if hovered >= StatusStrip.hoverSteps || isOnSign {
+      linger = StatusStrip.lingerSteps
+    } else if linger > 0 {
+      linger -= 1
+    }
+    return linger > 0
   }
 }
 

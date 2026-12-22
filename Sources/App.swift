@@ -90,7 +90,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
           idleSeconds: CGEventSource.secondsSinceLastEventType(
             .combinedSessionState, eventType: anyInput))
         self.chat.tick()
-        self.statusStrip.place(isAllowed: !self.chat.isOpen)
+        self.statusStrip.place(
+          isAllowed: !self.chat.isOpen, onHover: Settings.chatStatus == .hover)
         self.ticks += 1
         if self.ticks % 30 == 0 { self.everySecond() }
         return self.pet.isSmooth && (Settings.frameMode == .smooth || self.pet.needsInBetween)

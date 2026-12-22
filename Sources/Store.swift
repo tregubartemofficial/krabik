@@ -153,7 +153,7 @@ enum Settings {
     set { defaults.set(newValue.rawValue, forKey: "motion") }
   }
   static var chatStatus: ChatStatus {
-    get { defaults.string(forKey: "chatStatus").flatMap(ChatStatus.init) ?? .several }
+    get { defaults.string(forKey: "chatStatus").flatMap(ChatStatus.init) ?? .hover }
     set { defaults.set(newValue.rawValue, forKey: "chatStatus") }
   }
   /// Unlike the other switches it starts as false: the tour opens once.

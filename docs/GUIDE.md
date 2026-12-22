@@ -27,6 +27,7 @@ Everything the pet does. To install it, see the [README](../README.md).
 | --------------------------------------- | ------------------------------------------------------------- |
 | Move the cursor nearby                  | Eyes follow it                                                |
 | Rub the cursor over the pet (no button) | Happy eyes and hearts                                         |
+| Keep the cursor on the pet              | Shows what the Claude Code chats do                           |
 | Click                                   | Jump                                                          |
 | Right-click                             | Choose a toy to throw                                         |
 | Double-click                            | Dance with notes                                              |
@@ -174,10 +175,10 @@ The ECC plugin sends its own notifications, which open Script Editor when clicke
 - Safe list (`Permissions.swift`): lint, typecheck, test, build and format scripts of pnpm, npm, yarn and bun; swift
   test and build; cargo test, build, check, clippy and fmt; go test, build and vet; git status, diff, log, show; ls; small edits inside the project; reading a file; web search and https pages. Never: names that
   look like secrets, `.git`, `.github`, `.claude`, `.husky`, `package.json`, `Cargo.toml` and similar files, shell scripts, pipes or redirects.
-- **Chats above the pet:** when two or more chats work, a small bubble shows what each one does and for how long, like
+- **Chats above the pet:** keep the cursor on the pet for a moment, and a small bubble shows what each working chat does and for how long, like
   "krabik: running tests, 3 min". The time is since your last message. Chats that wait for you come first, with a
   tall red mark. Click a line to open its chat. It gives way to the speech bubble.
-  🐾 → Settings... → Claude shows it for any chat, or never.
+  🐾 → Settings... → Claude can also show it all the time when two or more chats work, when any works, or never.
 - 🐾 → Claude Code lists the chats of the last 12 hours with the same words: ❗ waiting, ⏳ working, 💤 quiet, ✅ done.
   Click to open. A chat that you stop with Esc counts as done. A chat is quiet after 20 minutes without news, or 90
   minutes when its last news was the start of a command: it may have been closed.
