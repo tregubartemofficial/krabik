@@ -193,8 +193,6 @@ func microScene(_ m: Moment, _ c: MomentCtx) -> Scene {
     s.eyes = t > 40 && t < 100 ? .happy : t >= 100 ? .hearts : .open
     s.lookX = 0
   case .sweep:
-    s.legs = (t / 8) % 2 == 0 ? .stepA : .stepB
-    s.rightArm = .side
     s.lookX = side
     s.lookY = 1
   case .findCoin:
@@ -298,10 +296,14 @@ func drawMicro(
     canvas.stamp(mirrorArt, left + 14, top - 10)
     if t % 36 < 4 { canvas.set(left + 15 + t % 3, top - 9, "X") }
   case .sweep:
-    let sway = [0, 1, 2, 1, 0, -1, -2, -1][(t / 5) % 8]
-    let col = side > 0 ? left + 19 + sway : left - 2 + sway
-    canvas.fill(col...col, (top + 1)...(ground - 3), "W")
-    canvas.stamp([".YYY.", "YYYYY"], col - 2, ground - 2)
+    let broom = broomItem(t, side: side, left: left, top: top)
+    let pet = canvas
+    canvas.stamp(broom.art, broom.col, broom.row)
+    // The hand closes around the handle.
+    let hand = side > 0 ? left + 17 : left
+    for row in (top + 4)...(top + 6) where pet.cells[row][hand] != "." {
+      canvas.set(hand, row, pet.cells[row][hand])
+    }
   case .findCoin:
     if (30..<55).contains(t) {
       canvas.stamp(coinArt, side > 0 ? left + 19 : left - 3, ground - 2)
@@ -435,8 +437,9 @@ extension Pet {
       for _ in 0..<4 { fx(dustArt, random(2...16), 11, random(-0.5...0.5), -0.2, 12) }
     case .scratch where t < 70 && t % 12 == 0:
       fx(["L"], random(12...16), -3, random(0.1...0.3), -0.2, 8)
-    case .sweep where t % 5 == 0:
-      fx(dustArt, side > 0 ? 18 : -2, 10, side * random(0.2...0.5), -0.15, 12)
+    // Dust flies off ahead of the bristles, only while they push.
+    case .sweep where t % 3 == 0 && [1, 2, 3].contains(broomStroke(t).reach) && !broomStroke(t).isLifted:
+      fx(dustArt, side > 0 ? 23 : -6, 11, side * random(0.2...0.5), -0.15, 12)
     case .catchFly where t == 130:
       fx(sparkleArt, 14, -7, 0, -0.1, 14)
     case .findCoin where t >= 85 && t % 8 == 0:

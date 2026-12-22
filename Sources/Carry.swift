@@ -22,7 +22,37 @@ private let tubeArt = ["....CCC", "..ZZZZZ", "DDZZZZZ", "..ZZZZZ"]
 private let closedBookArt = ["WWWWWW", "WWYYWW", "WWWWWW", "CCCCCC", "WWWWWW"]
 private let topHatArt = ["..E..", ".EEE.", "EEEEE", "EEEEE"]
 private let yarnArt = [".HHH.", "HCHHH", "HHCHC", "HHHCH", ".HHH."]
-private let broomArt = Array(repeating: "..W..", count: 9) + [".YYY.", "YYYYY"]
+
+/// The sweeping stroke: how far the bristles are ahead of the hand, 0...3, and whether they are
+/// off the floor on the way back. The broom stands upright while it is taken out and put away.
+func broomStroke(_ t: Int) -> (reach: Int, isLifted: Bool) {
+  guard t >= 24 && t < 114 else { return (0, false) }
+  let step = (t - 24) % 30 / 3
+  return ([0, 1, 2, 3, 3, 3, 2, 1, 0, 0][step], (5...7).contains(step))
+}
+
+/// The broom turns around the hand, so the hand never lets go of the handle.
+func broomItem(_ t: Int, side: Int, left: Int, top: Int) -> CarriedItem {
+  let (reach, isLifted) = broomStroke(t)
+  let hand = 3
+  let tip = 7
+  // Column 4 is the hand, the bristles are around column 4 + reach.
+  var art = (0...tip).map { r -> [Character] in
+    var line = Array(repeating: Character("."), count: 10)
+    let offset = (Double(reach * (r - hand)) / Double(tip - hand)).rounded()
+    line[4 + Int(offset)] = "W"
+    return line
+  }
+  for half in 1...2 {
+    var line = Array(repeating: Character("."), count: 10)
+    for c in (4 + reach - half)...(4 + reach + half) { line[c] = "Y" }
+    art.append(line)
+  }
+  let rows = art.map { String($0) }
+  return CarriedItem(
+    art: side > 0 ? rows : mirrored(rows), col: side > 0 ? left + 13 : left - 5,
+    row: top + 2 - (isLifted ? 1 : 0), side: side)
+}
 
 /// The thing the pet holds in this scene, where it holds it. Nil when there is nothing
 /// to carry, like a campfire.
@@ -36,7 +66,7 @@ func carriedItem(_ scene: Scene, left: Int, top: Int) -> CarriedItem? {
       return CarriedItem(art: magnifierArt, col: side > 0 ? left + 14 : left - 3, row: top - 12, side: side)
     case .mirror: return CarriedItem(art: mirrorArt, col: left + 14, row: top - 10)
     case .sweep:
-      return CarriedItem(art: broomArt, col: side > 0 ? left + 17 : left - 4, row: top + 1, side: side)
+      return broomItem(t, side: side, left: left, top: top)
     case .pocketWatch where t < 95:
       return CarriedItem(art: watchArt, col: left - 4, row: top + 5, side: -1)
     case .bulbulator:

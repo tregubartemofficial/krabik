@@ -320,7 +320,9 @@ func drawCode(
     let grow = min(1.0, Double(t) / 10)
     if t >= 4 {
       let rows = max(1, Int(Double(checkArt.count) * grow))
-      canvas.stamp(Array(checkArt.suffix(rows)), left + 4, top - 14 + (checkArt.count - rows))
+      // It hangs in the air while the pet jumps: any higher and the window would cut it off.
+      let row = top + s.lift - 14
+      canvas.stamp(Array(checkArt.suffix(rows)), left + 4, row + (checkArt.count - rows))
     }
   case .testsFail:
     let laptopLeft = left + 19

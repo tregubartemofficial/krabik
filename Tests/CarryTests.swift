@@ -59,6 +59,29 @@ final class CarryTests: XCTestCase {
     XCTAssertEqual(glass.last, 0)
   }
 
+  func testTheHandHoldsTheBroomThroughTheWholeStroke() {
+    for side in [1, -1] {
+      for t in 0..<Moment.sweep.duration {
+        let item = broomItem(t, side: side, left: 0, top: 0)
+        // The handle passes through the outer edge of the hand, and the bristles stay above the ground.
+        let hand = Array(item.art[5 - item.row])
+        let near = (side > 0 ? 16...18 : -1...1).contains { col in
+          hand.indices.contains(col - item.col) && hand[col - item.col] == "W"
+        }
+        XCTAssertTrue(near, "t \(t), side \(side)")
+        XCTAssertLessThanOrEqual(item.row + item.art.count, 12)
+      }
+    }
+  }
+
+  func testTheCheckMarkIsWholeWhileThePetJumps() {
+    let marks = (12..<Moment.testsPass.duration).map { t in
+      render(momentScene(.testsPass, MomentCtx(t: t, dir: 1, aim: 1, aimUp: false, hit: nil)))
+        .cells.joined().filter { $0 == "V" }.count
+    }
+    XCTAssertEqual(Set(marks).count, 1)
+  }
+
   func testTheCubeIsSolvedByItsTurns() {
     for seed in 0..<20 {
       let solved = RubikCube()
