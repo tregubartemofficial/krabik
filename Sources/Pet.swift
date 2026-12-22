@@ -134,7 +134,7 @@ final class Pet {
 
   init(progress: Progress) {
     self.progress = progress
-    let area = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame
+    let area = Display.main.visible
     x = area.midX
     y = area.minY
     let size = NSSize(width: CGFloat(canvasCols) * pixel, height: CGFloat(canvasRows) * pixel)
@@ -154,12 +154,18 @@ final class Pet {
     moveWindow()
   }
 
+  private var center: NSPoint { NSPoint(x: x + width / 2, y: y + height / 2) }
+
   var screen: NSScreen? {
-    let center = NSPoint(x: x + width / 2, y: y + height / 2)
-    return NSScreen.screens.first { $0.frame.contains(center) } ?? window.screen
+    NSScreen.screens.first { $0.frame.contains(center) } ?? window.screen
   }
 
-  var area: NSRect { (screen ?? NSScreen.screens[0]).visibleFrame }
+  var area: NSRect {
+    if let display = Display.at(center) { return display.visible }
+    // Between the monitors, for example while it is thrown.
+    if Display.fixed == nil, let screen = window.screen { return screen.visibleFrame }
+    return Display.all[0].visible
+  }
 
   func moveWindow(to position: NSPoint? = nil) {
     let position = position ?? NSPoint(x: x, y: y)

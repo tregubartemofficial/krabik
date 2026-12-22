@@ -2,7 +2,7 @@ import XCTest
 
 @testable import Krabik
 
-final class CarryTests: XCTestCase {
+final class CarryTests: PetTestCase {
   private let far = NSPoint(x: -9999, y: -9999)
 
   private func quietPet() -> Pet {

@@ -10,7 +10,7 @@ private struct Seeded: RandomNumberGenerator {
   }
 }
 
-final class CactusRunTests: XCTestCase {
+final class CactusRunTests: PetTestCase {
   private var oldRecord = 0
 
   override func setUp() {

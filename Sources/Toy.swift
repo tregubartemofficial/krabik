@@ -274,7 +274,7 @@ extension Pet {
 
   func toyArea(_ toy: Toy) -> NSRect {
     let middle = NSPoint(x: toy.x, y: toy.y + toy.size.height / 2)
-    return NSScreen.screens.first { $0.frame.contains(middle) }?.visibleFrame ?? area
+    return Display.at(middle)?.visible ?? area
   }
 
   /// Before the pet moves: the toy flies, and the pet may reach it.

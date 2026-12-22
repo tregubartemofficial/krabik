@@ -2,7 +2,7 @@ import XCTest
 
 @testable import Krabik
 
-final class CursorGamesTests: XCTestCase {
+final class CursorGamesTests: PetTestCase {
   private let before = (Settings.playfulness, Settings.muted)
   private var pet: Pet!
 

@@ -2,7 +2,7 @@ import XCTest
 
 @testable import Krabik
 
-final class ScarfTests: XCTestCase {
+final class ScarfTests: PetTestCase {
   private func dressed(isFree: Bool) -> Scarf {
     var scarf = Scarf()
     for _ in 0..<Scarf.done { scarf.step(wanted: true, isFree: isFree, canStart: true) }

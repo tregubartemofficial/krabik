@@ -2,7 +2,7 @@ import XCTest
 
 @testable import Krabik
 
-final class MeetingsTests: XCTestCase {
+final class MeetingsTests: PetTestCase {
   private let start = date("2026-12-16 15:00")
 
   func testFindsCallLinks() {

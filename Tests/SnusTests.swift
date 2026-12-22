@@ -2,7 +2,7 @@ import XCTest
 
 @testable import Krabik
 
-final class SnusTests: XCTestCase {
+final class SnusTests: PetTestCase {
   private func shot(_ t: Int) -> Canvas {
     render(momentScene(.snus, MomentCtx(t: t, dir: 1, aim: 1, aimUp: false, hit: nil)))
   }

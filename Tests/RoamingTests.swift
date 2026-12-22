@@ -39,9 +39,9 @@ final class LedgeTests: XCTestCase {
   }
 }
 
-final class RoamingTests: XCTestCase {
+final class RoamingTests: PetTestCase {
   private let far = NSPoint(x: -9999, y: -9999)
-  private let area = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame
+  private let area = PetTestCase.display.visible
   private var desk: FakeDesk!
   private var pet: Pet!
 

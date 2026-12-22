@@ -3,7 +3,7 @@ import XCTest
 
 @testable import Krabik
 
-final class HeadphonesTests: XCTestCase {
+final class HeadphonesTests: PetTestCase {
   private func news(_ states: [Bool]) -> [Bool] {
     var headphones = Headphones()
     return states.map { headphones.isJustConnected($0) }

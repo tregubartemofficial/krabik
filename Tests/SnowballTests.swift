@@ -2,7 +2,7 @@ import XCTest
 
 @testable import Krabik
 
-final class SnowballTests: XCTestCase {
+final class SnowballTests: PetTestCase {
   private let area = NSRect(x: 0, y: 50, width: 1000, height: 700)
 
   private func land(from x: CGFloat, vx: CGFloat) -> Snowball {

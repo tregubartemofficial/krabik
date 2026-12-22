@@ -2,8 +2,8 @@ import XCTest
 
 @testable import Krabik
 
-final class ToyTests: XCTestCase {
-  private let area = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame
+final class ToyTests: PetTestCase {
+  private let area = PetTestCase.display.visible
   private var cursor = NSPoint.zero
   private var pet: Pet!
 
@@ -99,6 +99,20 @@ final class ToyTests: XCTestCase {
     run(120)
     XCTAssertNil(pet.game)
     XCTAssertEqual(toy.y, area.minY)
+  }
+
+  func testAToyThrownToTheMonitorAboveLandsThere() {
+    let above = NSRect(x: -295, y: PetTestCase.display.frame.maxY, width: 2560, height: 1440)
+    Display.fixed = [PetTestCase.display, Display(frame: above, visible: above)]
+    pet.bring(.ball)
+    let toy = pet.toy!
+    toy.x = above.midX
+    toy.y = above.minY + 200
+    toy.vx = 0
+    toy.vy = 0
+    run(300)
+    XCTAssertEqual(toy.y, above.minY)
+    XCTAssertEqual(pet.y, area.minY, "the pet stays on its own monitor")
   }
 
   func testForgottenToyGoesAway() {

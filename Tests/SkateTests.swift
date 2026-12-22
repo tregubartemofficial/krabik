@@ -2,7 +2,7 @@ import XCTest
 
 @testable import Krabik
 
-final class SkateTests: XCTestCase {
+final class SkateTests: PetTestCase {
   private let far = NSPoint(x: -9999, y: -9999)
 
   /// The first seed that does this trick, and the cycle it is in.

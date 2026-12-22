@@ -108,7 +108,7 @@ extension Pet {
   }
 
   private func area(around point: NSPoint) -> NSRect {
-    NSScreen.screens.first { $0.frame.contains(point) }?.visibleFrame ?? area
+    Display.at(point)?.visible ?? area
   }
 
   // MARK: Every step
@@ -132,7 +132,7 @@ extension Pet {
     let before = roaming.active?.id
     roaming.windows = roaming.read()
     roaming.ledges = Desk.ledges(
-      of: roaming.windows, areas: NSScreen.screens.map(\.visibleFrame), pet: size)
+      of: roaming.windows, areas: Display.all.map(\.visible), pet: size)
     // Another window came to the front: without this the pet would look out of the middle of it.
     if let hide = roaming.hide, !isVisible(hide) { detach() }
     guard let perch = roaming.perch else { return }
@@ -313,7 +313,7 @@ extension Pet {
     case .ledge(let id, _):
       roaming.windows = roaming.read()
       roaming.ledges = Desk.ledges(
-        of: roaming.windows, areas: NSScreen.screens.map(\.visibleFrame), pet: size)
+        of: roaming.windows, areas: Display.all.map(\.visible), pet: size)
       guard let ledge = roaming.ledges.first(where: { $0.id == id }) else { return }
       stand(on: ledge)
       thud()

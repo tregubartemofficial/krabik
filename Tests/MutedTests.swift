@@ -2,7 +2,7 @@ import XCTest
 
 @testable import Krabik
 
-final class MutedTests: XCTestCase {
+final class MutedTests: PetTestCase {
   private var before: Set<String> = []
   override func setUp() {
     before = Settings.muted

@@ -2,7 +2,7 @@ import XCTest
 
 @testable import Krabik
 
-final class ChatTests: XCTestCase {
+final class ChatTests: PetTestCase {
   private func makeChat(_ status: @escaping () -> ClaudeStatus) -> Chat {
     let chat = Chat(
       pet: Pet(progress: Progress(store: nil)), store: Store(file: nil), health: Health(file: nil))

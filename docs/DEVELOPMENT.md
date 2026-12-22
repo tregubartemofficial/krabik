@@ -36,6 +36,7 @@ With an Apple Developer ID, add the secrets named in `.github/workflows/release.
 | `FrameClock.swift`, `EnergyMeter.swift` | 60 or 30 FPS, and what it costs   |
 | `Activities.swift`, `Moments*.swift` | Activities and short scenes          |
 | `Desk.swift`, `Roaming.swift` | Windows of other apps; sitting, leaping, hiding |
+| `Display.swift`        | The monitors; tests replace them                   |
 | `Drop.swift`           | Text, files and pictures dropped on the pet        |
 | `Lab.swift`            | Experiments while the tests run                    |
 | `Toy.swift`            | Toys to throw, and the game of fetch               |
