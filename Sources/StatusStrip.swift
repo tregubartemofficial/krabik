@@ -22,6 +22,8 @@ final class StatusStrip {
   static let maxRows = 4
 
   let panel: NSPanel
+  /// The same shape as the speech bubble, with the tail that points at the pet.
+  let bubble = BubbleView()
   let view = StatusView()
   private let pet: Pet
   private var titles: [String: (text: String, at: Double)] = [:]
@@ -38,7 +40,8 @@ final class StatusStrip {
     panel.level = .floating
     panel.hidesOnDeactivate = false
     panel.collectionBehavior = NSWindow.onEveryDesktop
-    panel.contentView = view
+    panel.contentView = bubble
+    bubble.addSubview(view)
   }
 
   func show(_ sessions: [ClaudeSession], now: Double = Date().timeIntervalSince1970) {
@@ -52,7 +55,13 @@ final class StatusStrip {
     }
     let more = sessions.count - rows.count
     view.set(rows, more: more > 0 ? "and \(more) more" : nil)
-    if panel.frame.size != view.fitting { panel.setContentSize(view.fitting) }
+    let size = NSSize(width: view.fitting.width, height: view.fitting.height + BubbleView.tail)
+    if panel.frame.size != size {
+      panel.setContentSize(size)
+      view.frame = NSRect(origin: NSPoint(x: 0, y: BubbleView.tail), size: view.fitting)
+      bubble.tailX = size.width / 2
+      bubble.needsDisplay = true
+    }
   }
 
   static func shortened(_ name: String) -> String {
@@ -83,8 +92,11 @@ final class StatusStrip {
     let center = pet.x + pet.width / 2
     let x = max(area.minX + 6, min(area.maxX - size.width - 6, center - size.width / 2))
     let above = pet.y + 24 * pixel
-    let y = above + size.height > area.maxY ? pet.y - 4 * pixel - size.height : above
+    let isBelow = above + size.height > area.maxY
+    let y = isBelow ? pet.y - 4 * pixel - size.height : above
     let origin = NSPoint(x: x.rounded(), y: y.rounded())
+    bubble.isBelow = isBelow
+    bubble.tailX = max(24, min(size.width - 24, center - origin.x))
     if panel.frame.origin != origin { panel.setFrameOrigin(origin) }
     if !panel.isVisible { panel.orderFrontRegardless() }
   }
@@ -99,7 +111,7 @@ final class StatusView: NSView {
 
   static let rowHeight: CGFloat = 18
   static let font = NSFont.monospacedSystemFont(ofSize: 11, weight: .medium)
-  private static let padding = NSSize(width: 9, height: 6)
+  private static let padding = NSSize(width: 14, height: 10)
   private static let textLeft: CGFloat = 12
 
   private(set) var rows: [Row] = []
@@ -146,15 +158,6 @@ final class StatusView: NSView {
   }
 
   override func draw(_ dirtyRect: NSRect) {
-    let u: CGFloat = 2
-    func steps(_ r: NSRect) {
-      r.insetBy(dx: u, dy: 0).fill()
-      r.insetBy(dx: 0, dy: u).fill()
-    }
-    palette["E"]!.setFill()
-    steps(bounds)
-    palette["C"]!.setFill()
-    steps(bounds.insetBy(dx: u, dy: u))
     for (index, line) in lines.enumerated() {
       let y = rowY(index)
       if rows.indices.contains(index) {

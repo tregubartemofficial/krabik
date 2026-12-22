@@ -128,5 +128,5 @@ func writeStatusPreview(to path: String) {
       chat("api", .working, .planning, 0), chat("docs", .working, .read, 12),
       chat("infra", .working, .deployStarted, 1),
     ], now: now)
-  savePicture(of: strip.view, to: path)
+  savePicture(of: strip.bubble, to: path)
 }

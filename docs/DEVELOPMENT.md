@@ -64,7 +64,7 @@ With an Apple Developer ID, add the secrets named in `.github/workflows/release.
 | `Store.swift`          | Settings, memory, reminders, pomodoro              |
 | `Archive.swift`        | File versions, backups                             |
 | `ClaudeEvents.swift`, `HookSetup.swift` | News from Claude Code, its hooks  |
-| `StatusStrip.swift`    | What the chats do, in a sign above the pet         |
+| `StatusStrip.swift`    | What the chats do, in a bubble above the pet        |
 | `Motion.swift`         | Reduced motion, and VoiceOver announcements        |
 | `CallWatcher.swift`    | Detects calls                                      |
 | `VideoWatcher.swift`   | Notices a video on the full screen                 |

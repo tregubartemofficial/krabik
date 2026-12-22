@@ -27,6 +27,8 @@ final class StatusStripTests: PetTestCase {
     pet.x = pet.area.maxX - pet.width
     strip.place(isAllowed: true)
     XCTAssertLessThanOrEqual(strip.panel.frame.maxX, pet.area.maxX, "stays on the screen")
+    let tip = strip.panel.frame.minX + strip.bubble.tailX
+    XCTAssertTrue((pet.x...pet.x + pet.width).contains(tip), "the tail points at the pet")
     strip.place(isAllowed: false)
     XCTAssertFalse(strip.panel.isVisible, "the bubble is open")
   }
