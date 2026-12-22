@@ -48,6 +48,27 @@ final class PetView: NSView {
     NSMenu.popUpContextMenu(menu, with: event, for: self)
   }
 
+  // MARK: VoiceOver
+
+  override func isAccessibilityElement() -> Bool { true }
+  override func accessibilityRole() -> NSAccessibility.Role? { .button }
+  override func accessibilityLabel() -> String? { "Krabik, the pet" }
+  override func accessibilityValue() -> Any? { pet?.doing }
+  override func accessibilityHelp() -> String? { "Opens the chat" }
+  override func accessibilityPerformPress() -> Bool {
+    guard let onOpen = pet?.onOpen else { return false }
+    onOpen()
+    return true
+  }
+  override func accessibilityCustomActions() -> [NSAccessibilityCustomAction]? {
+    ["Dance", "Wave", "Nap"].map { move in
+      NSAccessibilityCustomAction(name: move) { [weak self] in
+        self?.pet?.perform(move)
+        return true
+      }
+    }
+  }
+
   // MARK: Things dropped on the pet
 
   override init(frame: NSRect) {

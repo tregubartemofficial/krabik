@@ -2,6 +2,17 @@
 
 Each version needs a section here: it is shown in the update window and on the release page.
 
+## 2.2.0
+
+- See what each Claude Code chat does and for how long, in a small sign above the pet when two or more work.
+- Answers in the chat appear while Claude is still writing them.
+- GitHub: the pet tells you when your pull request is approved, needs changes or gets a conflict.
+- Allow and Deny also work for Claude Code in a terminal, and for npm, yarn, bun, swift, cargo and go.
+- The bubble with Allow and Deny goes away when a command that you allowed in Claude Code itself is done.
+- The tip about a full chat knows the context window of the model, so it no longer comes too early.
+- Chats that were closed or stopped with Esc no longer look busy for hours.
+- Accessibility: the pet follows Reduce motion of macOS, and works with VoiceOver.
+
 ## 2.1.1
 
 - Sweeping: the pet really holds the broom now, and the dust flies ahead of the bristles.

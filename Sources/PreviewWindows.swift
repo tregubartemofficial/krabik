@@ -110,3 +110,23 @@ func writeWindowPreview(to path: String) {
   else { exit(1) }
   do { try png.write(to: URL(fileURLWithPath: path)) } catch { exit(1) }
 }
+
+/// The sign with the Claude Code chats. Run: Krabik --preview-status out.png
+func writeStatusPreview(to path: String) {
+  let now = Date().timeIntervalSince1970
+  func chat(_ project: String, _ state: ClaudeSession.State, _ action: CodeAction, _ minutes: Double)
+    -> ClaudeSession
+  {
+    let time = now - minutes * 60
+    let event = ClaudeEvent(event: "Preview", project: project, session: project, time: time)
+    return ClaudeSession(state: state, last: event, since: time, action: action)
+  }
+  let strip = StatusStrip(pet: Pet(progress: Progress(store: nil)))
+  strip.show(
+    [
+      chat("web-shop", .waiting, .code, 2), chat("krabik", .working, .testStarted, 3),
+      chat("api", .working, .planning, 0), chat("docs", .working, .read, 12),
+      chat("infra", .working, .deployStarted, 1),
+    ], now: now)
+  savePicture(of: strip.view, to: path)
+}

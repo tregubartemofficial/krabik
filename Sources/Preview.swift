@@ -305,7 +305,7 @@ func isPicture(at path: String) -> Bool {
   return false
 }
 
-private func savePicture(of view: NSView, to path: String) {
+func savePicture(of view: NSView, to path: String) {
   view.layoutSubtreeIfNeeded()
   guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { exit(1) }
   view.cacheDisplay(in: view.bounds, to: bitmap)

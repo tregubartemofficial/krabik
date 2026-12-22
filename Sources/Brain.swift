@@ -138,6 +138,37 @@ final class Brain {
     return "Conversation so far:\n\(history)\n\nReply to the user's new message:\n\(message)"
   }
 
+  private static let tags = try! NSRegularExpression(
+    pattern:
+      #"\[(mood|do|remind|unremind|remember|forget|read|water|exercise):\s*([^\]]+)\]\s*"#)
+
+  /// The part of an unfinished answer that can be shown already: without tags, without the note,
+  /// and without a tag or a link that has only just begun.
+  static func visible(_ raw: String) -> String {
+    var text = raw
+    // Then the real answer comes later, when the notes are read.
+    if text.contains("[read:") { return "" }
+    if let note = text.range(of: "[file:") { text.removeSubrange(note.lowerBound...) }
+    text = tags.stringByReplacingMatches(
+      in: text, range: NSRange(text.startIndex..., in: text), withTemplate: "")
+    if let open = text.lastIndex(of: "[") {
+      let tail = text[open...]
+      let isOpen = !tail.contains("]") || tail.hasSuffix("]")
+      if isOpen || (tail.contains("](") && !tail.contains(")")) { text.removeSubrange(open...) }
+    }
+    return text.trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
+  /// The next piece of the answer in the stream, "" when a new message begins.
+  static func piece(of event: [String: Any]) -> String? {
+    guard event["type"] as? String == "stream_event", let inner = event["event"] as? [String: Any]
+    else { return nil }
+    if inner["type"] as? String == "message_start" { return "" }
+    guard let delta = inner["delta"] as? [String: Any], delta["type"] as? String == "text_delta"
+    else { return nil }
+    return delta["text"] as? String
+  }
+
   static func parse(_ raw: String, actions: [String]) -> Reply {
     var reply = Reply(text: raw)
     var raw = raw
@@ -149,7 +180,7 @@ final class Brain {
       if !body.isEmpty { reply.note = (name, body) }
       raw.removeSubrange(open.lowerBound..<(close?.upperBound ?? raw.endIndex))
     }
-    let pattern = try! NSRegularExpression(pattern: #"\[(mood|do|remind|unremind|remember|forget|read|water|exercise):\s*([^\]]+)\]\s*"#)
+    let pattern = tags
     let range = NSRange(raw.startIndex..., in: raw)
     for match in pattern.matches(in: raw, range: range) {
       let kind = raw[Range(match.range(at: 1), in: raw)!]
@@ -197,6 +228,7 @@ final class Brain {
 
   func ask(
     _ message: String, context: Context, progress: @escaping (String) -> Void,
+    partial: @escaping (String, Mood) -> Void = { _, _ in },
     done: @escaping (Result<Reply, ChatError>) -> Void
   ) {
     func finish(_ result: Result<Reply, ChatError>) {
@@ -210,7 +242,13 @@ final class Brain {
     let question = prompt(for: message)
     let system = Brain.systemPrompt(context)
     let parse = { Brain.parse($0, actions: context.actions) }
-    run(question, system: system, allowWeb: true, parse: parse, progress: progress) { result in
+    let show = { (raw: String) in
+      let text = Brain.visible(raw)
+      if !text.isEmpty { partial(text, parse(raw).mood) }
+    }
+    run(
+      question, system: system, allowWeb: true, parse: parse, progress: progress, partial: show
+    ) { result in
       guard case .success(let reply) = result, !reply.reads.isEmpty else { return finish(result) }
       progress("Reading my notes: \(reply.reads.prefix(3).joined(separator: ", "))")
       let followUp = """
@@ -221,7 +259,8 @@ final class Brain {
         \(Notes.read(reply.reads))
         """
       self.run(
-        followUp, system: system, allowWeb: false, parse: parse, progress: progress, done: finish)
+        followUp, system: system, allowWeb: false, parse: parse, progress: progress, partial: show,
+        done: finish)
     }
   }
 
@@ -272,7 +311,8 @@ final class Brain {
 
   private func run(
     _ text: String, image: Data? = nil, system: String, allowWeb: Bool, parse: @escaping (String) -> Reply,
-    progress: @escaping (String) -> Void, done: @escaping (Result<Reply, ChatError>) -> Void
+    progress: @escaping (String) -> Void, partial: ((String) -> Void)? = nil,
+    done: @escaping (Result<Reply, ChatError>) -> Void
   ) {
     let tools = allowWeb ? "WebSearch,WebFetch" : ""
     guard let claude = Brain.findClaude() else { return done(.failure(.notInstalled)) }
@@ -286,6 +326,7 @@ final class Brain {
       "--system-prompt", system,
     ]
     if image != nil { process.arguments! += ["--input-format", "stream-json"] }
+    if partial != nil { process.arguments!.append("--include-partial-messages") }
     if allowWeb { process.arguments! += ["--allowedTools", tools] }
     process.currentDirectoryURL = FileManager.default.temporaryDirectory
     let input = Pipe()
@@ -311,6 +352,7 @@ final class Brain {
       DispatchQueue.global().asyncAfter(deadline: .now() + Brain.timeout, execute: watchdog)
       var buffer = Data()
       var final: [String: Any]?
+      var written = ""
       while true {
         let chunk = output.fileHandleForReading.availableData
         if chunk.isEmpty { break }
@@ -321,6 +363,13 @@ final class Brain {
           guard let event = try? JSONSerialization.jsonObject(with: line) as? [String: Any]
           else { continue }
           if event["type"] as? String == "result" { final = event }
+          if let partial, let piece = Brain.piece(of: event) {
+            written = piece.isEmpty ? "" : written + piece
+            let text = written
+            if !text.isEmpty {
+              DispatchQueue.main.async { if self.running === process { partial(text) } }
+            }
+          }
           for step in Brain.steps(in: event) {
             DispatchQueue.main.async { if self.running === process { progress(step) } }
           }

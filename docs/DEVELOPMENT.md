@@ -64,11 +64,13 @@ With an Apple Developer ID, add the secrets named in `.github/workflows/release.
 | `Store.swift`          | Settings, memory, reminders, pomodoro              |
 | `Archive.swift`        | File versions, backups                             |
 | `ClaudeEvents.swift`, `HookSetup.swift` | News from Claude Code, its hooks  |
+| `StatusStrip.swift`    | What the chats do, in a sign above the pet         |
+| `Motion.swift`         | Reduced motion, and VoiceOver announcements        |
 | `CallWatcher.swift`    | Detects calls                                      |
 | `VideoWatcher.swift`   | Notices a video on the full screen                 |
 | `Headphones.swift`     | Notices connected headphones                       |
 | `Permissions.swift`    | What can be allowed from the bubble                |
-| `GitHub.swift`         | CI and review requests                             |
+| `GitHub.swift`         | CI, review requests and your pull requests         |
 | `Meetings.swift`       | Meeting reminders from the calendar                |
 | `Notifications.swift`  | Mac notifications                                  |
 | `Limits.swift`         | Claude plan limits                                 |

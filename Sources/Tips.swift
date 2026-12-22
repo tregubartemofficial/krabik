@@ -27,8 +27,18 @@ enum Tip: Equatable {
 }
 
 enum Transcript {
-  static let contextWindow = 200_000
-  static let bigContextWindow = 1_000_000
+  static let smallWindow = 200_000
+  static let bigWindow = 1_000_000
+
+  /// The context window of a model in tokens. It grew with version 4.6 of Opus and Sonnet, and with
+  /// Haiku 5.5; Haiku 4.5 still has the small one. A model that we don't know yet is a newer one.
+  static func window(of model: String?) -> Int {
+    // claude-opus-5-5, claude-haiku-4-5-20251001, claude-3-5-sonnet-20241022
+    let numbers = (model ?? "").split { !$0.isNumber }.compactMap { Int($0) }.filter { $0 < 100 }
+    guard let major = numbers.first else { return bigWindow }
+    let minor = numbers.count > 1 ? numbers[1] : 0
+    return major < 4 || (major == 4 && minor < 6) ? smallWindow : bigWindow
+  }
 
   private static func tail(of path: String, bytes: UInt64) -> [Data.SubSequence] {
     guard let handle = FileHandle(forReadingAtPath: path) else { return [] }
@@ -54,10 +64,34 @@ enum Transcript {
       let tokens = ["input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"]
         .reduce(0) { $0 + (usage[$1] as? Int ?? 0) }
       guard tokens > 0 else { continue }
-      let window = tokens > contextWindow ? bigContextWindow : contextWindow
+      // Some old models could be used with the big window too.
+      let model = window(of: message["model"] as? String)
+      let window = tokens > model ? bigWindow : model
       return min(100, tokens * 100 / window)
     }
     return nil
+  }
+
+  /// Whether the user pressed Esc after this time. Claude Code has no hook for that, but it writes
+  /// it to the transcript as the last message.
+  static func isInterrupted(_ path: String, after time: Double) -> Bool {
+    let file = URL(fileURLWithPath: path)
+    // A chat where nothing was written since the last event is not read at all.
+    guard let changed = try? file.resourceValues(forKeys: [.contentModificationDateKey])
+      .contentModificationDate, changed.timeIntervalSince1970 >= time
+    else { return false }
+    for line in tail(of: path, bytes: 100_000).reversed() {
+      guard let event = json(line), event["isSidechain"] as? Bool != true,
+        let type = event["type"] as? String, type == "user" || type == "assistant"
+      else { continue }
+      let message = event["message"] as? [String: Any]
+      guard type == "user", text(of: message?["content"]).hasPrefix("[Request interrupted by user"),
+        let stamp = event["timestamp"] as? String,
+        let date = try? Date(stamp, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true))
+      else { return false }
+      return date.timeIntervalSince1970 > time
+    }
+    return false
   }
 
   private static func text(of content: Any?) -> String {

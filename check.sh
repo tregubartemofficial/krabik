@@ -46,6 +46,7 @@ for group in micro cursor code rare world; do
 done
 shoot form --preview-form
 shoot reader --preview-reader
+shoot status --preview-status
 REPLY="Hello from the smoke test" shoot chat --preview-chat
 NEWS="A question" BUTTONS="Allow,Deny,Chat" shoot chat-buttons --preview-chat
 BELOW=1 NEWS="A question" BUTTONS="Explain,Translate,Save,Dismiss" shoot chat-below --preview-chat

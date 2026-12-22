@@ -195,6 +195,12 @@ private struct GeneralPage: View {
       Picker("Animation", selection: model.bind(Settings.frameMode) { Settings.frameMode = $0 }) {
         ForEach(FrameMode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
       }
+      Picker(selection: model.bind(Settings.motion) { Settings.motion = $0 }) {
+        ForEach(Motion.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+      } label: {
+        Text("Motion")
+        Text("Reduced: the pet stays in place and starts nothing by itself.")
+      }
       Switch(
         "Start at login", isOn: model.bind(LoginItem.isOn) { LoginItem.set($0) })
     }
@@ -387,6 +393,13 @@ private struct ClaudePage: View {
         }
       )
       .disabled(!Settings.watchClaude)
+      Picker(selection: model.bind(Settings.chatStatus) { Settings.chatStatus = $0 }) {
+        ForEach(ChatStatus.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+      } label: {
+        Text("Show chats above the pet")
+        Text("What each chat does and for how long. Click one to open it.")
+      }
+      .disabled(!Settings.watchClaude)
       Switch(
         "Tips about chats", "When a chat is nearly full or its context is out of date.",
         isOn: model.bind(Settings.chatTips) { Settings.chatTips = $0 }
@@ -412,7 +425,7 @@ private struct GitHubPage: View {
   var body: some View {
     Section {
       Switch(
-        "Watch GitHub", "Broken and repaired CI, and requests for your review.",
+        "Watch GitHub", "Broken and repaired CI, requests for your review, and news about your pull requests.",
         isOn: model.bind(Settings.watchGitHub) { Settings.watchGitHub = $0 })
       if Settings.watchGitHub, let problem = model.app.gitHub.problem { Text("⚠️ \(problem)") }
       LabeledContent(model.app.gitHub.login.map { "Signed in as \($0)" } ?? "Not signed in") {

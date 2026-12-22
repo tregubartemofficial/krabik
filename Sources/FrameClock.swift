@@ -15,6 +15,7 @@ enum FrameMode: String, CaseIterable {
   }
 
   static var isInBetweenAllowed: Bool {
+    if Settings.motion.isReduced() { return false }
     let process = ProcessInfo.processInfo
     return Settings.frameMode.allowsInBetween(
       lowPower: process.isLowPowerModeEnabled,

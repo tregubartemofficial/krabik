@@ -3,11 +3,15 @@ import Cocoa
 final class ActionItem: NSMenuItem {
   private let handler: () -> Void
 
-  init(_ title: String, checked: Bool = false, handler: @escaping () -> Void) {
+  /// `spoken` is for VoiceOver, when the title has signs instead of words.
+  init(
+    _ title: String, checked: Bool = false, spoken: String? = nil, handler: @escaping () -> Void
+  ) {
     self.handler = handler
     super.init(title: title, action: #selector(run), keyEquivalent: "")
     target = self
     state = checked ? .on : .off
+    if let spoken { setAccessibilityLabel(spoken) }
   }
 
   required init(coder: NSCoder) { fatalError("not used") }
@@ -53,10 +57,13 @@ extension AppDelegate {
     menu.addItem(submenu("Do something", activityItems()))
     menu.addItem(submenu("Throw a toy", pet.toyItems()))
     menu.addItem(.separator())
-    let waiting = events.list.filter { $0.state == .waiting }.count
-    menu.addItem(
-      submenu(
-        waiting > 0 ? "Claude Code (\(waiting) waiting)" : "Claude Code", sessionItems()))
+    let sessions = events.list
+    let counts = [(ClaudeSession.State.waiting, "waiting"), (.working, "working")].compactMap {
+      state, word in
+      let count = sessions.filter { $0.state == state }.count
+      return count > 0 ? "\(count) \(word)" : nil
+    }.joined(separator: ", ")
+    menu.addItem(submenu(counts.isEmpty ? "Claude Code" : "Claude Code (\(counts))", sessionItems()))
     let percents = limits.all.prefix(2).map { "\($0.percent)%" }.joined(separator: ", ")
     menu.addItem(
       submenu(percents.isEmpty ? "Claude limits" : "Claude limits (\(percents))", limitItems()))
@@ -180,34 +187,52 @@ extension AppDelegate {
   private func sessionItems() -> [NSMenuItem] {
     let sessions = events.list.prefix(15)
     guard !sessions.isEmpty else { return [caption("Chats appear here after their next message")] }
-    let signs: [ClaudeSession.State: String] = [.waiting: "❗", .working: "⏳", .done: "✅"]
+    let signs: [ClaudeSession.State: String] = [
+      .waiting: "❗", .working: "⏳", .quiet: "💤", .done: "✅",
+    ]
+    let now = Date().timeIntervalSince1970
     return sessions.map { session in
-      ActionItem("\(signs[session.state]!) \(session.last.project): \(session.title)") {
+      let title = session.title
+      let status = session.status(at: now)
+      return ActionItem(
+        "\(signs[session.state]!) \(session.last.project): \(title) (\(status))",
+        spoken: "\(session.last.project), \(title), \(status)"
+      ) {
         ClaudeWindow.show(session.last)
       }
     }
   }
 
   private func gitHubItems() -> [NSMenuItem] {
-    func linkItem(_ title: String, _ address: String) -> NSMenuItem {
+    func linkItem(_ title: String, _ address: String, spoken: String? = nil) -> NSMenuItem {
       guard let url = GitHub.link(address) else { return caption(title) }
-      return ActionItem(title) { NSWorkspace.shared.open(url) }
+      return ActionItem(title, spoken: spoken) { NSWorkspace.shared.open(url) }
     }
     var items = gitHub.problem.map { [caption($0)] } ?? []
     if gitHub.login == nil {
       items.append(ActionItem("Connect GitHub...") { Connect.gitHub.start() })
     }
     items += gitHub.reviews.map {
-      linkItem("👀 \($0.repository) #\($0.number): \($0.title.prefix(50))", $0.html_url)
+      linkItem("👀 \($0.repository) #\($0.number): \($0.title.prefix(50))", $0.html_url,
+        spoken: "Review requested: \($0.repository), \($0.title)")
     }
-    if !gitHub.reviews.isEmpty { items.append(.separator()) }
+    items += gitHub.pulls.prefix(15).map { pull in
+      let name = "\(pull.repository.name) #\(pull.number): \(pull.title.prefix(50))"
+      return linkItem(
+        "\(pull.status.sign) \(name) (\(pull.status.words))", pull.url,
+        spoken: "Your pull request \(name), \(pull.status.words)")
+    }
+    if !(gitHub.reviews.isEmpty && gitHub.pulls.isEmpty) { items.append(.separator()) }
     for repository in Settings.repositories {
       let name = repository.components(separatedBy: "/").last ?? repository
       for run in gitHub.latest[repository] ?? [] {
         let sign =
           run.status != "completed"
           ? "⏳" : run.isFailure ? "❌" : run.conclusion == "success" ? "✅" : "➖"
-        items.append(linkItem("\(sign) \(name): \(run.line)", run.html_url))
+        let result = run.status != "completed" ? "running" : run.conclusion ?? "finished"
+        items.append(
+          linkItem(
+            "\(sign) \(name): \(run.line)", run.html_url, spoken: "\(name), \(run.line), \(result)"))
       }
     }
     if items.last?.isSeparatorItem == false { items.append(.separator()) }

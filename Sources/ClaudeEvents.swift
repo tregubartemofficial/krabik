@@ -1,4 +1,5 @@
 import Cocoa
+import CryptoKit
 
 struct ClaudeEvent: Codable {
   let event: String
@@ -14,6 +15,8 @@ struct ClaudeEvent: Codable {
   var hookProcess: Int32? = nil
   var summary: String? = nil
   var codeAction: CodeAction? = nil
+  /// The same for a request and for the end of what was requested.
+  var toolKey: String? = nil
 
   var isHookWaiting: Bool { hookProcess.map { kill($0, 0) == 0 } ?? false }
 }
@@ -74,9 +77,39 @@ enum ClaudeWindow {
 }
 
 struct ClaudeSession: Codable {
-  enum State: String, Codable { case waiting, working, done }
+  /// `quiet` is never saved: it is a working chat that has not been heard of for long.
+  enum State: String, Codable { case waiting, working, quiet, done }
   var state: State
   var last: ClaudeEvent
+  /// When the work began. Questions on the way do not start it again.
+  var since: Double? = nil
+  var action: CodeAction? = nil
+
+  /// A chat that was closed or crashed sends no last event. A single command can take long, so
+  /// then the chat gets more time.
+  static let quietAfter: Double = 20 * 60
+  static let quietAfterCommand: Double = 90 * 60
+
+  func state(at now: Double) -> State {
+    let limit =
+      last.event == "PreToolUse" ? ClaudeSession.quietAfterCommand : ClaudeSession.quietAfter
+    return state == .working && now - last.time > limit ? .quiet : state
+  }
+
+  /// What the chat does and for how long: "running tests, 3 min".
+  func status(at now: Double) -> String {
+    let time: Double
+    let text: String
+    switch state(at: now) {
+    case .waiting: (text, time) = (action == .planReady ? "plan is ready" : "waits for you", last.time)
+    case .working: (text, time) = (action?.words ?? "working", since ?? last.time)
+    case .quiet: (text, time) = ("quiet", last.time)
+    case .done: (text, time) = ("done", last.time)
+    }
+    let minutes = Int((now - time) / 60)
+    if minutes < 1 { return text }
+    return minutes < 60 ? "\(text), \(minutes) min" : "\(text), \(minutes / 60) h \(minutes % 60) min"
+  }
 
   var title: String {
     guard let path = last.transcript, let handle = FileHandle(forReadingAtPath: path)
@@ -118,6 +151,12 @@ final class ClaudeEvents {
   private var started: [String: Double] = [:]
   private var lastAsk: [String: Double] = [:]
   private let memory = TipMemory()
+  /// When a requested tool ended, and when the last turn of a chat ended.
+  private var ended: [String: Double] = [:]
+
+  /// Claude Code has a prompt of its own open while the pet waits for the button. `claude -p` and
+  /// the SDK have none: there the hook would only hold them up.
+  static let askingEntrypoints: Set<String> = ["claude-vscode", "cli"]
 
   // MARK: In the hook process
 
@@ -140,6 +179,7 @@ final class ClaudeEvents {
       isEditorChat: environment["CLAUDE_CODE_ENTRYPOINT"] == "claude-vscode",
       transcript: json["transcript_path"] as? String)
     event.codeAction = codeAction(for: name, json: json)
+    event.toolKey = toolKey(json)
     if name == "Notification", json["notification_type"] as? String == "idle_prompt" {
       event = event.renamed("Idle")
     }
@@ -151,13 +191,24 @@ final class ClaudeEvents {
         tool: json["tool_name"] as? String ?? "", input: json["tool_input"] as? [String: Any] ?? [:],
         project: path)
       event.request = request
-      if request.canAllow && event.isEditorChat == true && isPetListening() {
+      let entrypoint = environment["CLAUDE_CODE_ENTRYPOINT"] ?? ""
+      if request.canAllow && askingEntrypoints.contains(entrypoint) && isPetListening() {
         event.answerID = UUID().uuidString
         event.hookProcess = getpid()
       }
     }
     guard record(event), let id = event.answerID else { return }
     if let output = PermissionAnswer.wait(for: id)?.hookOutput { print(output) }
+  }
+
+  /// A fingerprint, so the command itself is not written to the event file.
+  static func toolKey(_ json: [String: Any]) -> String? {
+    guard let tool = json["tool_name"] as? String, let input = json["tool_input"],
+      JSONSerialization.isValidJSONObject(input),
+      let data = try? JSONSerialization.data(withJSONObject: input, options: .sortedKeys)
+    else { return nil }
+    let hash = SHA256.hash(data: Data(tool.utf8) + data)
+    return hash.prefix(8).map { String(format: "%02x", $0) }.joined()
   }
 
   private static func record(_ event: ClaudeEvent) -> Bool {
@@ -304,8 +355,13 @@ final class ClaudeEvents {
 
   var list: [ClaudeSession] {
     let now = Date().timeIntervalSince1970
-    let order: [ClaudeSession.State] = [.waiting, .working, .done]
-    return sessions.values.filter { now - $0.last.time < ClaudeEvents.forgetAfter }.sorted {
+    let order: [ClaudeSession.State] = [.waiting, .working, .quiet, .done]
+    let recent = sessions.values.filter { now - $0.last.time < ClaudeEvents.forgetAfter }
+    return recent.map { session in
+      var session = session
+      session.state = session.state(at: now)
+      return session
+    }.sorted {
       let left = order.firstIndex(of: $0.state)!
       let right = order.firstIndex(of: $1.state)!
       return left == right ? $0.last.time > $1.last.time : left < right
@@ -319,7 +375,30 @@ final class ClaudeEvents {
     }
   }
 
-  private func track(_ event: ClaudeEvent) {
+  /// The user answered in Claude Code itself. The hook does not notice that and goes on waiting.
+  func isAnswered(_ event: ClaudeEvent) -> Bool {
+    let keys = [event.session, event.toolKey.map { event.session + $0 }].compactMap { $0 }
+    return keys.contains { ended[$0, default: 0] > event.time }
+  }
+
+  /// Chats that the user stopped with Esc are not working any more.
+  func dropInterrupted() {
+    for (id, session) in sessions where session.state == .working || session.state == .waiting {
+      guard let path = session.last.transcript,
+        Transcript.isInterrupted(path, after: session.last.time)
+      else { continue }
+      sessions[id]?.state = .done
+      ended[id] = Date().timeIntervalSince1970
+    }
+  }
+
+  func track(_ event: ClaudeEvent) {
+    switch event.event {
+    case "PostToolUse", "PostToolUseFailure":
+      if let key = event.toolKey { ended[event.session + key] = event.time }
+    case "UserPromptSubmit", "Stop", "SessionEnd": ended[event.session] = event.time
+    default: break
+    }
     var last = event
     last.request = nil
     last.answerID = nil
@@ -334,8 +413,14 @@ final class ClaudeEvents {
     case "PermissionRequest", "Notification": state = .waiting
     default: state = .done
     }
-    sessions[event.session] = ClaudeSession(state: state, last: last)
+    let old = sessions[event.session]
+    let isSameWork = event.event != "UserPromptSubmit" && old != nil && old?.state != .done
+    let action = event.codeAction == .permission ? nil : event.codeAction
+    sessions[event.session] = ClaudeSession(
+      state: state, last: last, since: isSameWork ? old?.since ?? event.time : event.time,
+      action: action ?? old?.action)
     let now = Date().timeIntervalSince1970
+    ended = ended.filter { now - $0.value < 3600 }
     sessions = sessions.filter { now - $0.value.last.time < ClaudeEvents.forgetAfter }
   }
 

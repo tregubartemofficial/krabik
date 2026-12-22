@@ -72,6 +72,8 @@ final class Pet {
   var runTarget: CGFloat?
   var runTicks = 0
   var onClick: (() -> Bool)?
+  /// VoiceOver opens the chat with a press.
+  var onOpen: (() -> Void)?
   var energy: Energy = .full { didSet { if energy != oldValue { energyTicks = 0 } } }
   var energyTicks = 0
   var mood: Mood?
@@ -147,11 +149,24 @@ final class Pet {
     window.level = .floating
     window.collectionBehavior = NSWindow.onEveryDesktop
     window.contentView = view
+    window.title = "Krabik"
     view.pet = self
     scheduleMicro()
     scheduleRare()
     scheduleVeryRare()
     moveWindow()
+  }
+
+  /// The pet starts nothing by itself: no walks, no games, no scenes. What the user asks for works.
+  var isStill: Bool { Settings.motion.isReduced() }
+
+  /// In words, for VoiceOver.
+  var doing: String {
+    if asleep { return "Sleeping" }
+    if let moment { return moment.menuTitle }
+    if let activity { return activity.menuTitle }
+    if let mood { return mood.rawValue.capitalized }
+    return roaming.perch == nil ? "Standing on the Dock" : "Sitting on a window"
   }
 
   private var center: NSPoint { NSPoint(x: x + width / 2, y: y + height / 2) }

@@ -79,6 +79,39 @@ final class BrainParseTests: XCTestCase {
   }
 }
 
+final class BrainStreamTests: XCTestCase {
+  func testTagsAreNeverShown() {
+    XCTAssertEqual(Brain.visible("[mo"), "")
+    XCTAssertEqual(Brain.visible("[mood:happy]"), "")
+    XCTAssertEqual(Brain.visible("[mood:happy] Hi the"), "Hi the")
+    XCTAssertEqual(Brain.visible("[mood:happy] Hi [remind:+20|Ca"), "Hi")
+    XCTAssertEqual(Brain.visible("Hi [remember:Likes tea] there"), "Hi there")
+  }
+
+  func testAnUnfinishedLinkWaits() {
+    for text in ["See [Ap", "See [Apple]", "See [Apple](https://app"] {
+      XCTAssertEqual(Brain.visible(text), "See", text)
+    }
+    XCTAssertEqual(
+      Brain.visible("See [Apple](https://apple.com) now"), "See [Apple](https://apple.com) now")
+  }
+
+  func testNotesAreNotShown() {
+    XCTAssertEqual(Brain.visible("Saved. [file:a.md]\n# A\nbo"), "Saved.")
+    XCTAssertEqual(Brain.visible("[mood:happy] [read:a.md]"), "")
+  }
+
+  func testPiecesOfTheStream() {
+    func event(_ inner: [String: Any]) -> [String: Any] { ["type": "stream_event", "event": inner] }
+    XCTAssertEqual(Brain.piece(of: event(["type": "message_start"])), "")
+    let text: [String: Any] = ["type": "text_delta", "text": "Hi"]
+    XCTAssertEqual(Brain.piece(of: event(["type": "content_block_delta", "delta": text])), "Hi")
+    let thinking: [String: Any] = ["type": "thinking_delta", "thinking": "Hm"]
+    XCTAssertNil(Brain.piece(of: event(["type": "content_block_delta", "delta": thinking])))
+    XCTAssertNil(Brain.piece(of: ["type": "assistant"]))
+  }
+}
+
 final class ChatErrorTests: XCTestCase {
   func testCauses() {
     XCTAssertEqual(

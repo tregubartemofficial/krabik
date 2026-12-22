@@ -42,6 +42,8 @@ final class Tour: NSObject, NSWindowDelegate {
     window.isReleasedWhenClosed = false
     window.delegate = self
 
+    // Only a decoration.
+    art.setAccessibilityElement(false)
     heading.font = .systemFont(ofSize: 20, weight: .bold)
     for label in [body, status] {
       label.preferredMaxLayoutWidth = Tour.width

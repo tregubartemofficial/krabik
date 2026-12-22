@@ -10,6 +10,22 @@ final class PermissionsTests: FolderTestCase {
     ] { XCTAssertTrue(Permissions.isSafeCommand(command), command) }
   }
 
+  func testOtherBuildTools() {
+    for command in [
+      "npm test", "npm run lint", "yarn test src/a.test.ts", "yarn run build", "bun test",
+      "bun run typecheck", "swift test --filter ChatTests", "swift build -c release",
+      "cargo test --workspace", "cargo clippy", "cd api && go test ./...", "go vet ./cmd/...",
+      "go test -race -v ./internal/store",
+    ] { XCTAssertTrue(Permissions.isSafeCommand(command), command) }
+    for command in [
+      "npm install", "npm build", "npm publish", "npm test --prefix ../x", "npx jest", "bun build a.ts",
+      "bun a.ts", "yarn add x", "swift run", "swift package reset", "swift build --scratch-path x",
+      "swift test --package-path /x", "cargo run", "cargo install x", "cargo clippy --fix",
+      "cargo test --config x", "cargo build --target-dir x", "go run ./...", "go build -o x",
+      "go test -exec x", "go test ../...", "go test /etc/...", "go vet -vettool x", "go generate ./...",
+    ] { XCTAssertFalse(Permissions.isSafeCommand(command), command) }
+  }
+
   func testUnsafeCommands() {
     for command in [
       "", "unlink a", "pnpm install", "pnpm test --reporter=x", "git push", "git branch -D main",
@@ -26,7 +42,8 @@ final class PermissionsTests: FolderTestCase {
       "/etc/hosts", "\(project)-other/a.ts", "\(project)/../a.ts", "src/app.ts",
       "\(project)/.git/config", "\(project)/.github/workflows/ci.yml", "\(project)/.env",
       "\(project)/package.json", "\(project)/run.sh", "\(project)/src/secrets.ts",
-      "\(project)/CLAUDE.md",
+      "\(project)/CLAUDE.md", "\(project)/Package.swift", "\(project)/api/Cargo.toml",
+      "\(project)/build.rs", "\(project)/.cargo/config.toml", "\(project)/yarn.lock",
     ] { XCTAssertFalse(isSafe(path), path) }
     XCTAssertFalse(Permissions.isSafeToEdit("/a.ts", in: "/"))
   }

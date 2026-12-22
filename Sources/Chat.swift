@@ -63,6 +63,8 @@ final class Chat: NSObject, NSTextFieldDelegate {
   var shown = 0
   private var pendingAction: String?
   private var waiting = false
+  /// The answer is being written and its beginning is on the screen.
+  private(set) var isStreaming = false
   private var quietTicks = 0
   private var closeAfter = Chat.idleCloseTicks
   private var news: [News] = []
@@ -130,6 +132,12 @@ final class Chat: NSObject, NSTextFieldDelegate {
     input.cell?.isScrollable = false
     setPlaceholder("Type and press Enter")
     input.delegate = self
+    panel.title = "Krabik's bubble"
+    bubble.setAccessibilityElement(true)
+    bubble.setAccessibilityRole(.group)
+    bubble.setAccessibilityLabel("Krabik's bubble")
+    label.setAccessibilityLabel("Krabik says")
+    input.setAccessibilityLabel("Message to Krabik")
     bubble.appearance = NSAppearance(named: .aqua)
     noteButton.isBordered = false
     noteButton.alignment = .left
@@ -184,6 +192,7 @@ final class Chat: NSObject, NSTextFieldDelegate {
     brain.cancel()
     deferred = nil
     waiting = false
+    isStreaming = false
     show("Okay, I stopped.")
     if isOpen { pet.setMood(.listening) } else { pet.endTalk() }
   }
@@ -377,6 +386,7 @@ final class Chat: NSObject, NSTextFieldDelegate {
     quietTicks = 0
     closeAfter = next.isSticky ? .max : Chat.newsCloseTicks
     present()
+    Speech.say(next.text, isUrgent: next.isUrgent || next.isGuarded)
     if Settings.sounds { NSSound(named: Settings.soundName)?.play() }
   }
 
@@ -428,6 +438,7 @@ final class Chat: NSObject, NSTextFieldDelegate {
     show("...")
     let progress: (String) -> Void = { [weak self] step in
       guard let self else { return }
+      self.isStreaming = false
       self.pet.setMood(.researching)
       self.show(step)
       self.reveal()
@@ -436,7 +447,9 @@ final class Chat: NSObject, NSTextFieldDelegate {
       actions: pet.actionNames, facts: store.facts, reminders: store.reminders,
       notes: Notes.list(), health: health.chatSummary,
       glass: health.profile?.glass ?? 250, limits: limits())
-    brain.ask(message, context: context, progress: progress) { [weak self] result in
+    let partial: (String, Mood) -> Void = { [weak self] in self?.stream($0, mood: $1) }
+    brain.ask(message, context: context, progress: progress, partial: partial) {
+      [weak self] result in
       guard let self else { return }
       if self.isQuiet() && !self.isOpen {
         self.deferred = { [weak self] in self?.receive(result, to: message) }
@@ -449,6 +462,8 @@ final class Chat: NSObject, NSTextFieldDelegate {
   private func receive(_ result: Result<Reply, ChatError>, to message: String) {
     waiting = false
     quietTicks = 0
+    let wasStreaming = isStreaming
+    isStreaming = false
     switch result {
     case .success(let reply):
       pet.setMood(reply.mood)
@@ -461,7 +476,8 @@ final class Chat: NSObject, NSTextFieldDelegate {
       }
       let changes = reply.apply(to: store, health: health)
       if !changes.isEmpty { text += "\n\n" + changes.joined(separator: "\n") }
-      show(text)
+      if wasStreaming { update(text) } else { show(text) }
+      Speech.say(fullText.string)
     case .failure(let error):
       // Nothing was answered, so the user does not have to type it again.
       if input.stringValue.isEmpty { input.stringValue = message }
@@ -469,6 +485,7 @@ final class Chat: NSObject, NSTextFieldDelegate {
       if error == .notSignedIn { return ask(Chat.signInHelp) }
       pet.setMood(error == .offline ? .sad : .confused)
       show(error.message)
+      Speech.say(error.message)
       isShowingOffline = error == .offline && status() == .offline
     }
     present()
@@ -486,6 +503,23 @@ final class Chat: NSObject, NSTextFieldDelegate {
     layout()
   }
 
+  /// Shows the answer while it is being written.
+  func stream(_ text: String, mood: Mood) {
+    guard waiting else { return }
+    if !isStreaming || pet.mood != mood { pet.setMood(mood) }
+    isStreaming = true
+    update(text)
+  }
+
+  /// Changes the text and keeps what is already on the screen as far as it is the same.
+  private func update(_ text: String) {
+    let next = RichText.make(text)
+    let same = (fullText.string as NSString).commonPrefix(with: next.string, options: .literal)
+    fullText = next
+    shown = min(shown, (same as NSString).length)
+    layout()
+  }
+
   func reveal() {
     shown = fullText.length
     layout()
@@ -500,21 +534,23 @@ final class Chat: NSObject, NSTextFieldDelegate {
     guard isOpen else { return }
     quietTicks += 1
     if quietTicks % 30 == 0 && !waiting && !isNews { refreshStatus() }
-    for button in buttons { button.isReady = current?.isGuarded != true || quietTicks > Chat.guardTicks }
+    for button in buttons {
+      button.isReady = current?.isGuarded != true || quietTicks > Chat.guardTicks
+    }
     if quietTicks > closeAfter && !waiting && input.stringValue.isEmpty { return close() }
     if shown < fullText.length {
-      shown = min(fullText.length, shown + 2)
+      shown = pet.isStill ? fullText.length : min(fullText.length, shown + 2)
       renderShown()
-      if shown == fullText.length, let action = pendingAction {
-        pendingAction = nil
-        switch action {
-        case "Start pomodoro": startPomodoro()
-        case "Stop pomodoro": stopPomodoro()
-        default: pet.perform(action)
-        }
+    }
+    if !waiting, shown == fullText.length, let action = pendingAction {
+      pendingAction = nil
+      switch action {
+      case "Start pomodoro": startPomodoro()
+      case "Stop pomodoro": stopPomodoro()
+      default: pet.perform(action)
       }
     }
-    pet.isSpeaking = !waiting && shown < fullText.length
+    pet.isSpeaking = (!waiting || isStreaming) && shown < fullText.length
     place()
   }
 }

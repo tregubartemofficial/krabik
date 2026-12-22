@@ -52,10 +52,21 @@ enum Playfulness: String, CaseIterable {
 
 enum Settings {
   /// Tests and the smoke check set this, so they never touch the data of the real pet.
-  static let testFolder = ProcessInfo.processInfo.environment["KRABIK_DATA"].map {
-    URL(fileURLWithPath: $0, isDirectory: true)
-  }
-  static let defaults = UserDefaults(suiteName: testFolder == nil ? "Krabik" : "KrabikTest")!
+  /// Unit tests get a folder of their own even when nobody set one.
+  static let testFolder: URL? = {
+    if let path = ProcessInfo.processInfo.environment["KRABIK_DATA"] {
+      return URL(fileURLWithPath: path, isDirectory: true)
+    }
+    guard NSClassFromString("XCTestCase") != nil else { return nil }
+    let folder = FileManager.default.temporaryDirectory
+      .appendingPathComponent("KrabikTests-data-\(getpid())", isDirectory: true)
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    return folder
+  }()
+  /// Test runs at the same time need different names, or they change each other's settings.
+  private static let testName =
+    "KrabikTest" + (ProcessInfo.processInfo.environment["KRABIK_GROUP"] ?? "")
+  static let defaults = UserDefaults(suiteName: testFolder == nil ? "Krabik" : testName)!
   static let sizes: [(name: String, pixel: Int)] = [("Small", 2), ("Medium", 3), ("Large", 4)]
 
   private static func flag(_ key: String) -> Bool { defaults.object(forKey: key) as? Bool ?? true }
@@ -136,6 +147,14 @@ enum Settings {
   static var frameMode: FrameMode {
     get { defaults.string(forKey: "frameMode").flatMap(FrameMode.init) ?? .auto }
     set { defaults.set(newValue.rawValue, forKey: "frameMode") }
+  }
+  static var motion: Motion {
+    get { defaults.string(forKey: "motion").flatMap(Motion.init) ?? .system }
+    set { defaults.set(newValue.rawValue, forKey: "motion") }
+  }
+  static var chatStatus: ChatStatus {
+    get { defaults.string(forKey: "chatStatus").flatMap(ChatStatus.init) ?? .several }
+    set { defaults.set(newValue.rawValue, forKey: "chatStatus") }
   }
   /// Unlike the other switches it starts as false: the tour opens once.
   static var didTour: Bool {

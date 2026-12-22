@@ -44,6 +44,13 @@ final class ChatTests: PetTestCase {
     XCTAssertEqual(chat.input.placeholderAttributedString?.string, "Offline: no internet")
   }
 
+  func testNothingIsStreamedWithoutAQuestion() {
+    let chat = makeChat { .ready }
+    chat.stream("Too early", mood: .happy)
+    XCTAssertFalse(chat.isStreaming, "nothing was asked")
+    XCTAssertEqual(chat.fullText.string, "")
+  }
+
   func testOnlyLongAnswersOfferAWindow() {
     let chat = makeChat { .ready }
     chat.show("Short")

@@ -12,7 +12,7 @@ extension Pet {
   func tick(cursor newCursor: NSPoint, idleSeconds: Double) {
     ticks += 1
     let origin = NSPoint(x: shownX ?? x, y: shownY ?? y)
-    if ticks % 30 == 0, let unlocked = progress.addSecond(), cactus == nil { celebrate(unlocked) }
+    if ticks % 30 == 0, let unlocked = progress.addSecond(), cactus == nil, !isStill { celebrate(unlocked) }
     particles = particles.compactMap { p in
       guard p.life > 1 else { return nil }
       var next = p
@@ -60,7 +60,7 @@ extension Pet {
     }
     scene.moon = World.shared.isNight && !dragging && cactus == nil && roaming.hide == nil
     if ticks % 300 == 0 { World.shared.refresh() }
-    if ticks == 240 && World.shared.isBirthday && Activity.cake.isOn {
+    if ticks == 240 && World.shared.isBirthday && Activity.cake.isOn && !isStill {
       World.shared.markBirthday()
       start(.cake)
       seed = -1
@@ -311,7 +311,7 @@ extension Pet {
     }
     if napping || (activity == nil && mood == nil && idleSeconds > Pet.sleepAfterSeconds) { asleep = true }
     if asleep {
-      if ticks % 40 == 0 { emit(sleepArt, 24, 15, 0.08, -0.2, 55) }
+      if ticks % 40 == 0 && !isStill { emit(sleepArt, 24, 15, 0.08, -0.2, 55) }
       return Scene(legs: .tucked, eyes: .closed)
     }
 
@@ -376,6 +376,12 @@ extension Pet {
       if energyTicks % 600 < 220 {
         return moodScene(.tired, t: energyTicks % 600, speaking: false)
       }
+    }
+    // Everything below this line is something that the pet begins by itself.
+    if isStill {
+      stride = 0
+      pendingMoment = nil
+      return Scene()
     }
     if mood == nil && energy == .full {
       watchCursor(moved: moved, hovering: hovering)

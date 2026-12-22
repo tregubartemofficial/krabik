@@ -51,6 +51,13 @@ final class HealthForm: NSObject, NSWindowDelegate {
     breaks.state = profile.remindsBreaks ? .on : .off
     for (part, box) in careful { box.state = profile.careful.contains(part) ? .on : .off }
 
+    let names: [(NSView, String)] = [
+      (weight, "Weight in kilograms"), (activity, "Activity"), (goal, "Water goal in milliliters"),
+      (glass, "Glass"), (wake, "Day starts"), (sleep, "Day ends"), (level, "Exercises"),
+      (every, "Breaks"),
+    ]
+    for (view, name) in names { view.setAccessibilityLabel(name) }
+    for (part, box) in careful { box.setAccessibilityLabel("Go easy on \(part.rawValue)") }
     let parts = NSStackView(views: careful.map(\.1))
     let rows: [[NSView]] = [
       [text("Weight"), weight], [text("Activity"), activity], [text("Water goal"), goal],

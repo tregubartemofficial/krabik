@@ -19,6 +19,7 @@ Everything the pet does. To install it, see the [README](../README.md).
 - [Your data](#your-data)
 - [Do not disturb](#do-not-disturb)
 - [Settings](#settings)
+- [Accessibility](#accessibility)
 
 ## Controls
 
@@ -137,6 +138,7 @@ habits, cursor games, Claude Code, rare visitors, time and season. The pet no lo
 Press **⌥Space** in any app, or use 🐾 → Chat. Enter sends, Shift+Enter adds a line,
 Esc or ⌥Space closes. The input grows with long messages.
 
+- The answer appears while Claude is still writing it.
 - The pet thinks, then answers with one of 12 emotions. It can also do things you ask for:
   "play the guitar", "dance", "put the hookah on". Locked activities stay locked.
 - Needs Claude Code, signed in: the **Connect** button does both.
@@ -165,13 +167,20 @@ The ECC plugin sends its own notifications, which open Script Editor when clicke
 
 - **Go to chat** brings up the right VS Code window and opens that chat. VS Code may ask once whether the
   Claude Code extension can open the link. For terminal sessions the button only brings up the app.
-- **Allow / Deny** appear for VS Code chats when the action is on a short safe list **and** fits in the bubble
-  completely. The prompt in VS Code stays open too: the first answer counts. The buttons wake up after a
+- **Allow / Deny** appear for chats in VS Code and in a terminal when the action is on a short safe list **and** fits
+  in the bubble completely. The prompt in Claude Code stays open too: the first answer counts. `claude -p` and the SDK
+  have no prompt, so the pet does not hold them up. The buttons wake up after a
   moment, so a stray click does nothing. Everything else only gets **Go to chat**.
-- Safe list (`Permissions.swift`): lint, typecheck, test, build and format scripts of pnpm; git status, diff,
-  log, show; ls; small edits inside the project; reading a file; web search and https pages. Never: names that
-  look like secrets, `.git`, `.github`, `.claude`, `.husky`, `package.json`, shell scripts, pipes or redirects.
-- 🐾 → Claude Code lists the chats of the last 12 hours: ❗ waiting, ⏳ working, ✅ done. Click to open.
+- Safe list (`Permissions.swift`): lint, typecheck, test, build and format scripts of pnpm, npm, yarn and bun; swift
+  test and build; cargo test, build, check, clippy and fmt; go test, build and vet; git status, diff, log, show; ls; small edits inside the project; reading a file; web search and https pages. Never: names that
+  look like secrets, `.git`, `.github`, `.claude`, `.husky`, `package.json`, `Cargo.toml` and similar files, shell scripts, pipes or redirects.
+- **Chats above the pet:** when two or more chats work, a small sign shows what each one does and for how long, like
+  "krabik: running tests, 3 min". The time is since your last message. Chats that wait for you come first, with a
+  tall red mark. Click a line to open its chat. The sign gives way to the speech bubble.
+  🐾 → Settings... → Claude shows it for any chat, or never.
+- 🐾 → Claude Code lists the chats of the last 12 hours with the same words: ❗ waiting, ⏳ working, 💤 quiet, ✅ done.
+  Click to open. A chat that you stop with Esc counts as done. A chat is quiet after 20 minutes without news, or 90
+  minutes when its last news was the start of a command: it may have been closed.
 
 Eight hooks in `~/.claude/settings.json` (UserPromptSubmit, PreToolUse, PostToolUse, PostToolUseFailure, Stop,
 SessionEnd, Notification, PermissionRequest) tell the pet what happens. They pass the event, project folder,
@@ -194,7 +203,7 @@ tokens. You can also ask in chat: "how much of my limit is left?"
 ## Tips about chats
 
 After Claude finishes, the pet reads the end of the chat transcript and estimates how full the context is (from the
-token usage of the last answer; 200k tokens, or 1M if the chat is bigger). It tells you once at 70% and once at 90%
+token usage of the last answer and the context window of the model: 1M tokens, or 200k for Haiku 4.5 and older models). It tells you once at 70% and once at 90%
 that a new chat would be better. If you come back to a chat after 3 days or more and it already holds 20% of the
 context or more, it tells you that the old context may be out of date.
 
@@ -208,9 +217,11 @@ Every 90 seconds the pet checks the watched repositories through the GitHub CLI,
 
 - a workflow fails on `dev`, `stage`, `staging`, `prod`, `main` or `master`, or a run started by you fails on any branch;
 - that workflow is green again;
-- someone requests your review, in any repository.
+- someone requests your review, in any repository;
+- someone approves your open pull request or asks for changes, in any repository;
+- your pull request gets a conflict, unless it is a draft.
 
-🐾 → GitHub shows the latest runs and reviews. To watch a repository, pick it in
+🐾 → GitHub shows the latest runs, reviews and your open pull requests. To watch a repository, pick it in
 🐾 → GitHub → Watched repositories → Choose..., or add its name or link in 🐾 → Settings... → GitHub.
 
 ## Meetings
@@ -286,7 +297,7 @@ The goal is a rough estimate, not medical advice.
 
 | Tab     | What is there                                                                          |
 | ------- | -------------------------------------------------------------------------------------- |
-| General | Size, animation, updates, language, shortcuts, sound, notifications, meetings, calls, videos, start at login |
+| General | Size, animation, motion, updates, language, shortcuts, sound, notifications, meetings, calls, videos, start at login |
 | Scenes  | Playfulness, using windows, and which scenes the pet may start by itself                              |
 | Claude  | Connection, reactions to Claude Code, Allow and Deny in the bubble, session limit, tips about chats |
 | GitHub  | News from GitHub and the watched repositories                                          |
@@ -298,3 +309,12 @@ notifications, meetings, calls and videos.
 
 **Animation:** in Auto the pet is drawn at 60 FPS while it moves fast and at 30 FPS at rest, in Low Power Mode and
 when the Mac is hot. Nothing is drawn while the pet is hidden or covered.
+
+## Accessibility
+
+- **Reduce motion:** when it is on in System Settings → Accessibility → Motion, the pet stays in place and starts nothing
+  by itself: no walks, games, scenes or reactions to Claude Code. News, the chat and everything in 🐾 → Do something
+  still work, and answers appear at once instead of letter by letter. 🐾 → Settings... → General → **Motion** can
+  also be set to Full or Reduced, whatever macOS says.
+- **VoiceOver** reads news and answers aloud. The pet, the buttons in the bubble, the chats above the pet and the signs
+  in the menus have names. Pressing the pet opens the chat.

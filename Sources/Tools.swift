@@ -35,6 +35,7 @@ enum Main {
     case "--preview-windows": writeWindowPreview(to: value)
     case "--preview-toys": writeToyPreview(to: value)
     case "--preview-run": writeRunPreview(to: value)
+    case "--preview-status": writeStatusPreview(to: value)
     case "--icon": writeIcon(to: value)
     case "--preview-form": writeFormPreview(to: value)
     case "--preview-reader": writeReaderPreview(to: value)
@@ -137,6 +138,9 @@ enum Main {
     let gitHub = GitHub()
     gitHub.poll([repository]) { _ in
       for run in gitHub.latest[repository] ?? [] { print(run.line, run.conclusion ?? run.status) }
+      for pull in gitHub.pulls {
+        print("\(pull.repository.name) #\(pull.number): \(pull.status.words)")
+      }
       print("reviews:", gitHub.reviews.count, "problem:", gitHub.problem ?? "none")
       exit(0)
     }
@@ -154,7 +158,8 @@ enum Main {
     let context = Context(
       actions: Pet(progress: Progress(store: nil)).actionNames, facts: store.facts,
       reminders: store.reminders, notes: Notes.list(), health: health.chatSummary)
-    Brain().ask(message, context: context, progress: { print($0) }) { result in
+    Brain().ask(message, context: context, progress: { print($0) }, partial: { text, _ in print("| \(text)") }) {
+      result in
       switch result {
       case .success(let reply):
         print("mood: \(reply.mood), action: \(reply.action ?? "none")\n\(reply.text)")

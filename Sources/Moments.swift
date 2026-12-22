@@ -231,6 +231,30 @@ enum CodeAction: String, Codable {
   case buildStarted, buildFinished, buildFailed, git, conflict
   case deployStarted, deployFinished, failed, permission, done
   case planning, planReady, planApproved
+
+  /// For the list of chats.
+  var words: String {
+    switch self {
+    case .promptStarted: return "thinking"
+    case .read: return "reading"
+    case .search: return "searching"
+    case .code: return "coding"
+    case .testStarted: return "running tests"
+    case .testPassed: return "tests passed"
+    case .testFailed: return "tests failed"
+    case .buildStarted: return "building"
+    case .buildFinished: return "build is ready"
+    case .buildFailed: return "build failed"
+    case .git: return "using Git"
+    case .conflict: return "Git conflict"
+    case .deployStarted: return "deploying"
+    case .deployFinished: return "deployed"
+    case .failed: return "got an error"
+    case .permission, .done, .planApproved: return "working"
+    case .planning: return "planning"
+    case .planReady: return "plan is ready"
+    }
+  }
 }
 
 struct CursorMemory {
@@ -433,7 +457,7 @@ extension Pet {
 
   func react(to action: CodeAction) {
     // The raised plan stays up under an open bubble, so it must also hear the answer.
-    guard !dragging, game == nil, cactus == nil, toy?.isHeld != true, mood == nil || moment == .planReady, energy != .empty else { return }
+    guard !isStill, !dragging, game == nil, cactus == nil, toy?.isHeld != true, mood == nil || moment == .planReady, energy != .empty else { return }
     func light(_ m: Moment) {
       guard m.isOn, !asleep, moment == nil, ticks - reactionAt > 360 else { return }
       reactionAt = ticks
@@ -499,7 +523,7 @@ extension Pet {
   }
 
   func checkLongOperation() {
-    guard Moment.longOp.isOn, let begin = workStart, !longOpShown, ticks - begin > 3600, cactus == nil, moment == nil, mood == nil
+    guard !isStill, Moment.longOp.isOn, let begin = workStart, !longOpShown, ticks - begin > 3600, cactus == nil, moment == nil, mood == nil
     else { return }
     longOpShown = true
     start(.longOp)

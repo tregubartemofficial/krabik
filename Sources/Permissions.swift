@@ -14,16 +14,29 @@ enum Permissions {
     "keychain", "id_rsa", "id_ed25519",
   ]
   private static let protectedFolders: Set<String> = [
-    ".git", ".claude", ".github", ".husky", ".vscode", "node_modules",
+    ".git", ".claude", ".github", ".husky", ".vscode", ".cargo", ".yarn", "node_modules",
   ]
   private static let protectedFiles: Set<String> = [
     "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "dockerfile", "docker-compose.yml",
+    "package-lock.json", "yarn.lock", ".yarnrc.yml", "bun.lock", "bun.lockb", "bunfig.toml",
+    "package.swift", "cargo.toml", "cargo.lock", "build.rs", "go.mod", "go.sum",
     "makefile", "claude.md", "claude.local.md", ".mcp.json",
   ]
   private static let protectedExtensions: Set<String> = ["sh", "zsh", "bash", "command", "plist"]
   private static let scripts: Set<String> = ["lint", "typecheck", "test", "build", "format"]
   private static let gitFlags: Set<String> = [
     "--stat", "--staged", "--cached", "--name-only", "--name-status", "--oneline", "--short", "-s",
+  ]
+
+  /// Tools that check and build a project. Options that write elsewhere, take a command or change
+  /// the configuration are not in the lists.
+  private static let builders: [String: (verbs: Set<String>, options: Set<String>)] = [
+    "swift": (["test", "build"], ["--filter", "--skip", "--parallel", "-c", "-v", "--verbose"]),
+    "cargo": (
+      ["test", "build", "check", "clippy", "fmt"],
+      ["--release", "--workspace", "--all", "--lib", "--check", "-p", "-v", "--verbose"]
+    ),
+    "go": (["test", "build", "vet"], ["-v", "-race", "-short", "-run", "-count"]),
   ]
 
   static func assess(tool: String, input: [String: Any], project: String) -> PermissionInfo {
@@ -137,11 +150,21 @@ enum Permissions {
           isPlainPath(word) || gitFlags.contains(word)
             || (word.hasPrefix("-") && Int(word.dropFirst()) != nil)
         }
-    case "pnpm":
-      let words = rest.first == "run" ? Array(rest.dropFirst()) : rest
+    case "pnpm", "yarn", "npm", "bun":
+      let isRun = rest.first == "run"
+      let words = isRun ? Array(rest.dropFirst()) : rest
       guard let script = words.first, scripts.contains(script) else { return false }
+      // Without "run" these two have commands of their own: only "test" means the tests.
+      if !isRun && ["npm", "bun"].contains(program) && script != "test" { return false }
       return words.dropFirst().allSatisfy(isPlainPath)
-    default: return false
+    default:
+      guard let builder = builders[program], let verb = rest.first, builder.verbs.contains(verb)
+      else { return false }
+      return rest.dropFirst().allSatisfy { word in
+        // "./..." is every package of a Go project.
+        let path = program == "go" && word.hasSuffix("/...") ? String(word.dropLast(4)) : word
+        return isPlainPath(path) || builder.options.contains(word)
+      }
     }
   }
 }

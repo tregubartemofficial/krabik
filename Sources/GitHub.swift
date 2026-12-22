@@ -25,6 +25,46 @@ struct ReviewRequest: Decodable {
   var repository: String { repository_url.components(separatedBy: "/").last ?? "" }
 }
 
+/// An open pull request of the user.
+struct PullRequest: Decodable {
+  struct Repository: Decodable { let name: String }
+  struct Author: Decodable { let login: String }
+  struct Review: Decodable {
+    let id: String
+    let state: String
+    let author: Author?
+  }
+  struct Reviews: Decodable { let nodes: [Review] }
+
+  let number: Int
+  let title: String
+  let url: String
+  let isDraft: Bool
+  let mergeable: String
+  let repository: Repository
+  /// The last word of each reviewer: approved, changes requested or dismissed.
+  let latestOpinionatedReviews: Reviews?
+
+  var reviews: [Review] { latestOpinionatedReviews?.nodes ?? [] }
+  var hasConflict: Bool { mergeable == "CONFLICTING" }
+  var needsChanges: Bool { reviews.contains { $0.state == "CHANGES_REQUESTED" } }
+  var isApproved: Bool { !needsChanges && reviews.contains { $0.state == "APPROVED" } }
+
+  /// For the menu, the most urgent first.
+  var status: (sign: String, words: String) {
+    if hasConflict { return ("⚠️", "has a conflict") }
+    if needsChanges { return ("✏️", "changes requested") }
+    if isApproved { return ("✅", "approved") }
+    return isDraft ? ("📝", "draft") : ("⏳", "waits for a review")
+  }
+
+  static let query = """
+    { viewer { pullRequests(first: 50, states: OPEN, orderBy: {field: UPDATED_AT, direction: DESC}) {
+      nodes { number title url isDraft mergeable repository { name }
+        latestOpinionatedReviews(first: 20) { nodes { id state author { login } } } } } } }
+    """
+}
+
 struct GitHubAlert {
   let text: String
   let link: URL?
@@ -38,10 +78,17 @@ final class GitHub {
   private struct Runs: Decodable { let workflow_runs: [WorkflowRun] }
   private struct Reviews: Decodable { let items: [ReviewRequest] }
   private struct Repository: Decodable { let full_name: String }
+  private struct Mine: Decodable {
+    struct Answer: Decodable { let viewer: Viewer }
+    struct Viewer: Decodable { let pullRequests: List }
+    struct List: Decodable { let nodes: [PullRequest] }
+    let data: Answer
+  }
   private struct User: Decodable { let login: String }
 
   private(set) var latest: [String: [WorkflowRun]] = [:]
   private(set) var reviews: [ReviewRequest] = []
+  private(set) var pulls: [PullRequest] = []
   private(set) var problem: String?
 
   private let queue = DispatchQueue(label: "krabik.github")
@@ -49,6 +96,9 @@ final class GitHub {
   private var seenRuns: [String: Set<String>] = [:]
   private var broken: Set<String> = []
   private var seenReviews: Set<String>?
+  /// The reviews of the user's own pull requests, and which of those have a conflict.
+  private var seenOpinions: Set<String>?
+  private var conflicts: Set<String> = []
   private var isBusy = false
 
   static func link(_ address: String) -> URL? {
@@ -120,6 +170,39 @@ final class GitHub {
     }
   }
 
+  /// News about the user's own pull requests.
+  func digest(_ pulls: [PullRequest], login: String) -> [GitHubAlert] {
+    let isFirstLook = seenOpinions == nil
+    var alerts: [GitHubAlert] = []
+    for pull in pulls {
+      let name = "\(pull.repository.name) #\(pull.number)"
+      func add(_ text: String, isGood: Bool) {
+        guard !isFirstLook else { return }
+        alerts.append(
+          GitHubAlert(text: "\(text): \(pull.title)", link: GitHub.link(pull.url), isGood: isGood))
+      }
+      for review in pull.reviews where seenOpinions?.contains(review.id) != true {
+        seenOpinions = (seenOpinions ?? []).union([review.id])
+        guard review.author?.login != login else { continue }
+        let who = review.author?.login ?? "Someone"
+        if review.state == "APPROVED" { add("\(who) approved \(name)", isGood: true) }
+        if review.state == "CHANGES_REQUESTED" {
+          add("\(who) asks for changes in \(name)", isGood: false)
+        }
+      }
+      // GitHub needs a moment to find out. "UNKNOWN" is not news.
+      if pull.hasConflict {
+        if conflicts.insert(pull.url).inserted && !pull.isDraft {
+          add("\(name) has a conflict", isGood: false)
+        }
+      } else if pull.mergeable == "MERGEABLE" {
+        conflicts.remove(pull.url)
+      }
+    }
+    seenOpinions = seenOpinions ?? []
+    return alerts
+  }
+
   static func newestPerLine(_ runs: [WorkflowRun]) -> [WorkflowRun] {
     var lines: Set<String> = []
     return runs.filter { lines.insert($0.line).inserted }
@@ -138,6 +221,7 @@ final class GitHub {
       let reviews = self.get(
         Reviews.self,
         "search/issues?per_page=30&q=is:open+is:pr+review-requested:@me+archived:false")
+      let mine = self.get(Mine.self, "graphql", ["-f", "query=\(PullRequest.query)"])
       DispatchQueue.main.async {
         self.isBusy = false
         self.login = login
@@ -158,6 +242,10 @@ final class GitHub {
           alerts += self.digest(reviews.items)
           self.reviews = reviews.items
         }
+        if let pulls = mine?.data.viewer.pullRequests.nodes {
+          alerts += self.digest(pulls, login: login)
+          self.pulls = pulls
+        }
         done(alerts)
       }
     }
@@ -173,9 +261,9 @@ final class GitHub {
     }
   }
 
-  private func get<T: Decodable>(_ type: T.Type, _ path: String) -> T? {
+  private func get<T: Decodable>(_ type: T.Type, _ path: String, _ options: [String] = []) -> T? {
     guard let gh = GitHub.tool else { return nil }
-    guard let output = Tool.run(gh, ["api", path], seconds: 20), output.isDone else { return nil }
+    guard let output = Tool.run(gh, ["api", path] + options, seconds: 20), output.isDone else { return nil }
     return try? JSONDecoder().decode(type, from: Data(output.text.utf8))
   }
 }

@@ -22,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   lazy var chat = Chat(pet: pet, store: store, health: health)
   var clock: FrameClock?
   var statusItem: NSStatusItem?
+  lazy var statusStrip = StatusStrip(pet: pet)
   var hotKey: HotKey?
   var clipboardKey: HotKey?
   var healthForm: HealthForm?
@@ -65,6 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     chat.stopPomodoro = { [weak self] in self?.pomodoro.stop() }
     pet.roaming.read = Desk.windows
     pet.roaming.frame = Desk.frame
+    pet.onOpen = { [chat] in chat.open() }
     pet.onDrop = { [weak self] in self?.take($0) ?? false }
     pet.onRunStart = { [chat] in chat.closeBrief() }
     pet.onRunOver = { [weak self] result in
@@ -88,6 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
           idleSeconds: CGEventSource.secondsSinceLastEventType(
             .combinedSessionState, eventType: anyInput))
         self.chat.tick()
+        self.statusStrip.place(isAllowed: !self.chat.isOpen)
         self.ticks += 1
         if self.ticks % 30 == 0 { self.everySecond() }
         return self.pet.isSmooth && (Settings.frameMode == .smooth || self.pet.needsInBetween)
@@ -204,6 +207,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     if seconds % 30 == 0 { notifications.refresh() }
     if seconds % 600 == 0 { backups.saveDaily(store, health) }
     for news in events.poll() where Settings.watchClaude { react(to: news) }
+    if seconds % 5 == 0 { events.dropInterrupted() }
+    statusStrip.show(Settings.watchClaude ? Settings.chatStatus.pick(events.list) : [])
     pet.roaming.isClaudeWaiting = Settings.watchClaude && events.isWaiting()
     if seconds % Limits.interval == 8 { checkLimits() }
     if Settings.watchGitHub && seconds % GitHub.interval == 5 { checkGitHub() }
@@ -291,13 +296,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     case .finished(let event, _) where Settings.macNotifications && notifications.isAllowed:
       guard !isQuiet else { return }
       notifications.send(event)
-      if !chat.isOpen && pet.activity == nil { pet.jump() }
+      if !chat.isOpen && pet.activity == nil && !pet.isStill { pet.jump() }
     case .tip(let event, let tip): showTip(event, tip)
     case .finished(_, isLong: false): break
     case .finished(let event, _):
       let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
       if AppDelegate.workApps.contains(front) {
-        if !isQuiet && !chat.isOpen && pet.activity == nil { pet.jump() }
+        if !isQuiet && !chat.isOpen && pet.activity == nil && !pet.isStill { pet.jump() }
       } else {
         chat.announce(
           Chat.News(
@@ -340,7 +345,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let choices = [
       Chat.Choice(title: "Allow") { PermissionAnswer.allow.send(to: id) },
       Chat.Choice(title: "Deny", isPrimary: false) { PermissionAnswer.deny.send(to: id) },
-      Chat.Choice(title: "Chat", isPrimary: false) {
+      Chat.Choice(title: event.isEditorChat == true ? "Chat" : "Window", isPrimary: false) {
         PermissionAnswer.skip.send(to: id)
         ClaudeWindow.show(event)
       },
@@ -348,7 +353,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     chat.announce(
       Chat.News(
         text: text, isSticky: true, isPlain: true, isGuarded: true, choices: answers(choices),
-        isStale: { !event.isHookWaiting }))
+        isStale: { [events] in !event.isHookWaiting || events.isAnswered(event) }))
   }
 
   /// After any answer the pet stops calling and comes out from behind the window.
@@ -386,7 +391,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     if let phase = pomodoro.phase {
       title += " \(phase == .focus ? "🍅" : "☕️")\(pomodoro.minutesLeft())m"
     }
-    if statusItem?.button?.title != title { statusItem?.button?.title = title }
+    guard statusItem?.button?.title != title else { return }
+    statusItem?.button?.title = title
+    statusItem?.button?.setAccessibilityLabel(statusWords)
+  }
+
+  /// The same as the title of the menu, for VoiceOver.
+  private var statusWords: String {
+    var words = [isQuiet ? "Krabik, hidden" : "Krabik"]
+    if Settings.showLimit, let session = limits.session {
+      words.append("\(session.percent)% of the Claude session limit used")
+    }
+    if let phase = pomodoro.phase {
+      words.append("\(phase == .focus ? "focus" : "break"), \(pomodoro.minutesLeft()) minutes left")
+    }
+    return words.joined(separator: ", ")
   }
 
   func startPomodoro() {

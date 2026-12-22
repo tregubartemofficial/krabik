@@ -469,7 +469,7 @@ extension Pet {
   // MARK: Claude waits
 
   private var wantsToCall: Bool {
-    Settings.usesWindows && roaming.isClaudeWaiting && !roaming.isCalledOff && roaming.hide == nil
+    !isStill && Settings.usesWindows && roaming.isClaudeWaiting && !roaming.isCalledOff && roaming.hide == nil
       && mood == nil && !dragging && moment != .planReady
   }
 

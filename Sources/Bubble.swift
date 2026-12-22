@@ -115,6 +115,7 @@ final class ReplyView: NSTextView {
 final class PixelButton: NSButton {
   var isPrimary = true { didSet { needsDisplay = true } }
   var isReady = true { didSet { if isReady != oldValue { needsDisplay = true } } }
+  override func isAccessibilityEnabled() -> Bool { isReady }
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
   override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
 
